@@ -24,6 +24,7 @@ tauri-plugin-opener.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true
+ts-rs.workspace = true
 unic-langid.workspace = true
 
 [dev-dependencies]

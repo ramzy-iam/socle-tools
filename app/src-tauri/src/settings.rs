@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use socle_store::settings::{Settings, SettingsChanges, SettingsFile, Theme};
 use tauri::State;
+use ts_rs::TS;
 
 use crate::locales::LANGUAGES;
 
@@ -26,8 +27,9 @@ impl SettingsState {
 
 /// `system_language` stays apart from the saved `language`, so the interface never sends the
 /// system language back as a choice.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
 pub struct SettingsView {
+    #[ts(type = "number")]
     schema_version: u64,
     language: Option<String>,
     system_language: Option<String>,

@@ -4,11 +4,13 @@ use socle_engine::files::FileKind;
 use socle_engine::operation::{Operation, Resource};
 use socle_engine::registry::Registry;
 use tauri::{App, Manager, State};
+use ts_rs::TS;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
 pub struct ToolInfo {
     id: &'static str,
     accepts: &'static [FileKind],
+    #[ts(type = "unknown")]
     options_schema: serde_json::Value,
     resource: Resource,
 }

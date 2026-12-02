@@ -4,13 +4,14 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 /// A file with a lower version is migrated when loaded; one with a higher version is never written.
 pub const SCHEMA_VERSION: u64 = 1;
 
 const BROKEN_FILE_NAME: &str = "settings.broken.json";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
     #[default]
@@ -48,12 +49,16 @@ impl Default for Settings {
 
 /// An absent field keeps its value. For `language` and `output_folder`, an explicit `null`
 /// resets the choice, hence the double options.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, TS)]
+// The double options get an explicit type: ts-rs would describe them as `string | null | null`.
+#[ts(optional_fields = nullable)]
 pub struct SettingsChanges {
     #[serde(default, deserialize_with = "present")]
+    #[ts(optional, type = "string | null")]
     pub language: Option<Option<String>>,
     pub theme: Option<Theme>,
     #[serde(default, deserialize_with = "present")]
+    #[ts(optional, type = "string | null")]
     pub output_folder: Option<Option<PathBuf>>,
     pub welcome_seen: Option<bool>,
     pub sidebar_collapsed: Option<bool>,
