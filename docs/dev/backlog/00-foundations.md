@@ -16,6 +16,7 @@ Goal: the base every feature stands on: workspace, engine, queue, output rules, 
 | FND-09 | Licence checks and third-party notices | 0.1 |
 | FND-10 | Technical logs | 0.1 |
 | FND-11 | CI on three systems | 0.1 |
+| FND-12 | Accept only the paths the user gave | 0.1 |
 
 ---
 
@@ -141,3 +142,15 @@ As a maintainer, I have every pull request built and tested on Windows, macOS an
 - Given the code written before this story, when CI first runs on macOS and Linux, then every failure it reveals is fixed in this story or listed as a bug before the release.
 
 Refs: ARCHITECTURE §14, §15
+
+### FND-12 Accept only the paths the user gave
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-06, START-04
+
+As a user, I know the app only reads the files I gave it, so that a fault in the interface cannot make it read or process other files on my computer.
+
+- Given files I drop on the window or pick with the system file dialog, when a tool runs on them, then they are accepted; Rust records them from the native drop event and from the dialog, not from what the interface sends.
+- Given a path I never dropped, picked or opened with the app, when `classify_files` or `start_job` receives it, then it is refused with `path-not-allowed` before anything is read, and the message says to add the file again.
+- Given a device path (`\\.\…`, `\\?\GLOBALROOT\…`), when it is dropped or picked, then it is refused everywhere; a network share path I choose is accepted (PLAN §14).
+- Given the output folder I choose in Settings or on a tool screen, when it is picked with the system folder dialog, then it is accepted the same way.
+
+Refs: ARCHITECTURE §7.2, §12 · PLAN §14

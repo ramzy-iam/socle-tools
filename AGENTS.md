@@ -24,6 +24,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 | `docs/dev/PLAN.md` | Product plan: why, principles, users, features, app shell, AI assistants, languages, roadmap, decisions |
 | `docs/dev/ARCHITECTURE.md` | How it is built: crates, processes, engine, sidecars, interface, MCP, downloads, data, security, build, tests |
 | `docs/dev/DEVELOPMENT.md` | Toolchain, setup on Windows, macOS and Linux, commands, code conventions, branches, pull requests, definition of done |
+| `docs/dev/DECISIONS.md` | Decisions taken while building, story by story, with why, and the points still open for the maintainer |
 | `docs/dev/backlog/` | User stories by area with acceptance criteria and dependencies; `docs/dev/backlog/releases/0.1.md` is the ordered list for the first version |
 | `docs/dev/prototype.html` | Clickable prototype of the screens; open it in a browser. It is the reference for the interface, not shipped |
 | `app/src-tauri/icons/` | App icons for Tauri (macOS `.icns`, Windows `.ico`, PNG sizes) |
@@ -120,3 +121,4 @@ clear message). Tried on Windows with a 120-page scan: 48 MB to 9 MB.
 - The prototype (`docs/dev/prototype.html`) and the stories in `docs/dev/backlog/` must stay aligned: change one, update the other.
 - A story's `Status:` line is the source of truth for its progress; update it in the story file, not in the release list.
 - A change to how something is built updates `docs/dev/ARCHITECTURE.md`; a change to what the product does updates `docs/dev/PLAN.md`.
+- Each pull request adds the choices it made, and the points it leaves open, to `docs/dev/DECISIONS.md`; a later pull request that settles an open point removes it.

@@ -1,0 +1,176 @@
+# Decisions log
+
+Decisions taken while building, story by story, with why. Product decisions agreed with the maintainer are in PLAN §14; how things are built is in ARCHITECTURE. Each entry says where the decision now lives.
+
+## Open points for the maintainer
+
+- Welcome light/dark toggle: the code and its tests have it, the prototype and the story do not; decide whether it stays or goes. (#13)
+- "Browse all tools" opens an "All tools" page listing every tool by category; the prototype opens the PDF category page. (#14)
+- Sidebar "Download" opens a Download category page; the prototype opens the Download video tool directly. (#14)
+- The prototype sidebar shows "Privacy" (a 0.3 category); the app leaves it out, as criterion 5 asks. (#14)
+- The palette field is named "Command palette" with the placeholder "Search tools and actions"; the prototype names it "Search" with no placeholder. (#14)
+- Home shows Ctrl then K on Windows/Linux, Cmd then K on macOS; the prototype always shows the macOS keys. (#14)
+- Tool ids differ: the catalog uses screen ids (`compress-pdf`, `tools/compress-pdf/`), operation ids are `family_action` (`pdf_compress`); JOB-01 maps them through an `operation` field in the catalog. (#14)
+- Home drop card active icon: the prototype draws it white on pink, the code uses `pine-950` on pink (white on pink is only about 2.3:1). (#15)
+- Dropped screen summary: the prototype writes the format ("2 images (HEIC)"), the code writes "2 images". (#15)
+- The prototype has no state for drag feedback on non-Home screens or the drop notices; if wanted, the prototype and story need that state first. (#15)
+- Folders are not opened on drop; a dropped folder is listed as unreadable. (#15)
+- A brief system-theme flash before the saved theme applies at start, and a light flash before settings load for a forced-dark user, are left as is. (#12, #13)
+- Panics are not written to the logs; the maintainer chose to leave it out. (#4)
+- Sidecar licences are not checked against the allow list; FFmpeg is GPL by design and no story owns that list yet. (#8)
+- cargo-deny warns of 13 crates present in two versions, all brought in by Tauri, ts-rs and schemars. (#8)
+- The free-space check is per destination folder, not per volume; no real operation estimates a size yet. (#10)
+- A crash can leave a `.socle-*.part` file in the destination folder, and partial files are not hidden on Windows. (#10)
+- No `deps-<date>` release exists yet, so `externalBin` is not set (DIST-01) and installer signing will change the hashes the guard checks. (#11)
+- The FFmpeg progress fixture is hand-written, not a real recording; VID-01 should replace it. (#11)
+- `check-locales` skips dynamic keys such as `t(\`format-${value}\`)`; it lists them but does not check they exist. (#7)
+- Hand test still open: click "Open logs folder" in the window (could not click from the agent). (#4)
+- Hand test still open: drop a NAS or `\\server\share` file and a HEIC renamed `.jpg`; both should classify, the HEIC as an image. (#5)
+- Hand test still open: `pnpm tauri dev` twice must not rewrite `bindings.ts`, and `pnpm bindings` must leave git clean. (#6)
+- Hand test still open: on an English system, a French start-up failure dialog when `socle-tools.db` is unreadable. (#7)
+- Hand test still open: build the NSIS/MSI installer and open Third-party licences from the installed app. (#8)
+- Hand test still open: queue, cancel and output rules in the app window (the lead never launched it). (#9, #10)
+- Hand test still open: `pnpm fetch-deps` message, `cargo test -p socle-sidecar`, and the first `deps.yml` run on GitHub. (#11)
+- Hand test still open: theme/title bar, welcome, Home search/palette and file drops in the Tauri window. (#12, #13, #14, #15)
+
+## By story
+
+### FND-01 Workspace and local quality gates (#1)
+
+- **`pnpm check` is one command that stops at the first failure.** All gates (fmt, clippy, `cargo test`, Prettier, tsc, ESLint, Vitest, `check-locales`) are chained with `&&`. Where: DEVELOPMENT §3.
+- **Clippy denies `unwrap` and `expect` outside tests.** Errors are handled, not hidden; tests may still unwrap. Where: workspace `Cargo.toml` lints + `clippy.toml`.
+- **Strict CSP and only `core:default` permissions** on the Tauri app, so the window starts with no extra surface. Where: ARCHITECTURE §12.
+- **The interface no longer draws its own title bar** (`titlebar.tsx` removed); the system title bar is used, so the title is not shown twice. Where: ARCHITECTURE §7.
+- **`jsx-a11y` errors on correct ARIA patterns are silenced per line, not "fixed".** Roving focus, an `aria-activedescendant` listbox and a focus-on-click wrapper are each disabled on their own line with the reason. Where: `app/ui` lint config.
+- **Prettier set to the existing style** (no semicolons, single quotes, width 110); brand assets, Markdown and generated bindings are excluded. Where: DEVELOPMENT §4 / `.prettierrc.json`.
+- **LF line endings everywhere**, via `.gitattributes` and a renormalising commit. Where: DEVELOPMENT §3.
+- **Vite build target raised to `chrome111` / `safari16.4`**, matching the ARCHITECTURE §14 baseline. Where: ARCHITECTURE §14.
+- **`eslint-plugin-jsx-a11y` kept despite its peer range stopping at ESLint 9.** It runs correctly on ESLint 10; pnpm warns. Where: DEVELOPMENT §4.
+
+### FND-07 Settings file and local database (#3)
+
+- **`settings.json` migrates forward, never back.** Every field has a default; an older file gains fields and is rewritten with the current `schema_version`, and a newer file is read but never written (`settings-newer-version`). Where: ARCHITECTURE §11.
+- **Settings are written atomically.** Each write goes to a temporary file in the same folder, then is renamed over `settings.json`. Where: ARCHITECTURE §11 / `store`.
+- **A broken settings file is moved aside** to `settings.broken.json` and the defaults are used, rather than failing to start. Where: ARCHITECTURE §11.
+- **The database schema is an append-only list of steps** counted in SQLite's `user_version`; each step runs once, in its own transaction. Where: ARCHITECTURE §11.
+- **A database from a newer version is kept aside** as `socle-tools.newer.db` (with its `-wal`/`-shm`) and a new one is created. Where: ARCHITECTURE §11.
+- **The cache folder is emptied at each start without following links**; a failure there is logged, not fatal. Where: ARCHITECTURE §11.
+- **`rusqlite` with bundled SQLite** (~1 MB), so the binary is self-contained rather than depending on a system SQLite. Where: `Cargo.toml`.
+- **`thiserror` for `store` errors, `anyhow` for the app**, as DEVELOPMENT §4 says. Where: DEVELOPMENT §4.
+
+### FND-10 Technical logs (#4)
+
+- **Logs go to Tauri's `app_log_dir`, one file a day, the last 7 kept.** A background writer via `tracing-appender` (`max_log_files`) keeps logging off the app's path; its guard lives in Tauri state. Where: ARCHITECTURE §11.
+- **`info` level in release, `debug` in development.** Where: ARCHITECTURE §11.
+- **Paths are logged only at debug level; file contents are never logged.** Where: ARCHITECTURE §11.
+- **`open_logs_folder` opens a path fixed in Rust** via `tauri-plugin-opener`; it takes no path from the interface and no opener permission is given to it. Where: ARCHITECTURE §11.
+- **Cache cleaning now clears only `temporary/`**, not the whole local data folder (which also holds `EBWebView` and `logs`). Where: ARCHITECTURE §11.
+- **Panics are not written to the logs**, a scope cut the maintainer accepted. Where: ARCHITECTURE §11.
+
+### FND-02 Operation registry and file detection (#5)
+
+- **Network share paths are allowed for files the user chooses**, but AI assistants may not use them (Windows would send the user's sign-in identity to the named server). Recorded in PLAN §14 and ARCHITECTURE §5.1, §9.3, §12. `error-path-not-local` now talks about a device, not a network share.
+- **`classify` refuses a device path before any file system call** (`path-not-local`) and non-regular files before opening, so a pipe cannot block. Where: ARCHITECTURE §5.1 / engine `files`.
+- **`ConvertOptions` and `Format` are real Rust types** with defaults (quality 85, metadata removed, JPEG), so the schema criterion has a struct to test. Where: engine.
+- **`classify_files` takes at most 1000 paths** (`too-many-paths`) and runs in `spawn_blocking`; a join failure is `classify-failed`. Where: ARCHITECTURE §5.1.
+- **A relative path is reported as `file-unreadable`, not a new code**, since the interface only sends absolute paths. Where: engine `files`.
+- **`infer` detects kind from magic bytes** (Office, OpenDocument and EPUB stay `unknown`, M4V is `mp4`); `schemars` generates the JSON Schema shared by MCP and the interface. Where: ARCHITECTURE §5.1.
+
+### FND-06 Typed bindings between Rust and the interface (#6)
+
+- **`ts-rs` 12 instead of `tauri-specta`/`specta`**, because neither has a stable Tauri 2 release. Recorded in PLAN §14; ARCHITECTURE §2, §5.1, §7.1, §15. A small generator writes the command functions.
+- **One `commands!` list** gives both Tauri's invoke handler and the typed `bindings.ts`, so the interface can only call commands that exist. Where: `bindings.rs`.
+- **The command list is checked against the code with `syn`**, so a drift between commands and types fails the build instead of silently. Where: `bindings.rs`.
+- **`bindings.ts` is regenerated at `pnpm tauri dev`** (debug only, written only when changed) and by `pnpm bindings`. Where: DEVELOPMENT §3.
+
+### FND-08 Translations in English and French (#7)
+
+- **Native texts follow the saved language, then the system language** (`locales::user_language`); settings are managed before the database opens, so a database failure is also reported in the saved language. Where: ARCHITECTURE §13.
+- **No `icu` in Rust yet.** Rust shows no size, number or date; ARCHITECTURE §13 says `icu` comes with the first native text that needs it. Where: ARCHITECTURE §13.
+
+### FND-09 Licence checks and third-party notices (#8)
+
+- **One allow list in `deny.toml`**; both cargo-deny and the npm check read it (npm via a small `scripts/licenses.js` reader), so the list exists once. Where: ARCHITECTURE §2.
+- **A small script over `pnpm licenses list --json` replaces `license-checker`**, which had no release since 2022, adding no dependency. Where: ARCHITECTURE §2.
+- **CC-BY-4.0 and BlueOak-1.0.0 are allowed** because only dev tooling uses them and both are free. Where: `deny.toml`.
+- **`cargo-deny` 0.22.2 and `cargo-about` 0.9.3 pinned** as Cargo tools; scripts stop and print the install command if missing or at another version. Where: DEVELOPMENT §2.
+- **Notices are generated in `beforeBuildCommand`** of `tauri.build.conf.json`, not as a release step, and are not declared in `tauri.conf.json` (tauri-build refuses a missing resource on every `cargo build`). Where: ARCHITECTURE §3.
+- **Bundled as `THIRD_PARTY_LICENSES.txt`**, so the file has a default viewer on Windows. Where: ARCHITECTURE §3.
+- **`tool-missing` reused** for a missing notices file, rather than a new code. Where: ARCHITECTURE §3.
+- **`deps/sidecars.json` contract defined now** (`sourceRelease` plus name, version, licence per sidecar); the generator refuses a `sourceRelease` that is not a GitHub `deps-<date>` release. Where: ARCHITECTURE §8.
+
+### FND-03 Job queue with progress and cancel (#9)
+
+- **`run` returns a boxed future (`RunFuture`)**, so operations stay `dyn Operation` with no `async-trait` or `futures` crate. `JobContext` exposes `report`, `check_cancelled` and the job's `CancellationToken` (the seam for the sidecar kill). Where: ARCHITECTURE §5.1.
+- **Options checked by `check_options` with `parse_options::<T>`**, no JSON Schema validator crate. Where: ARCHITECTURE §5.1.
+- **`Queue::submit` validates in a fixed order** and refuses the whole start on the first failure; nothing is queued. Where: ARCHITECTURE §5.3.
+- **One semaphore per resource kind, sized by `parallel_items`** (Cpu: cores − 1, min 1; Media 1; Network 2; Ai 1). Where: ARCHITECTURE §5.3.
+- **Each item's `run` is its own task**, so a panic fails only that item (`operation-panicked`) while the others continue. Where: ARCHITECTURE §5.3.
+- **Progress throttled to one `job-progress` per 100 ms** via a forwarder task; a value that arrives too early is sent at the end of the interval, never dropped. Where: ARCHITECTURE §5.3.
+- **An `events!` list next to `commands!` is the one source of truth** for events, generating a typed `Event` trait and typed listeners in `bindings.ts`. Where: `bindings.rs`.
+- **`clear_finished` is a Rust command**, because the queue keeps finished jobs in memory; without it, cleared jobs came back with the next `list_jobs`. Where: ARCHITECTURE §7.3.
+- **The registry holds `Arc<dyn Operation>`** and `find(id)`, since jobs outlive the call that queued them. Where: ARCHITECTURE §5.1.
+- **`test_wait` registered in debug builds only**, so the queue can be tried before IMG-01. Where: ARCHITECTURE §5.3.
+
+### FND-04 Output rules: never overwrite, atomic write (#10)
+
+- **The queue renames outputs, not the operation.** An operation returns `OutputFile`s and cannot give a final name, so a finished output cannot be left for an item that later fails or is cancelled. Where: ARCHITECTURE §5.2.
+- **The number is chosen by the no-clobber rename itself** (`MoveFileExW` / `renameat2(RENAME_NOREPLACE)` / `renamex_np(RENAME_EXCL)`), not a check-then-write, so racing items cannot both claim a name. Where: ARCHITECTURE §5.2.
+- **Partial files live in the destination folder, not `temporary/`**, because only a same-volume rename is atomic and `temporary/` may be on another drive. Hidden by a leading dot on macOS/Linux; left visible on Windows (the hidden attribute is a Windows-only call). Where: ARCHITECTURE §5.2.
+- **`estimate_output_size` is per input file and checked per destination folder**, not per volume; grouping by volume needs a platform call per path and is left until a real estimate exists. Where: ARCHITECTURE §5.2.
+- **Free space via `fs4::available_space`**, the maintained successor of `fs2`; if it cannot be read the job is refused with `folder-unavailable` rather than started unchecked. Where: ARCHITECTURE §5.2.
+- **An item cancelled after its operation returned is reported cancelled** and its outputs are discarded, matching "a cancelled job leaves nothing behind". Where: ARCHITECTURE §5.2.
+- **Existing codes reused** (`disk-full`, `folder-unavailable`, `output-create-failed`, …); no new locale key was needed. Where: ARCHITECTURE §5.2.
+- **A poisoned settings lock refuses `start_job` with `settings-save-failed`**, no fallback to "next to the original". Where: ARCHITECTURE §5.3.
+
+### FND-05 Sidecar runner and verified dependencies (#11)
+
+- **The manifest pins sources and versions but no binary yet** (FFmpeg 8.1.4, qpdf 12.4.2, `"targets": {}`); no URL or hash is invented, so `pnpm fetch-deps` fails with a clear message until `deps.yml` first runs. Where: `deps/sidecars.json`.
+- **One hash per target** (the bare binary's SHA-256) serves both `fetch-deps` and the runtime guard. Where: ARCHITECTURE §6.2.
+- **qpdf is built by `deps.yml`** because its official Windows release is a zip of DLLs; yt-dlp is left out because the runner has no support for it yet. Where: ARCHITECTURE §8.
+- **Source pins are real and checked** — every archive's SHA-256 computed by hand, x264 pinned to a stable-branch commit (`b35605ac`) since it has no releases. Where: `deps/sources.sh`.
+- **FFmpeg flags spelled out**: `--enable-version3`, `--disable-autodetect`, `--enable-pthreads` (`--enable-w32threads` on Windows), static only; libvpx as a VP9 encoder only. Where: ARCHITECTURE §8.
+- **Paths are absolute, not `./`-prefixed**, so they never start with `-` or read as an FFmpeg protocol. Where: ARCHITECTURE §6.1.
+- **`process-wrap` replaces `command-group`** (no release since 2023; the same authors' maintained successor) for process-tree kill. Where: ARCHITECTURE §5.3.
+- **Errors stay typed in `SidecarError`; no engine code mapping yet**, because no operation calls the runner. Where: `sidecar`.
+- **Progress reaches the engine through a callback (`FnMut(u8)`)**, so the sidecar crate does not depend on the engine. Where: `sidecar`.
+- **The FFmpeg progress fixture is hand-written** in FFmpeg 8's `-progress` format, since no FFmpeg was available and Docker was not running; VID-01 should replace it with a real recording. Where: `fixtures/README.md`.
+- **PDFium stays out of `deps.yml`** until the first story that uses it. Where: ARCHITECTURE §14.
+
+### START-05 Choose my language and theme (#12)
+
+- **No new command: the theme is a setting**, so `set_settings` applies it after a successful save; the interface and bindings are unchanged. Where: ARCHITECTURE §7.2.
+- **`AppHandle::set_theme` instead of `WebviewWindow::set_theme`**, so one call covers every window (including future ones) and native menus. Where: ARCHITECTURE §7.2.
+- **The window theme follows only a saved choice**; if the save is refused the page shows the error but the title bar keeps the last saved theme. Where: ARCHITECTURE §7.2.
+- **The brief system-theme flash before the saved theme applies is left as is**, since the window is created from config before the setup hook runs. Where: ARCHITECTURE §7.2.
+
+### START-02 See a welcome screen on first launch (#13)
+
+- **The welcome light/dark toggle stays in the code but out of the prototype and story**, on the maintainer's instruction; it needs a maintainer decision (see open points). Where: ARCHITECTURE §7.2.
+- **The hydration wait shows an empty app background, no spinner**, since loading the settings is one local call of a few milliseconds. Where: ARCHITECTURE §7.2.
+- **The redirect to the welcome is a `<Navigate>` returned by the shell**, not an effect, so no frame of Home is painted after the settings load. Where: ARCHITECTURE §7.2.
+- **The welcome flag is marked on drop only once the files are classified**; a failed classification leaves the user on the welcome. Where: ARCHITECTURE §7.2.
+
+### START-03 Find a tool from Home or by typing (#14)
+
+- **The interface's tool catalog is the source of truth for what is shown** (`catalog.ts`), separate from the engine registry (what runs). They are not joined yet: filtering by `list_tools` now would hide every tool, and adding an operation id now would be a field with no reader. Where: ARCHITECTURE §5.1, §7.2.
+- **A tool enters the catalog in the version it ships**, so later tools are never shown; a test pins the exact 0.1 list. Where: ARCHITECTURE §7.2.
+- **One matcher, `lib/search.ts`**, shared by Home and the palette (accent and case insensitive, every word matches, name before keywords before description). Where: ARCHITECTURE §7.2.
+
+### START-04 Drop files and get the right tools (#15)
+
+- **The native drag-and-drop event is handled in the interface, not Rust**, via `getCurrentWebview().onDragDropEvent`; the mock emits the same event, so tests and the dev server use one path. No new command or capability. Where: ARCHITECTURE §7.2.
+- **Dropped paths are not recorded in Rust yet**, because recording drops alone would be state nobody reads; Rust already sees the native event. Now owned by FND-12. Where: ARCHITECTURE §7.2, §12.
+- **Folders are not opened on drop**, listed as unreadable instead; recursive opening is left for later. Where: ARCHITECTURE §7.2.
+- **One-file tools are marked `single` in the catalog**; a drop adds the first compatible file and skips the rest, and the Add button uses the same flag. Where: `catalog.ts`.
+- **One rule, `dropOutcome`, decides what a tool takes from a drop**, so the file list and the notice cannot disagree. Where: `app/ui`.
+
+### #16 OpenCode lead agent on DeepSeek V4 Pro
+
+- **Simpler stories go to the OpenCode lead on DeepSeek V4 Pro**, to save Claude tokens; the Claude lead still writes the plan and brief, reviews the diff, runs `pnpm check` and opens the pull request. Where: `.opencode/agents/lead.md`.
+
+### Backlog: paths from the interface and list reordering (this pull request)
+
+- **New story FND-12, Accept only the paths the user gave**, in the 0.1 Skeleton before START-06. Rust records dropped and picked paths itself (native drop event, system dialogs) and refuses others with `path-not-allowed`; device paths are refused, network shares the user chooses are accepted. It also brings the real system file and folder pickers, which no story owned. Where: backlog `00-foundations.md`, ARCHITECTURE §12.
+- **Reordering in a list uses pointer events and the keyboard, never HTML5 drag and drop.** Tauri's file drop is the only way to get real paths, and with it on WebView2 does not deliver HTML5 drag events, so file drop stays on and reordering changes. Added as a criterion to PDF-01 and PDF-05, which own those screens. Where: ARCHITECTURE §7.2.
+- **This decisions log exists** so the maintainer can review every choice taken while building in one place; each story's pull request adds its entries. Where: `docs/dev/DECISIONS.md`.
