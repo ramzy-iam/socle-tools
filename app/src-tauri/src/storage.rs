@@ -24,6 +24,9 @@ pub fn start(app: &App) -> anyhow::Result<()> {
 
     let settings =
         SettingsFile::load(&config.join("settings.json")).context("cannot load settings")?;
+    // Managed before anything else can fail, so a start-up failure dialog can use the saved
+    // language.
+    app.manage(SettingsState::new(settings));
     let database =
         database::open(&data.join("socle-tools.db")).context("cannot open the database")?;
 
@@ -32,7 +35,6 @@ pub fn start(app: &App) -> anyhow::Result<()> {
         tracing::warn!(error = %error, "cache folder not fully cleaned");
     }
 
-    app.manage(SettingsState::new(settings));
     app.manage(Mutex::new(database));
     Ok(())
 }
