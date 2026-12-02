@@ -139,7 +139,7 @@ Only one app instance runs per user (`tauri-plugin-single-instance`). Opening th
 
 ### 5.1 Operations
 
-Every feature is an **operation**, registered once in the engine. The registry is the single list that the interface, the MCP server and the tests read.
+Every feature is an **operation**, registered once in the engine. The registry is the single list of what the engine can run: the MCP server and the tests read it, and the interface gets it through `list_tools`. What the interface shows (tool screens, categories, names, search words) is its tool catalog (§7.2).
 
 ```rust
 pub trait Operation: Send + Sync {
@@ -324,7 +324,8 @@ The runner reports a percentage that only grows, 100 once the tool has finished,
 ### 7.2 Screens and behaviour
 
 - **Drop anywhere**: Tauri's window drag-and-drop event gives real file paths (the webview's own drop event does not). Files are classified by kind and the matching tools are suggested.
-- **Home**: the drop zone and the "What do you want to do?" field share one card; the field searches the operation registry (names, descriptions and keywords per operation, translated) and shares its matcher with the command palette.
+- **Home**: the drop zone and the "What do you want to do?" field share one card; the field searches the tool catalog and shares its matcher (`lib/search.ts`) with the command palette.
+- **Tool catalog**: `lib/catalog.ts` lists the tool screens of the version being built, by category; the sidebar, Browse, the category pages, the Home field and the palette all read it. Each tool has a name, a description and everyday search words as Fluent keys (`tool-<id>-name`, `-description`, `-keywords`), so search works in every language. A tool enters the catalog in the version it ships, which is how later tools stay hidden. The engine registry stays the source of truth for what runs: when a tool's operation is built, its story links the screen to its operation id (such as `image_convert`), starting with IMG-01.
 - **Welcome**: shown once: `welcome_seen` in the settings is set by "Get started" or by dropping files on it. The interface shows no screen until the settings are loaded, so Home never appears before Welcome. Plays the brand animation once (`assets/brand/animated-on-light.svg` or `animated-on-dark.svg`; the still symbol when reduced motion is on) and offers the language menu.
 - **Back navigation**: the router keeps a short history; the Back button above a tool returns to the previous screen and shows its name.
 - **Language menu**: languages listed by their own name, from the folders present in `locales/`; no codes, no translated names.
