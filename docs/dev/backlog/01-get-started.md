@@ -41,7 +41,7 @@ As a new user, I see a short welcome on first launch, so that I understand what 
 Refs: PLAN §5 · ARCHITECTURE §7.2
 
 ### START-03 Find a tool from Home or by typing
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: FND-02
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-02
 
 As a user, I start from one place and find a tool by saying what I want to do, so that I get to the right tool quickly without reading a long list.
 
