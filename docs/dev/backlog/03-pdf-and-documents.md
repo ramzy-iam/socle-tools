@@ -25,6 +25,7 @@ Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-04, JOB-01
 As a user, I merge several PDFs into one in the order I choose, so that I send a single document.
 
 - Given three PDFs, when I reorder them by dragging and click Merge, then one PDF contains all pages in that order.
+- Given the app on Windows, when I reorder the files by dragging with the mouse or with the keyboard (Move up, Move down), then the order changes; reordering uses pointer events, because Tauri's file drop turns off the webview's HTML5 drag events (ARCHITECTURE §7.2).
 - Given merged files with bookmarks, when I open the result, then each original appears as a bookmark named after its file.
 - Given a protected PDF in the list, when I merge, then the job explains it must be unlocked first (JOB-05).
 
@@ -68,6 +69,7 @@ Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-01
 As a user, I turn photos of documents into one PDF, so that I send them as a single file.
 
 - Given 4 photos, when I order them and create the PDF, then one PDF has one page per photo, upright (EXIF orientation applied).
+- Given the app on Windows, when I reorder the photos by dragging with the mouse or with the keyboard (Move up, Move down), then the order changes; reordering uses pointer events, as in PDF-01.
 - Given page size A4, Letter or "Fit image", when I choose one, then pages use it with margins as chosen.
 
 Refs: PLAN §4 · ARCHITECTURE §5.4
