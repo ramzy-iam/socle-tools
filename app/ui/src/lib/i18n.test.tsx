@@ -31,7 +31,7 @@ describe('criterion 4: French is French, other languages fall back to English', 
   })
 })
 
-describe('criterion 2: a key present in English and missing from French shows the English text', () => {
+describe('FND-08 criterion 2: a key present in English and missing from French shows the English text', () => {
   it('shows the English text when the app runs in French', () => {
     const translator = createTranslator('fr', {
       fr: "nav-queue = File d'attente",

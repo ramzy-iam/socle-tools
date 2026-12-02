@@ -19,7 +19,7 @@ describe('locales: English and French carry the same message keys', () => {
 const LITERAL_ATTRIBUTE = /(?:aria-label|placeholder|title|alt)="([^"]*\p{L}[^"]*)"/gu
 const JSX_TEXT = /<\/?[A-Za-z][^<>]*>\s*([^<>{}]*\p{L}[^<>{}]*)</gu
 
-describe('criterion 1: user-visible text comes from Fluent, not from the interface', () => {
+describe('FND-08 criterion 1: user-visible text comes from Fluent, not from the interface', () => {
   it('has no literal JSX text or label attribute outside locales', () => {
     const findings: string[] = []
     const root = resolve(process.cwd(), 'src')

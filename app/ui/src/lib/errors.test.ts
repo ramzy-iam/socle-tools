@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ERROR_CODES } from './errors'
+import { ERROR_CODES, errorArgs, errorMessageKey } from './errors'
 import { LOCALE_CODES, LOCALES } from './i18n/locales'
 import { createTranslator } from './i18n/messages'
 
@@ -62,6 +62,27 @@ describe('criterion 3: an engine error code is shown with its Fluent message', (
         expect(message, `${locale} is missing error-${code}`).not.toBe(`error-${code}`)
       }
     }
+  })
+})
+
+describe("FND-08 criterion 3: an engine error code is shown with its Fluent message in the user's language", () => {
+  it('shows the message of the code in French and in English', () => {
+    const error = { code: 'file-not-regular', args: {} }
+    const fr = createTranslator('fr')
+    const en = createTranslator('en')
+
+    expect(fr.t(errorMessageKey(error.code), errorArgs(error, 'report.pdf'))).toBe(
+      "report.pdf n'est pas un fichier que Socle Tools peut traiter. Choisissez un fichier plutôt qu'un dossier ou un périphérique.",
+    )
+    expect(en.t(errorMessageKey(error.code), errorArgs(error, 'report.pdf'))).toBe(
+      'report.pdf is not a file Socle Tools can work on. Choose a file rather than a folder or a device.',
+    )
+  })
+
+  it('shows the general message, in French, for a code it does not know', () => {
+    expect(createTranslator('fr').t(errorMessageKey('no-such-code'))).toBe(
+      "Un problème est survenu. Réessayez, et signalez-le s'il persiste.",
+    )
   })
 })
 
