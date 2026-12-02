@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { CornerDownLeft, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { Kbd } from '@/components/ui/kbd'
 import { useFluent } from '@/lib/i18n/context'
@@ -120,8 +120,8 @@ export function HomeSearch() {
                     </span>
                   </span>
                   {isActive ? (
-                    <span className="shrink-0 text-muted-foreground">
-                      <CornerDownLeft className="size-4" aria-hidden />
+                    <span className="shrink-0" aria-hidden>
+                      <Kbd>{t('palette-key-enter')}</Kbd>
                     </span>
                   ) : null}
                 </button>

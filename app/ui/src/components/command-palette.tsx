@@ -72,7 +72,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   key={entry.tool.id}
                   value={entry.tool.id}
                   onSelect={() => openTool(entry.category.id, entry.tool.id)}
-                  className={itemClass}
+                  className={`${itemClass} group`}
                 >
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
                     <Icon className="size-4" aria-hidden />
@@ -82,6 +82,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     <span className="block truncate text-xs text-muted-foreground">
                       {t(entry.tool.descriptionKey)}
                     </span>
+                  </span>
+                  <span className="hidden shrink-0 group-data-[selected=true]:flex" aria-hidden>
+                    <Kbd>{t('palette-key-enter')}</Kbd>
                   </span>
                 </Command.Item>
               )

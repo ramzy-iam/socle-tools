@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { COMPRESSING_TOOL_IDS, isCompressingTool, TOOLS } from './catalog'
+import { CATEGORIES, COMPRESSING_TOOL_IDS, isCompressingTool, TOOLS } from './catalog'
 
 const tools = TOOLS.map((entry) => entry.tool)
 
@@ -16,3 +18,45 @@ describe('criterion 3: the compressing tools are listed once', () => {
     }
   })
 })
+
+const EXPECTED_TOOLS: [string, readonly string[]][] = [
+  ['pdf', ['merge-pdf', 'split-pdf', 'compress-pdf', 'pdf-images', 'images-pdf']],
+  ['images', ['convert-images', 'compress-images', 'resize-images']],
+  ['video', ['convert-video', 'compress-video', 'extract-audio']],
+  ['download', ['download-video']],
+]
+
+describe('START-03 criterion 5: a tool from a later version is not shown', () => {
+  it('lists exactly the tools of 0.1, by category', () => {
+    expect(CATEGORIES.map((category) => category.id)).toEqual(EXPECTED_TOOLS.map(([id]) => id))
+
+    for (const [index, category] of CATEGORIES.entries()) {
+      expect(category.tools.map((tool) => tool.id)).toEqual(EXPECTED_TOOLS[index][1])
+    }
+  })
+
+  it('gives every tool a name, a description and search words in English and French', () => {
+    const english = messageKeys(resolve(process.cwd(), '../../locales/en/main.ftl'))
+    const french = messageKeys(resolve(process.cwd(), '../../locales/fr/main.ftl'))
+    const missing: string[] = []
+
+    for (const { tool } of TOOLS) {
+      for (const field of ['name', 'description', 'keywords']) {
+        const key = `tool-${tool.id}-${field}`
+        if (!english.has(key)) {
+          missing.push(`en:${key}`)
+        }
+        if (!french.has(key)) {
+          missing.push(`fr:${key}`)
+        }
+      }
+    }
+
+    expect(missing).toEqual([])
+  })
+})
+
+function messageKeys(path: string): Set<string> {
+  const source = readFileSync(path, 'utf8')
+  return new Set([...source.matchAll(/^([a-zA-Z][\w-]*) =/gm)].map((match) => match[1]))
+}

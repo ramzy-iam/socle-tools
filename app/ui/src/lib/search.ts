@@ -22,18 +22,18 @@ export const ACTIONS = [
     to: '/queue',
   },
   {
-    id: 'settings',
-    labelKey: 'action-settings',
-    keywordsKey: 'action-settings-keywords',
-    icon: Settings,
-    to: '/settings',
-  },
-  {
     id: 'report',
     labelKey: 'action-report',
     keywordsKey: 'action-report-keywords',
     icon: CircleExclamationPoint,
     to: '/settings/about',
+  },
+  {
+    id: 'settings',
+    labelKey: 'action-settings',
+    keywordsKey: 'action-settings-keywords',
+    icon: Settings,
+    to: '/settings',
   },
 ] as const satisfies readonly ActionDefinition[]
 
