@@ -54,7 +54,7 @@ As a user, I start from one place and find a tool by saying what I want to do, s
 Refs: PLAN §5 · ARCHITECTURE §7.1
 
 ### START-04 Drop files and get the right tools
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-03
+Release: 0.1 · Persona: everyone · Status: in progress · Depends on: START-03
 
 As a user, I drop files anywhere in the window and see the tools that fit them, so that I do not need to know which tool to open.
 
