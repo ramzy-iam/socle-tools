@@ -23,6 +23,13 @@ impl SettingsState {
             system_language: sys_locale::get_locale(),
         }
     }
+
+    /// The language saved in Settings, if any. `None` too when an earlier panic poisoned the
+    /// lock: the caller then follows the system language, as when nothing is saved.
+    pub fn language(&self) -> Option<String> {
+        let file = self.file.lock().ok()?;
+        file.settings().language.clone()
+    }
 }
 
 /// `system_language` stays apart from the saved `language`, so the interface never sends the

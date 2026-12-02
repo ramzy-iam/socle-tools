@@ -19,7 +19,7 @@ fn main() -> tauri::Result<()> {
                 .and_then(|()| storage::start(app))
                 .and_then(|()| tools::start(app))
             {
-                startup_failure::report(&error);
+                startup_failure::report(app, &error);
                 // Returning the error would make Tauri panic; the user has already been told.
                 std::process::exit(1);
             }

@@ -6,8 +6,8 @@ use ts_rs::TS;
 
 /// More than a person drops or picks at once; it bounds the work one call can ask for.
 const MAX_PATHS: usize = 1000;
-const TOO_MANY_PATHS: &str = "too-many-paths";
-const CLASSIFY_FAILED: &str = "classify-failed";
+pub const TOO_MANY_PATHS: &str = "too-many-paths";
+pub const CLASSIFY_FAILED: &str = "classify-failed";
 
 /// One entry per path: its kind, or the error code that explains why it was not classified.
 #[derive(Debug, Serialize, TS)]
