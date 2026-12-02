@@ -6,7 +6,7 @@ use socle_store::settings::SettingsFile;
 use socle_store::{cache, database};
 use tauri::{App, Manager};
 
-use crate::settings::SettingsState;
+use crate::settings::{self, SettingsState};
 
 pub fn start(app: &App) -> anyhow::Result<()> {
     let paths = app.path();
@@ -24,6 +24,7 @@ pub fn start(app: &App) -> anyhow::Result<()> {
 
     let settings =
         SettingsFile::load(&config.join("settings.json")).context("cannot load settings")?;
+    settings::apply_theme(app.handle(), settings.settings().theme);
     // Managed before anything else can fail, so a start-up failure dialog can use the saved
     // language.
     app.manage(SettingsState::new(settings));

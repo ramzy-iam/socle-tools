@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use socle_store::settings::{Settings, SettingsChanges, SettingsFile, Theme};
-use tauri::State;
+use tauri::{AppHandle, State};
 use ts_rs::TS;
 
 use crate::locales::LANGUAGES;
@@ -79,13 +79,45 @@ pub fn get_settings(state: State<'_, SettingsState>) -> Result<SettingsView, Str
 
 #[tauri::command]
 pub fn set_settings(
+    app: AppHandle,
     state: State<'_, SettingsState>,
     changes: SettingsChanges,
 ) -> Result<SettingsView, String> {
+    let theme_changed = changes.theme.is_some();
     let mut file = state.file.lock().map_err(|_| SAVE_FAILED.to_owned())?;
     let settings = file.update(changes, LANGUAGES).map_err(|error| {
         tracing::warn!(error = %error, "settings not saved");
         error.code().to_owned()
     })?;
+    if theme_changed {
+        apply_theme(&app, settings.theme);
+    }
     Ok(SettingsView::new(settings, state.system_language.clone()))
+}
+
+/// The interface draws its own theme, but the title bar is the system's and follows the window
+/// theme; on Windows the webview's `prefers-color-scheme` follows it too.
+pub fn apply_theme(app: &AppHandle, theme: Theme) {
+    app.set_theme(window_theme(theme));
+}
+
+/// `None` lets the window follow the operating system.
+fn window_theme(theme: Theme) -> Option<tauri::Theme> {
+    match theme {
+        Theme::System => None,
+        Theme::Light => Some(tauri::Theme::Light),
+        Theme::Dark => Some(tauri::Theme::Dark),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn light_and_dark_force_the_window_theme_and_system_follows_the_os() {
+        assert_eq!(window_theme(Theme::System), None);
+        assert_eq!(window_theme(Theme::Light), Some(tauri::Theme::Light));
+        assert_eq!(window_theme(Theme::Dark), Some(tauri::Theme::Dark));
+    }
 }

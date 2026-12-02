@@ -66,7 +66,7 @@ As a user, I drop files anywhere in the window and see the tools that fit them, 
 Refs: PLAN §5 · ARCHITECTURE §7.2
 
 ### START-05 Choose my language and theme
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-07, FND-08
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-07, FND-08
 
 As a user, I get the app in my system's language and theme and can change both, so that it feels natural to me.
 
