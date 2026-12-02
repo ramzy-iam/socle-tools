@@ -33,7 +33,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 
 | Journey | Personas | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Foundations](00-foundations.md) | maintainer | FND-01 … FND-10 (10) |  |  |  |  |  |
+| [Foundations](00-foundations.md) | maintainer | FND-01 … FND-11 (11) |  |  |  |  |  |
 | [Get started](01-get-started.md) | everyone | START-01 … START-06 (6) | START-07 |  |  |  | START-08, START-09 |
 | [Run and follow jobs](02-run-and-follow-jobs.md) | everyone | JOB-01 … JOB-06, JOB-09 (7) | JOB-07, JOB-08 |  |  |  |  |
 | [Work with PDF and documents](03-pdf-and-documents.md) | everyone | PDF-01 … PDF-05 (5) | PDF-06 … PDF-09 (4) |  |  | PDF-10, PDF-11 |  |
@@ -49,7 +49,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | [Get Socle Tools](13-distribution.md) | visitor, maintainer | DIST-01, DIST-02 | DIST-03 |  |  |  | DIST-04, DIST-05, DIST-06 |
 | [Help improve Socle Tools](14-help-improve.md) | everyone, contributor | FEED-04 |  |  |  |  | FEED-01, FEED-02, FEED-03 |
 
-Total: 99 stories — 50 in 0.1, 21 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 9 in 0.6.
+Total: 100 stories — 51 in 0.1, 21 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 9 in 0.6.
 
 ## 0.1 — First base
 

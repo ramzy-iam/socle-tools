@@ -7,5 +7,4 @@ docs/
 .claude/
 .opencode/
 *.md
-app/ui/src/styles/
 app/ui/src/assets/

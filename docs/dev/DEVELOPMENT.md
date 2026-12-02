@@ -72,7 +72,7 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 
 FND-01 creates these scripts, except `fetch-deps` (FND-05) and `bindings` (FND-06); this table is their contract. A change to a command updates this table in the same pull request.
 
-The repository root is a pnpm workspace (`pnpm-workspace.yaml`) whose only package is `app/ui`; run every command from the root. Prettier leaves the design tokens, brand assets, Markdown and generated bindings untouched (`.prettierignore`).
+The repository root is a pnpm workspace (`pnpm-workspace.yaml`) whose only package is `app/ui`; run every command from the root. Prettier leaves the brand assets, Markdown and generated bindings untouched (`.prettierignore`). Every text file uses LF line endings, whatever the local Git settings (`.gitattributes`).
 
 The repository starts with the resources the app needs already at their final paths: app icons in `app/src-tauri/icons/`, brand SVGs and fonts in `app/ui/src/assets/`, tokens in `app/ui/src/styles/`. FND-01 creates the Tauri and Vite project around them without overwriting them (Tauri's templates bring their own icons). The main stylesheet imports `tailwindcss`, then `styles/socle.tailwind.css` and `assets/fonts/fonts.css`.
 
