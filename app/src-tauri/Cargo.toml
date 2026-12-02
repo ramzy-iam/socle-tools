@@ -11,7 +11,15 @@ publish.workspace = true
 tauri-build.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+fluent-bundle.workspace = true
+rfd.workspace = true
+serde.workspace = true
+socle-store = { path = "../../crates/store" }
+sys-locale.workspace = true
 tauri.workspace = true
+tracing.workspace = true
+unic-langid.workspace = true
 
 [lints]
 workspace = true

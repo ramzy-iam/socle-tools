@@ -645,6 +645,12 @@ error-unknown = Something went wrong. Try again, and report the problem if it ke
 error-settings-language-unknown = This language is not available in this version. Choose another one.
 error-settings-output-folder-invalid = This folder cannot be used. Choose a folder on this computer.
 error-settings-newer-version = This settings file was written by a newer version of Socle Tools. Update the app to change your settings.
+error-settings-save-failed = Your settings could not be saved. Check that there is free space on the disk, then try again.
+
+## FND-07
+
+startup-failed-title = Socle Tools could not start
+startup-failed-message = Socle Tools could not open its settings or its data on this computer. Restart your computer, then try again. If it keeps happening, report the problem with these details: { $details }
 
 ## FND-03
 

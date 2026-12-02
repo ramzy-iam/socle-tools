@@ -35,6 +35,7 @@ export const ERROR_CODES = [
   'settings-language-unknown',
   'settings-output-folder-invalid',
   'settings-newer-version',
+  'settings-save-failed',
   'options-invalid',
   'file-kind-not-accepted',
   'unknown-tool',

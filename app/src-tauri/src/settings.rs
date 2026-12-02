@@ -1,0 +1,74 @@
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use serde::Serialize;
+use socle_store::settings::{Settings, SettingsChanges, SettingsFile, Theme};
+use tauri::State;
+
+use crate::locales::LANGUAGES;
+
+/// Returned when the settings lock was poisoned by a panic during an earlier save.
+const SAVE_FAILED: &str = "settings-save-failed";
+
+pub struct SettingsState {
+    file: Mutex<SettingsFile>,
+    system_language: Option<String>,
+}
+
+impl SettingsState {
+    pub fn new(file: SettingsFile) -> Self {
+        Self {
+            file: Mutex::new(file),
+            system_language: sys_locale::get_locale(),
+        }
+    }
+}
+
+/// `system_language` stays apart from the saved `language`, so the interface never sends the
+/// system language back as a choice.
+#[derive(Debug, Serialize)]
+pub struct SettingsView {
+    schema_version: u64,
+    language: Option<String>,
+    system_language: Option<String>,
+    theme: Theme,
+    output_folder: Option<PathBuf>,
+    welcome_seen: bool,
+    sidebar_collapsed: bool,
+}
+
+impl SettingsView {
+    fn new(settings: &Settings, system_language: Option<String>) -> Self {
+        Self {
+            schema_version: settings.schema_version,
+            language: settings.language.clone(),
+            system_language,
+            theme: settings.theme,
+            output_folder: settings.output_folder.clone(),
+            welcome_seen: settings.welcome_seen,
+            sidebar_collapsed: settings.sidebar_collapsed,
+        }
+    }
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, SettingsState>) -> Result<SettingsView, String> {
+    let file = state.file.lock().map_err(|_| SAVE_FAILED.to_owned())?;
+    Ok(SettingsView::new(
+        file.settings(),
+        state.system_language.clone(),
+    ))
+}
+
+#[tauri::command]
+pub fn set_settings(
+    state: State<'_, SettingsState>,
+    changes: SettingsChanges,
+) -> Result<SettingsView, String> {
+    let mut file = state.file.lock().map_err(|_| SAVE_FAILED.to_owned())?;
+    let settings = file.update(changes, LANGUAGES).map_err(|error| {
+        tracing::warn!(error = %error, "settings not saved");
+        error.code().to_owned()
+    })?;
+    Ok(SettingsView::new(settings, state.system_language.clone()))
+}
