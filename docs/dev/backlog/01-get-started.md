@@ -29,7 +29,7 @@ As a user, I download the installer for my system and install Socle Tools in a f
 Refs: PLAN §2, §9 · ARCHITECTURE §10.1
 
 ### START-02 See a welcome screen on first launch
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: FND-08
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-08
 
 As a new user, I see a short welcome on first launch, so that I understand what the app does and that my files stay on my computer.
 
