@@ -32,7 +32,7 @@ export function CompressVideoPage() {
             empty={t('files-empty-video')}
             addLabel={t('add-videos')}
             onAdd={() => {
-              void tool.addFiles({ replace: true })
+              void tool.addFiles()
             }}
             onRemove={tool.removeFile}
             addDisabled={tool.running}

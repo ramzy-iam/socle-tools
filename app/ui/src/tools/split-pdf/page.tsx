@@ -38,7 +38,7 @@ export function SplitPdfPage() {
             empty={t('files-empty-pdf')}
             addLabel={t('add-pdf')}
             onAdd={() => {
-              void tool.addFiles({ replace: true })
+              void tool.addFiles()
             }}
             onRemove={tool.removeFile}
             addDisabled={tool.running}

@@ -1,15 +1,22 @@
-import { useCallback, useState } from 'react'
-import { api, type FileKind, type Job } from '@/lib/api/api'
+import { useCallback, useEffect, useState } from 'react'
+import { api, type ClassifiedFile, type FileKind, type Job } from '@/lib/api/api'
 import { loadJobs } from '@/lib/api/bridge'
+import { findTool } from '@/lib/catalog'
+import { dropOutcome, useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { toToolFile, type ToolFile } from './file-meta'
 
-interface AddFilesOptions {
-  /** Tools that work on one file only keep the first one picked. */
-  replace?: boolean
-}
-
 const ACCEPT_EVERYTHING = (): boolean => true
+
+function mergeFiles(current: ToolFile[], incoming: ClassifiedFile[], single: boolean): ToolFile[] {
+  const next = single ? [] : [...current]
+  for (const file of incoming) {
+    if (!next.some((entry) => entry.path === file.path)) {
+      next.push(toToolFile(file))
+    }
+  }
+  return single ? next.slice(0, 1) : next
+}
 
 /**
  * The files of a tool job. A file the tool cannot work on yet stays in the list, so the screen can
@@ -22,6 +29,11 @@ export function useToolJob(
 ) {
   const [files, setFiles] = useState<ToolFile[]>([])
   const [jobId, setJobId] = useState<string | null>(null)
+  const entry = findTool(toolId)
+  const single = entry !== undefined && 'single' in entry.tool && entry.tool.single === true
+  const droppedFiles = useDroppedFilesStore((state) => state.files)
+  const droppedToolId = useDroppedFilesStore((state) => state.toolId)
+  const droppedDelivered = useDroppedFilesStore((state) => state.delivered)
 
   const job = useJobsStore(
     useCallback(
@@ -30,22 +42,22 @@ export function useToolJob(
     ),
   )
 
-  const addFiles = useCallback(
-    async (options: AddFilesOptions = {}) => {
-      const classified = await api.classify_files(await api.pick_files())
-      const accepted = classified.filter((file) => kinds.includes(file.kind)).map(toToolFile)
-      setFiles((current) => {
-        const next = options.replace ? [] : [...current]
-        for (const file of accepted) {
-          if (!next.some((entry) => entry.path === file.path)) {
-            next.push(file)
-          }
-        }
-        return options.replace ? next.slice(0, 1) : next
-      })
-    },
-    [kinds],
-  )
+  const addFiles = useCallback(async () => {
+    const classified = await api.classify_files(await api.pick_files())
+    const accepted = classified.filter((file) => kinds.includes(file.kind))
+    setFiles((current) => mergeFiles(current, accepted, single))
+  }, [kinds, single])
+
+  useEffect(() => {
+    if (!entry || droppedToolId !== toolId || droppedDelivered || droppedFiles.length === 0) {
+      return
+    }
+    // The files wait in the store shared with the shell; taking them once is the
+    // sync from that external store this effect exists for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- external store sync
+    setFiles((current) => mergeFiles(current, dropOutcome(entry.tool, droppedFiles).added, single))
+    useDroppedFilesStore.getState().markDelivered()
+  }, [droppedDelivered, droppedFiles, droppedToolId, entry, single, toolId])
 
   const removeFile = useCallback((path: string) => {
     setFiles((current) => current.filter((file) => file.path !== path))

@@ -2,8 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeftRight, Download, Film, Shrink, Upload, type LucideIcon } from 'lucide-react'
 import { HomeSearch } from '@/components/home-search'
 import { findTool, type ToolEntry } from '@/lib/catalog'
-import { useFileDragActive } from '@/lib/file-drop'
 import { useFluent } from '@/lib/i18n/context'
+import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 
 const SHORTCUTS = [
   { toolId: 'compress-pdf', labelKey: 'home-shortcut-compress-pdf', icon: Shrink },
@@ -14,13 +14,14 @@ const SHORTCUTS = [
 
 export function HomeScreen() {
   const { t } = useFluent()
-  const dragging = useFileDragActive()
+  const dragging = useDroppedFilesStore((state) => state.dragging)
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[26px] px-9 pt-10 pb-14">
       <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.025em]">{t(greetingKey())}</h1>
 
       <section
+        data-dragging={dragging}
         className={`relative isolate flex w-full max-w-[720px] flex-col items-center gap-[22px] rounded-3xl bg-surface px-10 pt-11 pb-[34px] text-center transition-[box-shadow] duration-200 ${
           dragging
             ? 'shadow-[0_0_0_2px_var(--highlight-line),0_0_0_8px_var(--highlight-soft)]'

@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import motionDarkSource from '@/assets/brand/animated-on-dark.svg?raw'
 import motionLightSource from '@/assets/brand/animated-on-light.svg?raw'
 import { api, type Settings } from '@/lib/api/api'
+import { mockApi } from '@/lib/api/mock'
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/lib/stores/settings'
 import { setSystemTheme } from '@/test/setup'
 import { renderApp, resetStores } from '@/test/render-app'
@@ -16,8 +17,11 @@ const HOME_GREETING = /^(Good morning|Good afternoon|Good evening)$/
 const stylesCss = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
 
 function dropFiles(...names: string[]): void {
-  const files = names.map((name) => new File(['content'], name))
-  fireEvent.drop(window, { dataTransfer: { files, types: ['Files'] } })
+  const paths = names.map((name) => `C:\\Users\\you\\Documents\\${name}`)
+  act(() => {
+    mockApi.simulateFileDrag({ type: 'enter' })
+    mockApi.simulateFileDrag({ type: 'drop', paths })
+  })
 }
 
 function cssRules(source: string): string[] {

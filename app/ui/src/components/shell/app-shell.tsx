@@ -5,10 +5,9 @@ import { CommandPalette } from '@/components/command-palette'
 import { DroppedNotice } from '@/components/dropped-notice'
 import { JobAnnouncer } from '@/components/job-announcer'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { api, type ClassifiedFile } from '@/lib/api/api'
+import { api } from '@/lib/api/api'
 import { connectAssistantEvents, connectJobEvents, loadJobs } from '@/lib/api/bridge'
 import { findTool } from '@/lib/catalog'
-import { hasFiles, pathsFromTransfer } from '@/lib/file-drop'
 import { useFluent } from '@/lib/i18n/context'
 import { screenLabelKey } from '@/lib/screen-label'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
@@ -29,9 +28,14 @@ export function AppShell() {
   const toggleSidebar = useSettingsStore((state) => state.toggleSidebar)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const focusBeforePalette = useRef<HTMLElement | null>(null)
+  const pathnameRef = useRef(pathname)
   const activeToolId = toolIdFromPath(pathname)
   const hydrated = useSettingsStore((state) => state.hydrated)
   const welcomeSeen = useSettingsStore((state) => state.settings.welcomeSeen)
+
+  useEffect(() => {
+    pathnameRef.current = pathname
+  }, [pathname])
 
   useEffect(() => {
     visit({ href, labelKey: screenLabelKey(pathname) })
@@ -95,44 +99,42 @@ export function AppShell() {
   }, [paletteOpen])
 
   useEffect(() => {
-    const onDragOver = (event: DragEvent) => {
-      if (hasFiles(event)) {
-        event.preventDefault()
-      }
-    }
-
-    const onDrop = async (event: DragEvent) => {
-      const paths = pathsFromTransfer(event.dataTransfer)
-      if (paths.length === 0) {
-        return
-      }
-      event.preventDefault()
-      const targetToolId = toolIdFromPath(pathname)
-      let files: ClassifiedFile[]
-      try {
-        files = await api.classify_files(paths)
-      } catch {
-        return
-      }
+    async function handleDrop(paths: string[]): Promise<void> {
+      const currentPath = pathnameRef.current
+      const targetToolId = toolIdFromPath(currentPath)
+      const onToolScreen = targetToolId !== null && findTool(targetToolId) !== undefined
       const store = useDroppedFilesStore.getState()
-      store.setFiles(files)
-      if (targetToolId && findTool(targetToolId)) {
+      try {
+        store.setFiles(await api.classify_files(paths))
+      } catch (rejection) {
+        store.setError(typeof rejection === 'string' ? rejection : 'classify-failed')
+      }
+      if (onToolScreen && targetToolId) {
         store.assignToTool(targetToolId)
         return
       }
-      if (pathname === '/welcome') {
+      if (currentPath === '/welcome') {
         useSettingsStore.getState().update({ welcomeSeen: true })
       }
       void navigate({ to: '/dropped' })
     }
 
-    window.addEventListener('dragover', onDragOver)
-    window.addEventListener('drop', onDrop)
-    return () => {
-      window.removeEventListener('dragover', onDragOver)
-      window.removeEventListener('drop', onDrop)
-    }
-  }, [pathname, navigate])
+    return api.subscribe('file-drag', (event) => {
+      if (event.type === 'enter') {
+        useDroppedFilesStore.getState().setDragging(true)
+        return
+      }
+      if (event.type === 'leave') {
+        useDroppedFilesStore.getState().setDragging(false)
+        return
+      }
+      useDroppedFilesStore.getState().setDragging(false)
+      if (event.paths.length === 0) {
+        return
+      }
+      void handleDrop(event.paths)
+    })
+  }, [navigate])
 
   if (!hydrated) {
     return <div className="h-screen bg-background" />
