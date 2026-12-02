@@ -479,6 +479,7 @@ dropped-for-kind = { $count ->
    *[other] Pour les { $kind }
   }
 dropped-unsupported = Ces fichiers ne sont pas encore pris en charge : { $names }. Socle Tools ouvre les PDF, les images, les vidéos et l'audio.
+dropped-unreadable = Socle Tools n'a pas pu ouvrir { $names }. Déposez des fichiers plutôt que des dossiers, et vérifiez que chaque fichier s'ouvre toujours.
 dropped-notice-added = { $count ->
     [one] 1 fichier ajouté à { $tool }
    *[other] { $count } fichiers ajoutés à { $tool }

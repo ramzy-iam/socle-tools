@@ -476,6 +476,7 @@ dropped-kind-audio = { $count ->
   }
 dropped-for-kind = For the { $kind }
 dropped-unsupported = These files are not supported yet: { $names }. Socle Tools opens PDFs, images, video and audio.
+dropped-unreadable = Socle Tools could not open { $names }. Drop files rather than folders, and check that each file still opens.
 dropped-notice-added = { $count ->
     [one] 1 file added to { $tool }
    *[other] { $count } files added to { $tool }
