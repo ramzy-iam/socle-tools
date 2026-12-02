@@ -34,7 +34,7 @@ Release: 0.1 · Persona: everyone · Status: in progress · Depends on: FND-08
 As a new user, I see a short welcome on first launch, so that I understand what the app does and that my files stay on my computer.
 
 - Given a first launch, when the app opens, then the welcome screen plays the Socle animation once on the brand panel (the gradient is used on this screen only), with a Replay button, and shows the Socle Tools lockup, one sentence on what the app does and three promises: files never leave the computer, originals are never changed, works offline with no account.
-- Given the welcome screen, when I look for the language, then a language menu sits in its top-right corner, before anything else needs reading, with a light/dark toggle next to it.
+- Given the welcome screen, when I look for the language, then a language menu sits in its top-right corner, before anything else needs reading.
 - Given the welcome screen, when I click "Get started" or drop files, then I reach Home (or the tools for those files) and the welcome does not appear again.
 - Given dark mode, when the welcome screen shows, then the panel and the animation use their dark versions.
 
