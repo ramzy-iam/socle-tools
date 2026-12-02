@@ -111,7 +111,7 @@ As a maintainer, I have every text in Fluent files, English and French complete,
 Refs: PLAN §8 · ARCHITECTURE §13
 
 ### FND-09 Licence checks and third-party notices
-Release: 0.1 · Persona: maintainer · Status: in progress · Depends on: FND-01
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01
 
 As a maintainer, I block incompatible licences in CI and generate the third-party notices, so that every release respects GPL-3.0 and its dependencies.
 
