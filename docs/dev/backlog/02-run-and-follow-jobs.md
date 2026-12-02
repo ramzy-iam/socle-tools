@@ -29,7 +29,7 @@ As a user, I see every running and waiting job with its progress, so that I know
 Refs: PLAN §5 · ARCHITECTURE §5.3
 
 ### JOB-02 Cancel a job
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-01
 
 As a user, I cancel a job that I started by mistake or that takes too long, so that I stay in control.
 
