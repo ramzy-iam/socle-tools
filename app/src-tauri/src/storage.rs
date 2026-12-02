@@ -12,7 +12,13 @@ pub fn start(app: &App) -> anyhow::Result<()> {
     let paths = app.path();
     let config = paths.app_config_dir().context("no config folder")?;
     let data = paths.app_data_dir().context("no data folder")?;
-    let cache_folder = paths.app_cache_dir().context("no cache folder")?;
+    // On Windows the cache folder is the app's local data folder, shared with the webview's
+    // data and the logs: only this sub-folder is ever emptied.
+    let cache_folder = paths
+        .app_cache_dir()
+        .context("no cache folder")?
+        .join("temporary");
+    tracing::debug!(folder = ?cache_folder, "temporary files folder");
     fs::create_dir_all(&config).context("cannot create the config folder")?;
     fs::create_dir_all(&data).context("cannot create the data folder")?;
 
