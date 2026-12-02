@@ -623,7 +623,7 @@ queue-outputs = { $count ->
 queue-item-failed = { $reason }
 
 error-file-unreadable = Socle Tools n'a pas pu lire { $name }. Vérifiez que le fichier s'ouvre toujours, puis réessayez.
-error-path-not-local = { $name } se trouve sur un partage réseau ou un périphérique que Socle Tools ne peut pas ouvrir. Copiez-le sur cet ordinateur, puis réessayez.
+error-path-not-local = { $name } désigne un périphérique, pas un fichier dans un dossier. Choisissez un fichier dans un dossier, puis réessayez.
 error-file-not-regular = { $name } n'est pas un fichier que Socle Tools peut traiter. Choisissez un fichier plutôt qu'un dossier ou un périphérique.
 error-operation-duplicate = L'application a trouvé deux fois le même outil et ne peut pas démarrer. Réinstallez Socle Tools, puis réessayez.
 error-output-create-failed = Le fichier de résultat n'a pas pu être créé. Vérifiez que le dossier de destination est accessible en écriture, puis réessayez.
