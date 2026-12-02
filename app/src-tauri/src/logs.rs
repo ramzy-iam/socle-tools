@@ -24,15 +24,13 @@ pub fn start(app: &App) -> anyhow::Result<()> {
         .with_ansi(false)
         .with_writer(writer)
         .finish();
-    tracing::subscriber::set_global_default(subscriber)
-        .context("cannot start writing the logs")?;
+    tracing::subscriber::set_global_default(subscriber).context("cannot start writing the logs")?;
     // Dropping the guard stops the writer thread and loses the lines still buffered.
     app.manage(guard);
 
     tracing::debug!(
-        config = ?paths.app_config_dir().ok(),
-        data = ?paths.app_data_dir().ok(),
-        cache = ?paths.app_cache_dir().ok(),
+        config = ?paths.app_config_dir(),
+        data = ?paths.app_data_dir(),
         logs = ?folder,
         "app folders"
     );
@@ -65,7 +63,9 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
     app.opener()
         .open_path(folder.to_string_lossy(), None::<&str>)
         .map_err(|error| {
-            tracing::warn!(error = %error, "logs folder not opened");
+            // The opener's message can name the folder, so it stays at debug level.
+            tracing::debug!(error = %error, "logs folder not opened");
+            tracing::warn!("logs folder not opened");
             FOLDER_UNAVAILABLE.to_owned()
         })
 }
@@ -79,7 +79,9 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         for day in 1..=9 {
             fs::write(
-                folder.path().join(format!("socle-tools.2020-01-0{day}.log")),
+                folder
+                    .path()
+                    .join(format!("socle-tools.2020-01-0{day}.log")),
                 "",
             )
             .unwrap();

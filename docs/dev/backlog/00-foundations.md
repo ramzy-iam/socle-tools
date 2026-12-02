@@ -122,7 +122,7 @@ As a maintainer, I block incompatible licences in CI and generate the third-part
 Refs: PLAN §11 · ARCHITECTURE §8, §12, §14
 
 ### FND-10 Technical logs
-Release: 0.1 · Persona: maintainer · Status: in progress · Depends on: FND-01
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01
 
 As a maintainer, I get rotating technical logs without file contents, so that users can send them when reporting a problem.
 
