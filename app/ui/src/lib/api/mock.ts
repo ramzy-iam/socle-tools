@@ -431,6 +431,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve()
     },
 
+    open_third_party_licenses(): Promise<void> {
+      return Promise.resolve()
+    },
+
     // The mock cannot open a system dialog or a file manager; it hands the screens a
     // fixed set of samples so they can be tried, and FND-06 wires the real ones.
     pick_files(): Promise<string[]> {

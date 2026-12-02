@@ -13,6 +13,7 @@ const { commands } = vi.hoisted(() => ({
     get_settings: vi.fn(),
     set_settings: vi.fn(),
     open_logs_folder: vi.fn(),
+    open_third_party_licenses: vi.fn(),
   },
 }))
 
@@ -24,6 +25,7 @@ const USED_COMMANDS = [
   'get_settings',
   'set_settings',
   'open_logs_folder',
+  'open_third_party_licenses',
 ] as const
 
 beforeEach(() => {
@@ -52,6 +54,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     commands.get_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.set_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.open_logs_folder.mockResolvedValue(null)
+    commands.open_third_party_licenses.mockResolvedValue(null)
     const api = createTauriApi(createMockApi())
 
     await api.list_tools()
@@ -59,12 +62,14 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.get_settings()
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
+    await api.open_third_party_licenses()
 
     expect(commands.list_tools).toHaveBeenCalledOnce()
     expect(commands.classify_files).toHaveBeenCalledWith(['/home/you/a.pdf'])
     expect(commands.get_settings).toHaveBeenCalledOnce()
     expect(commands.set_settings).toHaveBeenCalledWith({ theme: 'dark' })
     expect(commands.open_logs_folder).toHaveBeenCalledOnce()
+    expect(commands.open_third_party_licenses).toHaveBeenCalledOnce()
   })
 })
 

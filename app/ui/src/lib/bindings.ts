@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 
 export const commands = {
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),
+  open_third_party_licenses: () => invoke<null>('open_third_party_licenses'),
   open_logs_folder: () => invoke<null>('open_logs_folder'),
   get_settings: () => invoke<SettingsView>('get_settings'),
   set_settings: (changes: SettingsChanges) => invoke<SettingsView>('set_settings', { changes }),

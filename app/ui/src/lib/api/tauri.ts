@@ -61,6 +61,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
     async open_logs_folder(): Promise<void> {
       await commands.open_logs_folder()
     },
+
+    async open_third_party_licenses(): Promise<void> {
+      await commands.open_third_party_licenses()
+    },
   }
 }
 

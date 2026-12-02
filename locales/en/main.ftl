@@ -513,6 +513,7 @@ theme-switch-to-light = Switch to light theme
 theme-switch-to-dark = Switch to dark theme
 about-version = Version { $version }
 about-licence = Free and open source software under the GPL-3.0. Made by Socle.
+about-third-party-licences = Third-party licences
 about-source-code = Source code
 about-problem-title = Something not working?
 about-problem-description = Your report becomes a ticket on GitHub, so it can be fixed in a next version. It opens in your browser with the app version and your system already filled in. File names and contents are never included, and nothing is sent until you submit it.

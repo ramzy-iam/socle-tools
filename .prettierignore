@@ -8,3 +8,5 @@ docs/
 .opencode/
 *.md
 app/ui/src/assets/
+# Whitespace in the cargo-about template is the layout of THIRD_PARTY_LICENSES.txt.
+scripts/third-party-licenses.hbs

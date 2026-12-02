@@ -1,8 +1,10 @@
 import { CircleAlert, FolderOpen } from 'lucide-react'
+import { useState } from 'react'
 import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/api'
+import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
 import { useResolvedTheme } from '@/lib/theme'
 
@@ -13,6 +15,16 @@ const REPOSITORY_URL = 'https://github.com/ramzy-iam/socle-tools'
 export function AboutScreen() {
   const { t } = useFluent()
   const lockup = useResolvedTheme() === 'dark' ? lockupReversed : lockupColour
+  const [licenceError, setLicenceError] = useState<string | null>(null)
+
+  async function openLicences(): Promise<void> {
+    setLicenceError(null)
+    try {
+      await api.open_third_party_licenses()
+    } catch (error) {
+      setLicenceError(typeof error === 'string' ? error : 'unknown')
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -24,7 +36,10 @@ export function AboutScreen() {
           </span>
         </div>
         <p className="text-muted-foreground">{t('about-licence')}</p>
-        <div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button variant="outline" size="sm" onClick={() => void openLicences()}>
+            {t('about-third-party-licences')}
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -35,6 +50,11 @@ export function AboutScreen() {
             {t('about-source-code')}
           </Button>
         </div>
+        {licenceError ? (
+          <p role="alert" className="text-sm text-destructive-text">
+            {t(errorMessageKey(licenceError))}
+          </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">

@@ -37,4 +37,29 @@ describe('About', () => {
     expect(openLogs).toHaveBeenCalledOnce()
     openLogs.mockRestore()
   })
+
+  it('FND-09 criterion 2: the Third-party licences button opens the bundled licences', async () => {
+    const openLicences = vi.spyOn(api, 'open_third_party_licenses').mockResolvedValue(undefined)
+    resetStores()
+    renderApp('/settings/about')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Third-party licences' }))
+
+    expect(openLicences).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alert')).toBeNull()
+    openLicences.mockRestore()
+  })
+
+  it('FND-09 criterion 2: when the licences cannot be opened, About says so', async () => {
+    const openLicences = vi.spyOn(api, 'open_third_party_licenses').mockRejectedValue('tool-missing')
+    resetStores()
+    renderApp('/settings/about')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Third-party licences' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'A part of the app is missing. Reinstall Socle Tools, then try again.',
+    )
+    openLicences.mockRestore()
+  })
 })
