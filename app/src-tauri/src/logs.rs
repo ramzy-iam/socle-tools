@@ -8,7 +8,7 @@ use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::filter::LevelFilter;
 
 const KEPT_FILES: usize = 7;
-const FOLDER_UNAVAILABLE: &str = "folder-unavailable";
+pub const FOLDER_UNAVAILABLE: &str = "folder-unavailable";
 
 /// Writes the logs to daily files in the logs folder. Paths are logged only at debug level, so
 /// they never reach a release build's files.

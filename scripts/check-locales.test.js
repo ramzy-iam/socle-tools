@@ -43,7 +43,7 @@ test('fails when a key is missing from English', (t) => {
   assert.ok(report.errors.some((m) => m.includes('nav-extra') && m.includes('missing from English')))
 })
 
-test('reports, without failing, a key missing from another locale', (t) => {
+test('key present in English and missing in French is reported without failing', (t) => {
   const root = fixture({
     'locales/en/main.ftl': 'hello = Hello\nnav-home = Home\n',
     'locales/fr/main.ftl': 'hello = Bonjour\n',
@@ -133,7 +133,7 @@ test('fails when t() names a key missing from English', (t) => {
   assert.ok(report.errors.some((m) => m.includes('not-there') && m.includes('not defined in English')))
 })
 
-test('fails on a literal JSX string', (t) => {
+test('user-visible string outside locales fails the check: literal JSX text', (t) => {
   const root = fixture({
     'locales/en/main.ftl': 'hello = Hello\n',
     'locales/fr/main.ftl': 'hello = Bonjour\n',
@@ -146,7 +146,7 @@ test('fails on a literal JSX string', (t) => {
   assert.ok(report.errors.some((m) => m.includes('Hello world') && m.includes('literal JSX text')))
 })
 
-test('fails on a literal user-visible attribute', (t) => {
+test('user-visible string outside locales fails the check: label attribute', (t) => {
   const root = fixture({
     'locales/en/main.ftl': 'hello = Hello\n',
     'locales/fr/main.ftl': 'hello = Bonjour\n',
@@ -269,4 +269,16 @@ test('does not report comparison operators as JSX text', (t) => {
   const report = check(root)
   assert.equal(report.ok, true)
   assert.ok(!report.errors.some((m) => m.includes('literal JSX text')))
+})
+
+test('key present in English and missing in French is printed by the CLI, which still passes', (t) => {
+  const root = fixture({
+    'locales/en/main.ftl': 'hello = Hello\nnav-home = Home\n',
+    'locales/fr/main.ftl': 'hello = Bonjour\n',
+  })
+  withCleanup(t, root)
+
+  const result = spawnSync(process.execPath, [CHECKER, root], { encoding: 'utf8' })
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /fr: key "nav-home" is missing \(falls back to English\)/)
 })

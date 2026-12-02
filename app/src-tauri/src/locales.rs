@@ -5,6 +5,16 @@ include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
 const SOURCE_LANGUAGE: &str = "en";
 
+/// The language saved in Settings when the app ships it, else the one matching the system, as the
+/// interface picks it.
+pub fn user_language(saved: Option<&str>, system_locale: Option<&str>) -> &'static str {
+    let shipped = saved.and_then(|code| LANGUAGES.iter().find(|language| **language == code));
+    match shipped {
+        Some(language) => language,
+        None => language_for(system_locale),
+    }
+}
+
 /// The shipped language matching a system locale such as `fr-FR`, or English.
 pub fn language_for(system_locale: Option<&str>) -> &'static str {
     let primary = system_locale
@@ -19,14 +29,28 @@ pub fn language_for(system_locale: Option<&str>) -> &'static str {
 
 /// The message in `language`, then in English when that language lacks it, then the key itself.
 pub fn text(language: &str, key: &str, args: Option<&FluentArgs>) -> String {
+    text_in(LOCALES, language, key, args)
+}
+
+fn text_in(
+    locales: &[(&str, &str)],
+    language: &str,
+    key: &str,
+    args: Option<&FluentArgs>,
+) -> String {
     [language, SOURCE_LANGUAGE]
         .into_iter()
-        .find_map(|code| format(code, key, args))
+        .find_map(|code| format(locales, code, key, args))
         .unwrap_or_else(|| key.to_owned())
 }
 
-fn format(language: &str, key: &str, args: Option<&FluentArgs>) -> Option<String> {
-    let (_, source) = LOCALES.iter().find(|(code, _)| *code == language)?;
+fn format(
+    locales: &[(&str, &str)],
+    language: &str,
+    key: &str,
+    args: Option<&FluentArgs>,
+) -> Option<String> {
+    let (_, source) = locales.iter().find(|(code, _)| *code == language)?;
     // A file with a syntax error still gives every message it could read; `check-locales`
     // reports the error itself.
     let resource =
@@ -47,6 +71,12 @@ fn format(language: &str, key: &str, args: Option<&FluentArgs>) -> Option<String
 
 #[cfg(test)]
 mod tests {
+    use std::io;
+
+    use socle_engine::files::FileError;
+    use socle_engine::registry::RegistryError;
+    use socle_store::settings::SettingsError;
+
     use super::*;
 
     #[test]
@@ -64,7 +94,7 @@ mod tests {
         args.set("details", "cannot open the database");
 
         for language in LANGUAGES {
-            let bundle_has = |key| format(language, key, Some(&args)).is_some();
+            let bundle_has = |key| format(LOCALES, language, key, Some(&args)).is_some();
             assert!(bundle_has("startup-failed-title"), "{language}: title");
             assert!(bundle_has("startup-failed-message"), "{language}: message");
         }
@@ -77,5 +107,61 @@ mod tests {
     fn missing_message_falls_back_to_english_then_the_key() {
         assert_eq!(text("xx", "app-name", None), "Socle Tools");
         assert_eq!(text("fr", "no-such-key", None), "no-such-key");
+    }
+
+    #[test]
+    fn key_in_english_and_missing_in_french_shows_the_english_text() {
+        let locales = [
+            ("en", "nav-home = Home\nnav-queue = Queue\n"),
+            ("fr", "nav-queue = File d'attente\n"),
+        ];
+
+        assert_eq!(text_in(&locales, "fr", "nav-home", None), "Home");
+        assert_eq!(text_in(&locales, "fr", "nav-queue", None), "File d'attente");
+    }
+
+    /// Every code Rust sends to the interface. The interface shows `error-<code>` only for codes
+    /// in its `ERROR_CODES`, and `check-locales` fails on an `error-` message missing there, so a
+    /// message found here is also one the interface shows.
+    fn codes_sent_to_the_interface() -> Vec<&'static str> {
+        vec![
+            FileError::NotAbsolute.code(),
+            FileError::NotLocal.code(),
+            FileError::NotRegular.code(),
+            FileError::Unreadable(io::Error::other("test")).code(),
+            RegistryError::Duplicate("pdf_compress").code(),
+            SettingsError::LanguageUnknown("xx".to_owned()).code(),
+            SettingsError::OutputFolderInvalid.code(),
+            SettingsError::NewerVersion(99).code(),
+            SettingsError::Read(io::Error::other("test")).code(),
+            crate::files::TOO_MANY_PATHS,
+            crate::files::CLASSIFY_FAILED,
+            crate::logs::FOLDER_UNAVAILABLE,
+        ]
+    }
+
+    #[test]
+    fn engine_error_code_is_shown_with_its_message_in_every_language() {
+        let mut args = FluentArgs::new();
+        args.set("name", "report.pdf");
+
+        for language in LANGUAGES {
+            for code in codes_sent_to_the_interface() {
+                let key = format!("error-{code}");
+                assert!(
+                    format(LOCALES, language, &key, Some(&args)).is_some(),
+                    "{language} has no {key}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn texts_rust_shows_use_the_saved_language_then_the_system_one() {
+        assert_eq!(user_language(Some("fr"), Some("en-US")), "fr");
+        assert_eq!(user_language(Some("en"), Some("fr-FR")), "en");
+        assert_eq!(user_language(None, Some("fr-FR")), "fr");
+        assert_eq!(user_language(Some("xx"), Some("fr-FR")), "fr");
+        assert_eq!(user_language(None, None), "en");
     }
 }
