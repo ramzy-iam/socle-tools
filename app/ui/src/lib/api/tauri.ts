@@ -1,3 +1,4 @@
+import { getCurrentWebview, type DragDropEvent } from '@tauri-apps/api/webview'
 import type {
   ClassifiedFile as ClassifiedFileBinding,
   FileKind as EngineFileKind,
@@ -10,11 +11,13 @@ import type {
   ToolInfo,
 } from '../bindings'
 import { commands, events } from '../bindings'
+import { fileName } from '../file-drop'
 import type {
   AppApi,
   AppEvents,
   ClassifiedFile,
   EngineError,
+  FileDragEvent,
   FileKind,
   Job,
   JobDoneEvent,
@@ -211,7 +214,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
       switch (event) {
         case 'job-progress': {
           const onProgress = handler as (event: JobProgressEvent) => void
-          return attach(() =>
+          return attach('job-progress', () =>
             events.job_progress((payload) => {
               for (const entry of payload.items) {
                 onProgress({
@@ -225,11 +228,13 @@ export function createTauriApi(fallback: AppApi): AppApi {
         }
         case 'job-item-state': {
           const onItemState = handler as (event: JobItemStateEvent) => void
-          return attach(() => events.job_item_state((payload) => onItemState(toItemStateEvent(payload))))
+          return attach('job-item-state', () =>
+            events.job_item_state((payload) => onItemState(toItemStateEvent(payload))),
+          )
         }
         case 'job-done': {
           const onDone = handler as (event: JobDoneEvent) => void
-          return attach(() =>
+          return attach('job-done', () =>
             events.job_done((payload) => {
               markFinished(payload.job_id)
               onDone({ jobId: payload.job_id })
@@ -238,10 +243,21 @@ export function createTauriApi(fallback: AppApi): AppApi {
         }
         case 'job-failed': {
           const onFailed = handler as (event: JobFailedEvent) => void
-          return attach(() =>
+          return attach('job-failed', () =>
             events.job_failed((payload) => {
               markFinished(payload.job_id)
               onFailed({ jobId: payload.job_id, error: null })
+            }),
+          )
+        }
+        case 'file-drag': {
+          const onDrag = handler as (event: FileDragEvent) => void
+          return attach('file-drag', () =>
+            getCurrentWebview().onDragDropEvent((event) => {
+              const drag = toFileDrag(event.payload)
+              if (drag) {
+                onDrag(drag)
+              }
             }),
           )
         }
@@ -252,7 +268,20 @@ export function createTauriApi(fallback: AppApi): AppApi {
   }
 }
 
-function attach(start: () => Promise<() => void>): () => void {
+function toFileDrag(event: DragDropEvent): FileDragEvent | null {
+  switch (event.type) {
+    case 'enter':
+      return { type: 'enter' }
+    case 'leave':
+      return { type: 'leave' }
+    case 'drop':
+      return { type: 'drop', paths: event.paths }
+    case 'over':
+      return null
+  }
+}
+
+function attach(name: string, start: () => Promise<() => void>): () => void {
   let active = true
   let unlisten: (() => void) | null = null
   void start()
@@ -264,7 +293,7 @@ function attach(start: () => Promise<() => void>): () => void {
       stop()
     })
     .catch((error: unknown) => {
-      console.error('job events: listener not attached', error)
+      console.error(`${name}: listener not attached`, error)
     })
   return () => {
     active = false
@@ -313,11 +342,6 @@ function isFinished(state: JobState): boolean {
 function rejectedStartError(rejection: unknown, firstFile: string | undefined): EngineError {
   const code = typeof rejection === 'string' ? rejection : 'job-failed'
   return { code, args: firstFile ? { name: fileName(firstFile) } : {} }
-}
-
-function fileName(path: string): string {
-  const parts = path.split(/[\\/]/)
-  return parts[parts.length - 1] ?? path
 }
 
 function toSettings(view: SettingsViewBinding): Settings {

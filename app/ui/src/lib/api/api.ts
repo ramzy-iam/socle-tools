@@ -156,6 +156,9 @@ export interface FilesOpenedEvent {
   paths: string[]
 }
 
+/** A drag of files over the window, from the native drag-and-drop event: real paths, never names. */
+export type FileDragEvent = { type: 'enter' } | { type: 'leave' } | { type: 'drop'; paths: string[] }
+
 // AI assistants (ARCHITECTURE §9.3). Permission kinds arrive from the core so a
 // kind added by a later version shows up on its own, asking first by default.
 export type AssistantState = 'connected' | 'available' | 'not-installed'
@@ -209,6 +212,7 @@ export interface AppEvents {
   'job-done': JobDoneEvent
   'job-failed': JobFailedEvent
   'files-opened': FilesOpenedEvent
+  'file-drag': FileDragEvent
   'mcp-request-confirmation': ConfirmationRequest
 }
 

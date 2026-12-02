@@ -1,3 +1,5 @@
+import { PhysicalPosition } from '@tauri-apps/api/dpi'
+import type { DragDropEvent } from '@tauri-apps/api/webview'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
@@ -14,7 +16,7 @@ import type {
   SettingsView,
   ToolInfo,
 } from '../bindings'
-import type { JobItemStateEvent, JobProgressEvent } from './api'
+import type { FileDragEvent, JobItemStateEvent, JobProgressEvent } from './api'
 import { createApi } from './api'
 import { connectJobEvents, loadJobs } from './bridge'
 import { createMockApi, mockApi } from './mock'
@@ -43,6 +45,9 @@ const { commands, events } = vi.hoisted(() => ({
 }))
 
 vi.mock('../bindings', () => ({ commands, events }))
+
+const { webview } = vi.hoisted(() => ({ webview: { onDragDropEvent: vi.fn() } }))
+vi.mock('@tauri-apps/api/webview', () => ({ getCurrentWebview: () => webview }))
 
 const USED_COMMANDS = [
   'list_tools',
@@ -598,9 +603,40 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     createTauriApi(createMockApi()).subscribe('job-done', () => {})
 
     await vi.waitFor(() => {
-      expect(consoleError).toHaveBeenCalledWith('job events: listener not attached', expect.any(Error))
+      expect(consoleError).toHaveBeenCalledWith('job-done: listener not attached', expect.any(Error))
     })
     consoleError.mockRestore()
+  })
+})
+
+describe('START-04: file drags come from the native drag-and-drop event', () => {
+  it('file drags come from the native drag-and-drop event with real paths', async () => {
+    let onDrag: ((event: { payload: DragDropEvent }) => void) | undefined
+    const unlisten = vi.fn()
+    webview.onDragDropEvent.mockImplementation((handler) => {
+      onDrag = handler
+      return Promise.resolve(unlisten)
+    })
+    const api = createTauriApi(createMockApi())
+    const received: FileDragEvent[] = []
+    const off = api.subscribe('file-drag', (event) => received.push(event))
+
+    const position = new PhysicalPosition(10, 20)
+    onDrag?.({ payload: { type: 'enter', paths: ['C:\\a.pdf'], position } })
+    onDrag?.({ payload: { type: 'over', position } })
+    onDrag?.({ payload: { type: 'drop', paths: ['C:\\a.pdf', 'D:\\b.png'], position } })
+    onDrag?.({ payload: { type: 'leave' } })
+
+    expect(received).toEqual([
+      { type: 'enter' },
+      { type: 'drop', paths: ['C:\\a.pdf', 'D:\\b.png'] },
+      { type: 'leave' },
+    ])
+
+    off()
+    await vi.waitFor(() => {
+      expect(unlisten).toHaveBeenCalledOnce()
+    })
   })
 })
 

@@ -20,6 +20,8 @@ export interface ToolDefinition {
   readonly descriptionKey: string
   readonly icon: LucideIcon
   readonly accepts: readonly FileKind[]
+  /** The tool works on one file only, so a drop or a pick keeps the first. */
+  readonly single?: boolean
 }
 
 export interface CategoryDefinition {
@@ -51,6 +53,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-split-pdf-description',
         icon: Scissors,
         accepts: ['pdf'],
+        single: true,
       },
       {
         id: 'compress-pdf',
@@ -65,6 +68,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-pdf-images-description',
         icon: Image,
         accepts: ['pdf'],
+        single: true,
       },
       {
         id: 'images-pdf',
@@ -123,6 +127,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-compress-video-description',
         icon: Film,
         accepts: ['video'],
+        single: true,
       },
       {
         id: 'extract-audio',

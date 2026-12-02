@@ -1,15 +1,26 @@
-import { fireEvent, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api } from '@/lib/api/api'
+import { mockApi } from '@/lib/api/mock'
+import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
+import { fileNames } from '@/test/tool-helpers'
 import { renderApp, resetStores } from '@/test/render-app'
 
 const GREETING = /^(Good morning|Good afternoon|Good evening)$/
 
 function dropFiles(...names: string[]): void {
-  const files = names.map((name) => new File(['content'], name))
-  fireEvent.drop(window, { dataTransfer: { files, types: ['Files'] } })
+  const paths = names.map((name) => `C:\\Users\\you\\Documents\\${name}`)
+  act(() => {
+    mockApi.simulateFileDrag({ type: 'enter' })
+    mockApi.simulateFileDrag({ type: 'drop', paths })
+  })
 }
 
-describe('START-04 criterion 1: dropping PDFs suggests PDF tools and opens one with the files', () => {
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('START-04 criterion 1: three PDFs dropped on Home suggest PDF tools, and choosing one opens it with the three files', () => {
   it('suggests PDF tools for three PDFs and opens one with the three files', async () => {
     resetStores()
     renderApp('/')
@@ -24,6 +35,7 @@ describe('START-04 criterion 1: dropping PDFs suggests PDF tools and opens one w
     fireEvent.click(screen.getByRole('link', { name: /Merge PDF/ }))
 
     expect(await screen.findByRole('heading', { name: 'Merge PDF' })).toBeTruthy()
+    expect(fileNames()).toEqual(['scan.pdf', 'report.pdf', 'invoice.pdf'])
     const notice = await screen.findByRole('status')
     expect(notice.textContent).toContain('3 files added to Merge PDF')
 
@@ -32,7 +44,7 @@ describe('START-04 criterion 1: dropping PDFs suggests PDF tools and opens one w
   })
 })
 
-describe('START-04 criterion 2: a mix of kinds suggests tools with the number of files', () => {
+describe('START-04 criterion 2: a mix of images and videos suggests tools for each kind with the number of files', () => {
   it('suggests tools for each kind with the number of files concerned', async () => {
     resetStores()
     renderApp('/')
@@ -49,7 +61,7 @@ describe('START-04 criterion 2: a mix of kinds suggests tools with the number of
   })
 })
 
-describe('START-04 criterion 3: a file no tool supports says which kinds are supported', () => {
+describe('START-04 criterion 3: a file no tool supports says which kinds of files are supported', () => {
   it('says which kinds of files are supported', async () => {
     resetStores()
     renderApp('/')
@@ -62,9 +74,24 @@ describe('START-04 criterion 3: a file no tool supports says which kinds are sup
     expect(screen.getByText(/Socle Tools opens PDFs, images, video and audio/)).toBeTruthy()
     expect(screen.queryByRole('heading', { name: /^For the/ })).toBeNull()
   })
+
+  it('lists a dropped folder with the files that could not be read', async () => {
+    vi.spyOn(api, 'classify_files').mockResolvedValue([
+      { path: 'C:\\Users\\you\\Documents\\Holidays', kind: 'other', format: null, error: 'file-not-regular' },
+    ])
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    dropFiles('Holidays')
+
+    expect(await screen.findByRole('heading', { name: 'What do you want to do?' })).toBeTruthy()
+    expect(screen.getByText(/Socle Tools could not open Holidays/)).toBeTruthy()
+    expect(screen.queryByText(/These files are not supported yet/)).toBeNull()
+  })
 })
 
-describe('START-04 criterion 4: files dropped on a tool screen are added or skipped', () => {
+describe('START-04 criterion 4: files dropped on a tool screen add the compatible ones and list the others as skipped', () => {
   it('adds compatible files and lists incompatible ones as skipped', async () => {
     resetStores()
     renderApp('/tools/pdf/compress-pdf')
@@ -75,5 +102,68 @@ describe('START-04 criterion 4: files dropped on a tool screen are added or skip
     const notice = await screen.findByRole('status')
     expect(notice.textContent).toContain('2 files added to Compress PDF')
     expect(notice.textContent).toContain('1 skipped: photo.png')
+    expect(fileNames()).toEqual(['scan.pdf', 'report.pdf'])
+    expect(screen.getByRole('heading', { name: 'Compress PDF' })).toBeTruthy()
+  })
+
+  it('keeps the first file on a one-file tool and skips the rest', async () => {
+    resetStores()
+    renderApp('/tools/pdf/split-pdf')
+    await screen.findByRole('heading', { name: 'Split PDF' })
+
+    dropFiles('scan.pdf', 'report.pdf')
+
+    const notice = await screen.findByRole('status')
+    expect(notice.textContent).toContain('1 file added to Split PDF')
+    expect(notice.textContent).toContain('1 skipped: report.pdf')
+    expect(fileNames()).toEqual(['scan.pdf'])
+  })
+})
+
+describe('START-04: a classification failure is reported, never swallowed', () => {
+  it('more than 1000 dropped files say to choose fewer files', async () => {
+    vi.spyOn(api, 'classify_files').mockRejectedValue('too-many-paths')
+    resetStores()
+    const dropped = renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    dropFiles('scan.pdf')
+
+    expect(await screen.findByRole('heading', { name: 'What do you want to do?' })).toBeTruthy()
+    expect(
+      screen.getByText('Too many files were chosen at once. Choose fewer files, then try again.'),
+    ).toBeTruthy()
+    expect(screen.getByText('Drop files anywhere in the window to see the tools that fit them.')).toBeTruthy()
+    dropped.unmount()
+
+    resetStores()
+    renderApp('/tools/pdf/compress-pdf')
+    await screen.findByRole('heading', { name: 'Compress PDF' })
+
+    dropFiles('scan.pdf')
+
+    const notice = await screen.findByRole('status')
+    expect(notice.textContent).toContain(
+      'Too many files were chosen at once. Choose fewer files, then try again.',
+    )
+  })
+})
+
+describe('START-04: dropped files are delivered to a tool once', () => {
+  it('a remounted tool screen does not add the dropped files twice', async () => {
+    resetStores()
+    const first = renderApp('/tools/pdf/compress-pdf')
+    await screen.findByRole('heading', { name: 'Compress PDF' })
+
+    dropFiles('scan.pdf', 'report.pdf')
+    await screen.findByRole('status')
+    expect(fileNames()).toEqual(['scan.pdf', 'report.pdf'])
+    first.unmount()
+
+    renderApp('/tools/pdf/compress-pdf')
+    await screen.findByRole('heading', { name: 'Compress PDF' })
+
+    expect(useDroppedFilesStore.getState().delivered).toBe(true)
+    expect(screen.queryAllByTestId('file-row')).toHaveLength(0)
   })
 })

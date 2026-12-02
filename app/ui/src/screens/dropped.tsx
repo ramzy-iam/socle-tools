@@ -4,6 +4,7 @@ import { ToolCard } from '@/components/tool-card'
 import { Button } from '@/components/ui/button'
 import type { FileKind } from '@/lib/api/api'
 import { TOOLS, toolAccepts } from '@/lib/catalog'
+import { errorMessageKey } from '@/lib/errors'
 import { fileName } from '@/lib/file-drop'
 import { useFluent } from '@/lib/i18n/context'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
@@ -14,6 +15,7 @@ export function DroppedScreen() {
   const { t } = useFluent()
   const navigate = useNavigate()
   const files = useDroppedFilesStore((state) => state.files)
+  const error = useDroppedFilesStore((state) => state.error)
   const assignToTool = useDroppedFilesStore((state) => state.assignToTool)
   const clear = useDroppedFilesStore((state) => state.clear)
 
@@ -21,7 +23,8 @@ export function DroppedScreen() {
     kind,
     files: files.filter((file) => file.kind === kind),
   })).filter((group) => group.files.length > 0)
-  const unsupported = files.filter((file) => !KIND_ORDER.includes(file.kind))
+  const unreadable = files.filter((file) => file.error !== null)
+  const unsupported = files.filter((file) => file.kind === 'other' && file.error === null)
   const summary = groups
     .map((group) => t(`dropped-kind-${group.kind}`, { count: group.files.length }))
     .join(' · ')
@@ -66,6 +69,20 @@ export function DroppedScreen() {
           {t('dropped-unsupported', {
             names: unsupported.map((file) => fileName(file.path)).join(', '),
           })}
+        </p>
+      ) : null}
+
+      {unreadable.length > 0 ? (
+        <p className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
+          {t('dropped-unreadable', {
+            names: unreadable.map((file) => fileName(file.path)).join(', '),
+          })}
+        </p>
+      ) : null}
+
+      {error !== null ? (
+        <p className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
+          {t(errorMessageKey(error))}
         </p>
       ) : null}
 

@@ -8,6 +8,7 @@ import type {
   ConfirmationRequest,
   ConnectionPreview,
   DownloadQuality,
+  FileDragEvent,
   FileKind,
   Job,
   LinkAnalysis,
@@ -21,6 +22,7 @@ import type {
   ToolDescriptor,
 } from './api'
 import { COMPRESSING_TOOL_IDS } from '../catalog'
+import { fileName } from '../file-drop'
 
 const KIND_BY_EXTENSION: Record<string, FileKind> = {
   pdf: 'pdf',
@@ -153,6 +155,8 @@ export interface MockRequestInput {
 export interface MockApi extends AppApi {
   /** Stands in for the MCP server until the backend lands: an assistant calls a tool. */
   simulateAssistantRequest(input?: MockRequestInput): ConfirmationRequest
+  /** Stands in for the native drag-and-drop event in the browser and in the tests. */
+  simulateFileDrag(event: FileDragEvent): void
   reset(): void
 }
 
@@ -186,6 +190,8 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   let activity: AssistantActivityEntry[] = createActivity()
   let requestCount = 0
   const requests = new Map<string, ConfirmationRequest>()
+  let fileDragDepth = 0
+  let stopDomDrag: (() => void) | null = null
 
   const listeners: { [K in keyof AppEvents]: Set<(payload: AppEvents[K]) => void> } = {
     'job-progress': new Set(),
@@ -193,6 +199,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     'job-done': new Set(),
     'job-failed': new Set(),
     'files-opened': new Set(),
+    'file-drag': new Set(),
     'mcp-request-confirmation': new Set(),
   }
 
@@ -200,6 +207,64 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     listeners[event].forEach((handler) => {
       handler(payload)
     })
+  }
+
+  // In a browser there is no native drag-and-drop event: the DOM ones stand in, with
+  // names only (the browser gives the interface no paths).
+  function startDomFileDrag(): void {
+    if (stopDomDrag) {
+      return
+    }
+    const onDragEnter = (event: DragEvent) => {
+      if (!hasFiles(event)) {
+        return
+      }
+      fileDragDepth += 1
+      emit('file-drag', { type: 'enter' })
+    }
+    const onDragLeave = (event: DragEvent) => {
+      if (!hasFiles(event)) {
+        return
+      }
+      fileDragDepth = Math.max(0, fileDragDepth - 1)
+      if (fileDragDepth === 0) {
+        emit('file-drag', { type: 'leave' })
+      }
+    }
+    const onDragOver = (event: DragEvent) => {
+      if (hasFiles(event)) {
+        event.preventDefault()
+      }
+    }
+    const onDrop = (event: DragEvent) => {
+      const transfer = event.dataTransfer
+      if (!transfer || !hasFiles(event)) {
+        return
+      }
+      event.preventDefault()
+      fileDragDepth = 0
+      emit('file-drag', {
+        type: 'drop',
+        paths: Array.from(transfer.files, (file) => file.name),
+      })
+    }
+
+    window.addEventListener('dragenter', onDragEnter)
+    window.addEventListener('dragleave', onDragLeave)
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('drop', onDrop)
+    stopDomDrag = () => {
+      window.removeEventListener('dragenter', onDragEnter)
+      window.removeEventListener('dragleave', onDragLeave)
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('drop', onDrop)
+    }
+  }
+
+  function stopDomFileDrag(): void {
+    stopDomDrag?.()
+    stopDomDrag = null
+    fileDragDepth = 0
   }
 
   function emitItemState(job: Job, index: number, item: Job['items'][number]): void {
@@ -545,6 +610,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return { ...request }
     },
 
+    simulateFileDrag(event: FileDragEvent): void {
+      emit('file-drag', event)
+    },
+
     reset(): void {
       mcp = { enabled: false, allowedFolders: [] }
       assistants = createAssistants()
@@ -560,8 +629,14 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 
     subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void {
       listeners[event].add(handler)
+      if (event === 'file-drag') {
+        startDomFileDrag()
+      }
       return () => {
         listeners[event].delete(handler)
+        if (event === 'file-drag' && listeners['file-drag'].size === 0) {
+          stopDomFileDrag()
+        }
       }
     },
   }
@@ -690,9 +765,8 @@ function formatOf(path: string): string {
   return extension || 'unknown'
 }
 
-function fileName(path: string): string {
-  const parts = path.split(/[\\/]/)
-  return parts[parts.length - 1] ?? path
+function hasFiles(event: DragEvent): boolean {
+  return event.dataTransfer?.types.includes('Files') ?? false
 }
 
 // A stable, plausible size in bytes, so the queue can show "24.6 MB → 6.1 MB".

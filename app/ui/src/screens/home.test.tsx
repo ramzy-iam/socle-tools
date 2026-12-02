@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { mockApi } from '@/lib/api/mock'
 import { renderApp, resetStores } from '@/test/render-app'
 
 const GREETING = /^(Good morning|Good afternoon|Good evening)$/
@@ -113,6 +114,27 @@ describe('START-03 criterion 2: typing everyday words finds the right tool', () 
     for (const option of options.filter((option) => option !== active)) {
       expect(option.querySelectorAll('kbd')).toHaveLength(0)
     }
+  })
+})
+
+describe('START-04: the drop card reacts to a file drag', () => {
+  it('lights the drop card while files are dragged over the window and turns it off when they leave', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    const card = screen.getByRole('heading', { name: 'Drop your files here' }).closest('section')
+    expect(card?.getAttribute('data-dragging')).toBe('false')
+
+    act(() => {
+      mockApi.simulateFileDrag({ type: 'enter' })
+    })
+    expect(card?.getAttribute('data-dragging')).toBe('true')
+
+    act(() => {
+      mockApi.simulateFileDrag({ type: 'leave' })
+    })
+    expect(card?.getAttribute('data-dragging')).toBe('false')
   })
 })
 
