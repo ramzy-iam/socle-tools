@@ -1,0 +1,140 @@
+/* Socle design tokens
+   Source of truth for every Socle interface. Plain CSS custom properties:
+   primitives (raw values) → semantic tokens (shadcn/ui names) → light and dark themes.
+   Tailwind v4 / shadcn mapping: socle.tailwind.css. JSON for tools: socle.json (generated). */
+
+:root {
+  /* ---------- Colour primitives ---------- */
+  /* Pine: brand "what stands". 700 is the brand value. */
+  --pine-50:#EEF6F5; --pine-100:#D6EBE8; --pine-200:#ADD6D0; --pine-300:#7BBBB2; --pine-400:#4A9D93;
+  --pine-500:#257F75; --pine-600:#12665E; --pine-700:#0B4F4A; --pine-800:#093E3A; --pine-900:#072F2C; --pine-950:#041D1B;
+  /* Pink: brand "what holds it". 400 is the brand value; 700 is for pink text on light, 500 for pink lines. */
+  --pink-50:#FFF0F4; --pink-100:#FFDDE7; --pink-200:#FFBDD0; --pink-300:#FF9BB9; --pink-400:#FF7AA2;
+  --pink-500:#F25589; --pink-600:#D43A70; --pink-700:#AE2A59;
+  /* Neutral, tinted towards Pine */
+  --neutral-0:#FFFFFF; --neutral-25:#FAFBFB; --neutral-50:#F4F6F6; --neutral-100:#EAEEED; --neutral-200:#DAE0DF;
+  --neutral-300:#BCC5C3; --neutral-400:#919C9A; --neutral-500:#687472; --neutral-600:#4D5856; --neutral-700:#363F3E;
+  --neutral-800:#232A29; --neutral-850:#1A201F; --neutral-900:#141918; --neutral-950:#0D1110;
+  /* Status */
+  --green-600:#1A7A50; --green-400:#4CC38A;
+  --amber-700:#94570A; --amber-400:#F0B04E;
+  --red-600:#CC3333; --red-400:#FF6B6B;
+  --blue-600:#2F6BD6; --blue-400:#7AA7FF;
+
+  /* ---------- Typography ---------- */
+  --font-sans:'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:'JetBrains Mono', ui-monospace, monospace;
+  /* Scale: ratio 1.25 (major third) from a 14 px app base, rounded to whole pixels */
+  --text-xs:11px; --text-sm:12px; --text-base:14px; --text-md:16px; --text-lg:18px; --text-xl:22px; --text-2xl:28px; --text-3xl:34px; --text-4xl:44px;
+  --leading-tight:1.15; --leading-snug:1.3; --leading-normal:1.5;
+  --weight-regular:400; --weight-medium:500; --weight-semibold:600; --weight-bold:700; --weight-extrabold:800;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-caps:0.06em;
+
+  /* ---------- Spacing: 4 px base, 8 px grid ---------- */
+  --space-0:0; --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px;
+  --space-8:32px; --space-10:40px; --space-12:48px; --space-16:64px; --space-20:80px;
+
+  /* ---------- Sizing ---------- */
+  --control-sm:32px; --control-md:40px; --control-lg:48px;          /* buttons, inputs, selects */
+  --icon-sm:16px; --icon-md:20px; --icon-lg:24px; --icon-xl:32px;
+  --sidebar-width:240px; --queue-width:336px; --window-min-width:960px; --window-min-height:600px;
+
+  /* ---------- Shape ---------- */
+  --radius-xs:4px; --radius-sm:6px; --radius-md:10px; --radius-lg:14px; --radius-xl:18px; --radius-2xl:24px; --radius-full:9999px;
+  --border-thin:1px; --border-medium:1.5px; --border-thick:2px;
+
+  /* ---------- Motion ---------- */
+  --duration-fast:120ms; --duration-base:200ms; --duration-slow:320ms;
+  --ease-out:cubic-bezier(.22,.9,.24,1); --ease-in-out:cubic-bezier(.65,0,.35,1); --ease-spring:cubic-bezier(.34,1.45,.64,1);
+
+  /* ---------- Layers ---------- */
+  --z-base:0; --z-sticky:100; --z-dropdown:200; --z-overlay:300; --z-modal:400; --z-popover:500; --z-tooltip:600; --z-toast:700;
+}
+
+/* ---------- Semantic tokens · light ---------- */
+:root, [data-theme="light"] {
+  --background:var(--neutral-25); --foreground:var(--neutral-900);
+  --surface:var(--neutral-0); --surface-raised:var(--neutral-0); --surface-sunken:var(--neutral-50);
+  --card:var(--neutral-0); --card-foreground:var(--neutral-900);
+  --popover:var(--neutral-0); --popover-foreground:var(--neutral-900);
+  --muted:var(--neutral-50); --muted-foreground:#626E6C; /* 4.9:1 on sunken surfaces */
+  --border:var(--neutral-200); --border-strong:var(--neutral-300); --input:#858F8D; /* 3:1 on white: edges of fields must be visible */
+  --primary:var(--pine-700); --primary-hover:var(--pine-600); --primary-foreground:#FFFFFF;
+  --primary-soft:var(--pine-50); --primary-soft-foreground:var(--pine-700);
+  --secondary:var(--neutral-100); --secondary-hover:var(--neutral-200); --secondary-foreground:var(--neutral-900);
+  --accent:var(--neutral-100); --accent-foreground:var(--neutral-900);
+  --highlight:var(--pink-700); --highlight-line:var(--pink-500); --highlight-soft:var(--pink-50); --highlight-brand:var(--pink-400);
+  --ring:var(--pine-500);
+  --success:var(--green-600); --warning:var(--amber-700); --info:var(--blue-600);
+  /* text on a 14 % tint of the status colour (badges, alerts): 5.7:1 or more */
+  --success-text:#13603E; --warning-text:#7A4708; --info-text:#2456B0; --destructive-text:#A82424;
+  --destructive:var(--red-600); --destructive-foreground:#FFFFFF;
+  /* The sidebar carries the brand: Pine in both themes */
+  --sidebar:var(--pine-700); --sidebar-foreground:#E6F2F0; --sidebar-muted:#9CC4BE; --sidebar-label:#9CC4BE;
+  --sidebar-active:rgba(255,255,255,.12); --sidebar-border:rgba(255,255,255,.08);
+  --logo-block:var(--pine-700);
+  --shadow-sm:0 1px 2px rgba(13,17,16,.06);
+  --shadow-md:0 1px 2px rgba(13,17,16,.05), 0 4px 12px rgba(13,17,16,.06);
+  --shadow-lg:0 2px 4px rgba(13,17,16,.04), 0 12px 32px rgba(13,17,16,.10);
+  --shadow-xl:0 4px 8px rgba(13,17,16,.05), 0 24px 64px rgba(13,17,16,.16);
+  --overlay:rgba(8,12,11,.45);
+  color-scheme:light;
+}
+
+/* ---------- Semantic tokens · dark ---------- */
+[data-theme="dark"] {
+  --background:var(--neutral-950); --foreground:#E9EEED;
+  --surface:var(--neutral-900); --surface-raised:var(--neutral-850); --surface-sunken:#0A0E0D;
+  --card:var(--neutral-900); --card-foreground:#E9EEED;
+  --popover:var(--neutral-850); --popover-foreground:#E9EEED;
+  --muted:var(--neutral-850); --muted-foreground:var(--neutral-400);
+  --border:#252D2C; --border-strong:#36403F; --input:#65716F;
+  --primary:var(--pine-500); --primary-hover:var(--pine-600); --primary-foreground:#FFFFFF; /* white on Pine 500: 4.8:1, same look as light mode */
+  --primary-soft:rgba(74,157,147,.14); --primary-soft-foreground:var(--pine-200);
+  --secondary:#1F2625; --secondary-hover:#283130; --secondary-foreground:#E9EEED;
+  --accent:#1F2625; --accent-foreground:#E9EEED;
+  --highlight:var(--pink-400); --highlight-line:var(--pink-400); --highlight-soft:rgba(255,122,162,.12); --highlight-brand:var(--pink-400);
+  --ring:var(--pine-300);
+  --success:var(--green-400); --warning:var(--amber-400); --info:var(--blue-400);
+  --success-text:var(--green-400); --warning-text:var(--amber-400); --info-text:var(--blue-400); --destructive-text:var(--red-400);
+  --destructive:var(--red-400); --destructive-foreground:#2A0A0A;
+  --sidebar:#0A2624; --sidebar-foreground:#E6F2F0; --sidebar-muted:#8FB5AF; --sidebar-label:#8FB5AF;
+  --sidebar-active:rgba(255,255,255,.08); --sidebar-border:rgba(255,255,255,.06);
+  --logo-block:#FFFFFF;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:0 1px 2px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.35);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45);
+  --shadow-xl:0 4px 8px rgba(0,0,0,.3), 0 24px 64px rgba(0,0,0,.6);
+  --overlay:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+
+/* ---------- Follow the system when no theme is set ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --background:var(--neutral-950); --foreground:#E9EEED;
+  --surface:var(--neutral-900); --surface-raised:var(--neutral-850); --surface-sunken:#0A0E0D;
+  --card:var(--neutral-900); --card-foreground:#E9EEED;
+  --popover:var(--neutral-850); --popover-foreground:#E9EEED;
+  --muted:var(--neutral-850); --muted-foreground:var(--neutral-400);
+  --border:#252D2C; --border-strong:#36403F; --input:#65716F;
+  --primary:var(--pine-500); --primary-hover:var(--pine-600); --primary-foreground:#FFFFFF; /* white on Pine 500: 4.8:1, same look as light mode */
+  --primary-soft:rgba(74,157,147,.14); --primary-soft-foreground:var(--pine-200);
+  --secondary:#1F2625; --secondary-hover:#283130; --secondary-foreground:#E9EEED;
+  --accent:#1F2625; --accent-foreground:#E9EEED;
+  --highlight:var(--pink-400); --highlight-line:var(--pink-400); --highlight-soft:rgba(255,122,162,.12); --highlight-brand:var(--pink-400);
+  --ring:var(--pine-300);
+  --success:var(--green-400); --warning:var(--amber-400); --info:var(--blue-400);
+  --success-text:var(--green-400); --warning-text:var(--amber-400); --info-text:var(--blue-400); --destructive-text:var(--red-400);
+  --destructive:var(--red-400); --destructive-foreground:#2A0A0A;
+  --sidebar:#0A2624; --sidebar-foreground:#E6F2F0; --sidebar-muted:#8FB5AF; --sidebar-label:#8FB5AF;
+  --sidebar-active:rgba(255,255,255,.08); --sidebar-border:rgba(255,255,255,.06);
+  --logo-block:#FFFFFF;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:0 1px 2px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.35);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45);
+  --shadow-xl:0 4px 8px rgba(0,0,0,.3), 0 24px 64px rgba(0,0,0,.6);
+  --overlay:rgba(0,0,0,.6);
+  color-scheme:dark;
+  }
+}

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -40 456 336" width="456" height="336" role="img" aria-labelledby="t">
+  <title id="t">Socle</title>
+  <defs><clipPath id="ground"><rect x="-100" y="-40" width="456" height="264"/></clipPath></defs>
+  
+  <style>/* Socle Cornerstone — "the stone that holds it all".
+   Personality: solid, confident, a little playful. Splash reveal, 2000 ms, one shared clock.
+   Shape: anticipation 0-20% (fall + land) · action 20-70% (teeter, wind-up, strike) · follow-through 70-100% (spring settle).
+   Tokens (documentation only; keyframes use literal curves):
+     --ease-fall    cubic-bezier(.55,0,.95,.5)   gravity, accelerating
+     --ease-out     cubic-bezier(.16,1,.3,1)     expo-out, decisive stop
+     --ease-inout   cubic-bezier(.65,0,.35,1)    balance, hesitation
+     --ease-strike  cubic-bezier(.75,0,.95,.55)  hard acceleration into impact
+     --ease-spring  cubic-bezier(.34,1.56,.64,1) overshoot settle */
+:root { --p2m-duration: 2000ms; }
+#mark, #block, #corner, #spark { transform-box: view-box; animation-duration: var(--p2m-duration); animation-fill-mode: both; animation-timing-function: linear; animation-iteration-count: 1; }
+#mark   { transform-origin: 128px 224px; animation-name: p2m-mark; }
+#block  { transform-origin: 120px 224px; animation-name: p2m-block; }
+#corner { transform-origin: 104px 188px; animation-name: p2m-corner; }
+#spark  { transform-origin: 32px 188px;  animation-name: p2m-spark; }
+
+@keyframes p2m-block {
+  0%    { transform: translateY(-64px) scale(.95,1.07); opacity: 0; animation-timing-function: cubic-bezier(.55,0,.95,.5); }  /* --ease-fall */
+  4%    { opacity: 1; }
+  17%   { transform: translateY(0) scale(1.07,.9);  animation-timing-function: cubic-bezier(.16,1,.3,1); }                    /* land, squash; --ease-out */
+  27%   { transform: rotate(-6deg) scale(1);        animation-timing-function: cubic-bezier(.65,0,.35,1); }                   /* tips toward the empty corner */
+  35%   { transform: rotate(-2deg);                 animation-timing-function: cubic-bezier(.6,0,1,1); }                      /* tries to recover, then gives way */
+  51%   { transform: rotate(-15deg);                animation-timing-function: cubic-bezier(.16,1,.3,1); }                    /* falling... */
+  55%   { transform: rotate(3.4deg);                animation-timing-function: cubic-bezier(.65,0,.35,1); }                   /* struck back past upright */
+  63%   { transform: rotate(-1.2deg);               animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  71%   { transform: rotate(.4deg);                 animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  80%, 100% { transform: rotate(0); opacity: 1; }
+}
+@keyframes p2m-corner {
+  /* Variant 4: rises out of the ground (clipped at the floor line) when the block starts to tip. */
+  0%, 28% { transform: translate(-112px, 76px); opacity: 1; animation-timing-function: cubic-bezier(.34,1.56,.64,1); }  /* --ease-spring */
+  39%    { transform: translate(-112px, 0);        animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  46%    { transform: translate(-128px, 0) scale(.92,1.06); animation-timing-function: cubic-bezier(.75,0,.95,.55); }     /* wind-up; --ease-strike next */
+  51%    { transform: translate(0, 0) scale(1.12,.92); animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  53%    { transform: translate(2px, 0) scale(.86,1.08); animation-timing-function: cubic-bezier(.34,1.56,.64,1); }
+  64%, 100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+@keyframes p2m-spark {
+  0%, 51% { transform: scale(.3); opacity: 0; animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  52.5% { opacity: 1; }
+  62%, 100% { transform: scale(1.2); opacity: 0; }
+}
+@keyframes p2m-mark {
+  0%, 50.5% { transform: scale(1); animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  53%   { transform: scale(1.035,.965); animation-timing-function: cubic-bezier(.34,1.56,.64,1); }                         /* whole mark absorbs the hit */
+  66%, 100% { transform: scale(1); }
+}
+</style>
+  <g id="mark">
+    <path id="spark" d="M18 150L4 138M14 186H-6M18 216L4 228" fill="none" stroke="#FF7AA2" stroke-width="8" stroke-linecap="round" opacity="0"/>
+    <g clip-path="url(#ground)"><path id="corner" fill="#FF7AA2" d="M32 152H96A8 8 0 0 1 104 160V224H56A24 24 0 0 1 32 200Z"/></g>
+    <path id="block" fill="#FFFFFF" d="M56 32H200A24 24 0 0 1 224 56V200A24 24 0 0 1 200 224H120V140H32V56A24 24 0 0 1 56 32Z"/>
+  </g>
+</svg>

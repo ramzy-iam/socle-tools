@@ -1,0 +1,68 @@
+/* Socle theme for Tailwind CSS v4 and shadcn/ui
+   Import once in the app's main stylesheet:  @import "tailwindcss"; @import "./socle.tailwind.css";
+   Token names that Tailwind also uses (--font-sans, --font-mono, --radius-*, --shadow-*, --text-*) are defined
+   in socle.css, outside Tailwind's layer, so Socle's values win and utilities such as rounded-md use them. */
+@import "./socle.css";
+
+/* Dark mode follows data-theme="dark" on <html>, set by the app from the system or the user's choice */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* With no data-theme, socle.css follows the system; the app should still set data-theme so dark: utilities match. */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-line: var(--highlight-line);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-brand: var(--highlight-brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-info-text: var(--info-text);
+  --color-destructive-text: var(--destructive-text);
+  --color-sidebar-label: var(--sidebar-label);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-pine-50: var(--pine-50); --color-pine-100: var(--pine-100); --color-pine-200: var(--pine-200);
+  --color-pine-300: var(--pine-300); --color-pine-400: var(--pine-400); --color-pine-500: var(--pine-500);
+  --color-pine-600: var(--pine-600); --color-pine-700: var(--pine-700); --color-pine-800: var(--pine-800);
+  --color-pine-900: var(--pine-900); --color-pine-950: var(--pine-950);
+  --color-pink-50: var(--pink-50); --color-pink-100: var(--pink-100); --color-pink-200: var(--pink-200);
+  --color-pink-300: var(--pink-300); --color-pink-400: var(--pink-400); --color-pink-500: var(--pink-500);
+  --color-pink-600: var(--pink-600); --color-pink-700: var(--pink-700);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground; font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans); }
+}

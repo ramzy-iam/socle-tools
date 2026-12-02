@@ -1,0 +1,105 @@
+import { useCallback, useState } from 'react'
+import { api, type FileKind, type Job } from '@/lib/api/api'
+import { loadJobs } from '@/lib/api/bridge'
+import { useJobsStore } from '@/lib/stores/jobs'
+import { toToolFile, type ToolFile } from './file-meta'
+
+interface AddFilesOptions {
+  /** Tools that work on one file only keep the first one picked. */
+  replace?: boolean
+}
+
+const ACCEPT_EVERYTHING = (): boolean => true
+
+/**
+ * The files of a tool job. A file the tool cannot work on yet stays in the list, so the screen can
+ * say why, and `supported` holds the ones the job will run on.
+ */
+export function useToolJob(
+  toolId: string,
+  kinds: readonly FileKind[],
+  isSupported: (file: ToolFile) => boolean = ACCEPT_EVERYTHING,
+) {
+  const [files, setFiles] = useState<ToolFile[]>([])
+  const [jobId, setJobId] = useState<string | null>(null)
+
+  const job = useJobsStore(
+    useCallback(
+      (state: { jobs: Job[] }) => (jobId ? (state.jobs.find((entry) => entry.id === jobId) ?? null) : null),
+      [jobId],
+    ),
+  )
+
+  const addFiles = useCallback(
+    async (options: AddFilesOptions = {}) => {
+      const classified = await api.classify_files(await api.pick_files())
+      const accepted = classified
+        .filter((file) => kinds.includes(file.kind))
+        .map(toToolFile)
+      setFiles((current) => {
+        const next = options.replace ? [] : [...current]
+        for (const file of accepted) {
+          if (!next.some((entry) => entry.path === file.path)) {
+            next.push(file)
+          }
+        }
+        return options.replace ? next.slice(0, 1) : next
+      })
+    },
+    [kinds],
+  )
+
+  const removeFile = useCallback((path: string) => {
+    setFiles((current) => current.filter((file) => file.path !== path))
+  }, [])
+
+  const moveFile = useCallback((from: number, to: number) => {
+    setFiles((current) => {
+      if (from < 0 || to < 0 || from >= current.length || to >= current.length) {
+        return current
+      }
+      const next = [...current]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+  }, [])
+
+  const supported = files.filter(isSupported)
+
+  const start = useCallback(
+    async (options: Record<string, unknown>) => {
+      if (supported.length === 0) {
+        return
+      }
+      const started = await api.start_job({
+        toolId,
+        files: supported.map((file) => file.path),
+        options,
+      })
+      useJobsStore.getState().addJob(started)
+      setJobId(started.id)
+    },
+    [supported, toolId],
+  )
+
+  const cancel = useCallback(async () => {
+    if (!jobId) {
+      return
+    }
+    await api.cancel_job(jobId)
+    await loadJobs()
+  }, [jobId])
+
+  return {
+    files,
+    supported,
+    job,
+    running: job?.state === 'queued' || job?.state === 'running',
+    addFiles,
+    removeFile,
+    moveFile,
+    start,
+    cancel,
+  }
+}

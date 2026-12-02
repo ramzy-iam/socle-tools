@@ -1,0 +1,62 @@
+import type { EngineError } from './api/api'
+
+// Every code the engine can send has a translated message, in every locale.
+// `errors.test.ts` fails when a code here has no message, or a message has no code.
+export const ERROR_CODES = [
+  'file-unreadable',
+  'path-not-local',
+  'file-not-regular',
+  'operation-duplicate',
+  'output-create-failed',
+  'output-name-invalid',
+  'folder-unavailable',
+  'pdf-encrypted',
+  'file-damaged',
+  'image-format-unsupported',
+  'image-too-large',
+  'image-unreadable',
+  'image-invalid-options',
+  'image-encode-failed',
+  'image-write-failed',
+  'image-resize-failed',
+  'not-smaller',
+  'file-missing',
+  'permission-denied',
+  'disk-full',
+  'unsupported-format',
+  'network-error',
+  'download-failed',
+  'link-unsupported',
+  'link-private',
+  'tool-missing',
+  'job-failed',
+  'operation-panicked',
+  'cancelled',
+  'settings-language-unknown',
+  'settings-output-folder-invalid',
+  'settings-newer-version',
+  'options-invalid',
+  'file-kind-not-accepted',
+  'unknown-tool',
+  'too-many-paths',
+  'classify-failed',
+  'test-wait-failed',
+] as const
+
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+export function errorMessageKey(code: string): string {
+  return isErrorCode(code) ? `error-${code}` : 'error-unknown'
+}
+
+function isErrorCode(code: string): code is ErrorCode {
+  return (ERROR_CODES as readonly string[]).includes(code)
+}
+
+export function errorArgs(error: EngineError, fallbackName?: string): Record<string, string> {
+  const args = { ...error.args }
+  if (fallbackName && !args.name) {
+    args.name = fallbackName
+  }
+  return args
+}

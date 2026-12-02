@@ -1,0 +1,169 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api, type StorageCategory, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
+import { renderApp, resetStores } from '@/test/render-app'
+
+const MB = 1_000_000
+
+const INITIAL: StorageCategory[] = [
+  { id: 'components', bytes: 74 * MB, removable: true },
+  { id: 'temporary', bytes: 41 * MB, removable: true },
+  { id: 'logs', bytes: 16 * MB, removable: true },
+  { id: 'job-history', bytes: 7 * MB, removable: true },
+  { id: 'assistant-activity', bytes: 5 * MB, removable: true },
+  { id: 'essential', bytes: 169 * MB, removable: false },
+]
+
+function snapshot(categories: StorageCategory[]): StorageUsage {
+  return { categories: categories.map((category) => ({ ...category })) }
+}
+
+function stubbedStorage() {
+  let current = snapshot(INITIAL)
+
+  vi.spyOn(api, 'get_storage_usage').mockImplementation(() => Promise.resolve(snapshot(current.categories)))
+  vi.spyOn(api, 'clear_storage').mockImplementation((category: StorageCategoryId) => {
+    current = snapshot(
+      current.categories.map((entry) =>
+        entry.id === category && entry.removable ? { ...entry, bytes: 0 } : entry,
+      ),
+    )
+    return Promise.resolve(snapshot(current.categories))
+  })
+  vi.spyOn(api, 'free_up_space').mockImplementation(() => {
+    current = snapshot(
+      current.categories.map((entry) => (entry.removable ? { ...entry, bytes: 0 } : entry)),
+    )
+    return Promise.resolve(snapshot(current.categories))
+  })
+}
+
+function rowOf(buttonName: string): HTMLElement {
+  return screen.getByRole('button', { name: buttonName }).parentElement as HTMLElement
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('criterion 1: Settings → Storage shows every category and what is not removable', () => {
+  it('lists temporary files, job history, assistant activity, logs, components and essential with their sizes', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    expect(await screen.findByText('Socle Tools uses 312 MB')).toBeTruthy()
+    expect(screen.getByText(/143 MB can be freed/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Free up 143 MB' })).toBeTruthy()
+
+    const sizes = ['74 MB', '41 MB', '16 MB', '7 MB', '5 MB', '169 MB']
+    for (const size of sizes) {
+      expect(screen.getByText(new RegExp(`^${size}$`))).toBeTruthy()
+    }
+    for (const name of [
+      'Downloaded components',
+      'Temporary files',
+      'Technical logs',
+      'Job history',
+      'Assistant activity',
+      'Socle Tools, its tools and your settings',
+    ]) {
+      expect(screen.getAllByText(name).length).toBeGreaterThan(0)
+    }
+
+    expect(screen.getByText('Kept')).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Clear Socle Tools, its tools and your settings' }),
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Remove Socle Tools, its tools and your settings' }),
+    ).toBeNull()
+  })
+})
+
+describe('criterion 2: Clear and Remove touch only their own category', () => {
+  it('clears temporary files alone and updates their size', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    await screen.findByText('Socle Tools uses 312 MB')
+    expect(within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Temporary files' }))
+
+    await waitFor(() => {
+      expect(within(rowOf('Clear Temporary files')).getByText(/^0 B$/)).toBeTruthy()
+    })
+    expect(api.clear_storage).toHaveBeenCalledWith('temporary')
+    expect(within(rowOf('Remove Downloaded components')).getByText(/^74 MB$/)).toBeTruthy()
+    expect(within(rowOf('Clear Technical logs')).getByText(/^16 MB$/)).toBeTruthy()
+    expect(screen.getByText(/^169 MB$/)).toBeTruthy()
+  })
+
+  it('removes downloaded components alone', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    await screen.findByText('Socle Tools uses 312 MB')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Downloaded components' }))
+
+    await waitFor(() => {
+      expect(within(rowOf('Remove Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
+    })
+    expect(api.clear_storage).toHaveBeenCalledWith('components')
+    expect(within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)).toBeTruthy()
+  })
+})
+
+describe('criterion 3: Free up space clears everything that can be freed after a confirmation', () => {
+  it('asks first, then clears every non-essential category and shows the space recovered', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    await screen.findByText('Socle Tools uses 312 MB')
+    expect(within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Free up 143 MB' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Free up 143 MB?' })
+    expect(within(dialog).getByText(/Temporary files, logs, job history/)).toBeTruthy()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Free up' }))
+
+    expect(await screen.findByText(/143 MB freed. Your files and results were not touched./)).toBeTruthy()
+    expect(api.free_up_space).toHaveBeenCalledTimes(1)
+    for (const button of [
+      'Clear Temporary files',
+      'Clear Technical logs',
+      'Clear Job history',
+      'Clear Assistant activity',
+    ]) {
+      expect(within(rowOf(button)).getByText(/^0 B$/)).toBeTruthy()
+    }
+    expect(within(rowOf('Remove Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
+    expect(screen.getByText('Socle Tools uses 169 MB')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('criterion 4: files and results are never deleted', () => {
+  it('keeps the promise visible and only calls the storage commands', async () => {
+    stubbedStorage()
+    const pickFiles = vi.spyOn(api, 'pick_files')
+    const reveal = vi.spyOn(api, 'reveal_in_folder')
+    resetStores()
+    renderApp('/settings/storage')
+
+    expect(await screen.findByText(/Your files and results are not counted and are never touched/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Free up 143 MB' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Free up' }))
+
+    expect(
+      await screen.findByText(/Your files and results were not touched/),
+    ).toBeTruthy()
+    expect(pickFiles).not.toHaveBeenCalled()
+    expect(reveal).not.toHaveBeenCalled()
+  })
+})

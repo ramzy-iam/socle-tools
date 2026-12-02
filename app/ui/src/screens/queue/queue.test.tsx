@@ -1,0 +1,358 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api, type Job, type JobItem } from '@/lib/api/api'
+import { useJobsStore } from '@/lib/stores/jobs'
+import { renderApp, resetStores } from '@/test/render-app'
+
+const MEGABYTE = 1024 * 1024
+
+function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
+  return {
+    state: 'queued',
+    progress: 0,
+    output: null,
+    keptOriginal: false,
+    largerThanOriginal: false,
+    inputSize: 1 * MEGABYTE,
+    outputSize: null,
+    error: null,
+    ...patch,
+  }
+}
+
+function job(patch: Partial<Job> & Pick<Job, 'id' | 'toolId' | 'items'>): Job {
+  return {
+    state: 'running',
+    origin: 'user',
+    createdAt: new Date().toISOString(),
+    error: null,
+    ...patch,
+  }
+}
+
+async function showQueue(jobs: Job[]): Promise<void> {
+  resetStores()
+  renderApp('/queue')
+  await screen.findByRole('heading', { name: 'Queue' })
+  // The shell loads the mock jobs once; seed after that load so the test owns the list.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  act(() => {
+    useJobsStore.getState().setJobs(jobs)
+  })
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('criterion JOB-01: follow every job in the queue', () => {
+  it('shows the tool, the file, the progress and the time left', async () => {
+    await showQueue([
+      job({
+        id: 'running',
+        toolId: 'compress-video',
+        createdAt: new Date(Date.now() - 30_000).toISOString(),
+        items: [item({ path: '/home/me/holiday-video.mov', state: 'running', progress: 42 })],
+      }),
+    ])
+
+    expect(screen.getByText('holiday-video.mov')).toBeTruthy()
+    expect(screen.getByText('Compress video')).toBeTruthy()
+    const bar = screen.getByRole('progressbar', { name: 'Compress video progress' })
+    expect(bar.getAttribute('aria-valuenow')).toBe('42')
+    expect(screen.getByText('42 %')).toBeTruthy()
+    expect(screen.getByText('about 1 minute left')).toBeTruthy()
+  })
+
+  it('says Working when the tool cannot tell how far it is', async () => {
+    await showQueue([
+      job({
+        id: 'unknown',
+        toolId: 'download-video',
+        items: [item({ path: '/videos/lecture.mp4', state: 'running', progress: null })],
+      }),
+    ])
+
+    expect(screen.getAllByText('Working').length).toBeGreaterThan(0)
+    const bar = screen.getByRole('progressbar', { name: 'Download video progress' })
+    expect(bar.getAttribute('aria-valuenow')).toBeNull()
+  })
+
+  it('shows a running job and a queued job together', async () => {
+    await showQueue([
+      job({
+        id: 'one',
+        toolId: 'compress-pdf',
+        items: [item({ path: '/docs/report.pdf', state: 'running', progress: 20 })],
+      }),
+      job({
+        id: 'two',
+        toolId: 'convert-images',
+        state: 'queued',
+        items: [item({ path: '/photos/IMG_0001.HEIC', state: 'queued' })],
+      }),
+    ])
+
+    expect(screen.getByText('report.pdf')).toBeTruthy()
+    expect(screen.getByText('IMG_0001.HEIC')).toBeTruthy()
+    expect(screen.getByText('Convert images')).toBeTruthy()
+    expect(screen.getByText('Queued')).toBeTruthy()
+  })
+
+  it('labels a job started by an assistant', async () => {
+    await showQueue([
+      job({
+        id: 'assistant',
+        toolId: 'download-video',
+        origin: 'assistant',
+        items: [item({ path: '/videos/lecture.mp4', state: 'running', progress: null })],
+      }),
+    ])
+
+    expect(screen.getByText('Assistant')).toBeTruthy()
+  })
+})
+
+describe('criterion JOB-02: cancel a job', () => {
+  it('stops the job and marks it cancelled', async () => {
+    const cancel = vi.spyOn(api, 'cancel_job').mockResolvedValue()
+    await showQueue([
+      job({
+        id: 'cancel-me',
+        toolId: 'compress-video',
+        items: [item({ path: '/videos/holiday.mov', state: 'running', progress: 10 })],
+      }),
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(cancel).toHaveBeenCalledWith('cancel-me')
+    })
+    expect(screen.getByText('Cancelled')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  })
+})
+
+describe('criterion JOB-03: find the result of a job', () => {
+  it('shows the output names and sizes, and the size saved by a compression', async () => {
+    const reveal = vi.spyOn(api, 'reveal_in_folder').mockResolvedValue()
+    await showQueue([
+      job({
+        id: 'done',
+        toolId: 'compress-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/report.pdf',
+            state: 'done',
+            progress: 100,
+            inputSize: 4_200_000,
+            outputSize: 1_100_000,
+            output: '/docs/report-compressed.pdf',
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('report-compressed.pdf')).toBeTruthy()
+    expect(screen.getByText('1.1 MB')).toBeTruthy()
+    expect(screen.getByText('4.2 MB → 1.1 MB')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
+    expect(reveal).toHaveBeenCalledWith('/docs/report-compressed.pdf')
+  })
+
+  it('notes when the original was kept because it was already the smallest', async () => {
+    await showQueue([
+      job({
+        id: 'kept',
+        toolId: 'compress-images',
+        state: 'done',
+        items: [
+          item({
+            path: '/photos/optimal.png',
+            state: 'done',
+            progress: 100,
+            inputSize: 352,
+            outputSize: 352,
+            output: '/photos/optimal-compressed.png',
+            keptOriginal: true,
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('optimal-compressed.png')).toBeTruthy()
+    expect(
+      screen.getByText('Original kept — it was already as small as it can be.'),
+    ).toBeTruthy()
+  })
+})
+
+describe('criterion IMG-02: a result larger than the original', () => {
+  it('notes that the result is larger because the metadata was removed', async () => {
+    await showQueue([
+      job({
+        id: 'larger',
+        toolId: 'compress-images',
+        state: 'done',
+        items: [
+          item({
+            path: '/photos/tagged.jpg',
+            state: 'done',
+            progress: 100,
+            inputSize: 900,
+            outputSize: 1_000,
+            output: '/photos/tagged-compressed.jpg',
+            largerThanOriginal: true,
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('tagged-compressed.jpg')).toBeTruthy()
+    expect(
+      screen.getByText('Slightly larger than the original — the photo details were removed.'),
+    ).toBeTruthy()
+  })
+})
+
+describe('criterion JOB-05: understand an error and what to do', () => {
+  it('explains a protected PDF and suggests removing the password', async () => {
+    await showQueue([
+      job({
+        id: 'encrypted',
+        toolId: 'merge-pdf',
+        state: 'failed',
+        error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+        items: [
+          item({
+            path: '/docs/contract.pdf',
+            state: 'failed',
+            progress: null,
+            error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText(/contract.pdf is protected by a password/)).toBeTruthy()
+    expect(screen.getByText(/Remove the password first/)).toBeTruthy()
+    expect(screen.getByText('Details')).toBeTruthy()
+    expect(screen.getByText(/Code: pdf-encrypted/)).toBeTruthy()
+  })
+
+  it('names a damaged file and folds the technical details', async () => {
+    await showQueue([
+      job({
+        id: 'damaged',
+        toolId: 'convert-images',
+        state: 'failed',
+        error: { code: 'file-damaged', args: { name: 'IMG_4031.HEIC' } },
+        items: [
+          item({
+            path: '/photos/IMG_4031.HEIC',
+            state: 'failed',
+            progress: null,
+            error: { code: 'file-damaged', args: { name: 'IMG_4031.HEIC' } },
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('IMG_4031.HEIC')).toBeTruthy()
+    expect(screen.getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
+    expect(screen.getByText('Details')).toBeTruthy()
+    expect(screen.getByText(/Code: file-damaged/)).toBeTruthy()
+  })
+
+  it('opens the report from a failed job', async () => {
+    await showQueue([
+      job({
+        id: 'report',
+        toolId: 'merge-pdf',
+        state: 'failed',
+        error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+        items: [
+          item({
+            path: '/docs/contract.pdf',
+            state: 'failed',
+            progress: null,
+            error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+          }),
+        ],
+      }),
+    ])
+
+    fireEvent.click(screen.getByRole('link', { name: 'Report this problem' }))
+
+    expect(await screen.findByRole('heading', { name: 'Something not working?' })).toBeTruthy()
+  })
+})
+
+describe('criterion JOB-06: process a batch where some files fail', () => {
+  function batch(): Job {
+    const good = Array.from({ length: 18 }, (_, index) =>
+      item({
+        path: `/photos/IMG_${String(index + 1).padStart(4, '0')}.HEIC`,
+        state: 'done',
+        progress: 100,
+        output: `/photos/IMG_${String(index + 1).padStart(4, '0')}.jpg`,
+        outputSize: 2 * MEGABYTE,
+      }),
+    )
+    const bad = ['IMG_4031.HEIC', 'IMG_4044.HEIC'].map((name) =>
+      item({
+        path: `/photos/${name}`,
+        state: 'failed',
+        progress: null,
+        error: { code: 'file-damaged', args: { name } },
+      }),
+    )
+    return job({ id: 'batch', toolId: 'convert-images', state: 'done', items: [...good, ...bad] })
+  }
+
+  it('keeps the good results and lists the failures with their reason', async () => {
+    await showQueue([batch()])
+
+    expect(screen.getByText('18 of 20 files')).toBeTruthy()
+    expect(screen.getByText('18 results')).toBeTruthy()
+    expect(screen.getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
+    expect(screen.getByText(/IMG_4044.HEIC seems damaged/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Retry 2' })).toBeTruthy()
+  })
+
+  it('retries only the failed files', async () => {
+    const retry = vi.spyOn(api, 'retry_items').mockResolvedValue(
+      job({
+        id: 'retried',
+        toolId: 'convert-images',
+        items: [
+          item({ path: '/photos/IMG_4031.HEIC', state: 'running', progress: 5 }),
+          item({ path: '/photos/IMG_4044.HEIC', state: 'running', progress: 5 }),
+        ],
+      }),
+    )
+    await showQueue([batch()])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry 2' }))
+
+    await waitFor(() => {
+      expect(retry).toHaveBeenCalledWith('batch', ['/photos/IMG_4031.HEIC', '/photos/IMG_4044.HEIC'])
+    })
+    expect(await screen.findByText('2 files')).toBeTruthy()
+  })
+})
+
+describe('queue layout: empty state', () => {
+  it('says nothing is running and offers a tool', async () => {
+    resetStores()
+    renderApp('/queue')
+
+    expect(await screen.findByText('Nothing running')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Choose a tool' })).toBeTruthy()
+  })
+})

@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+@import './styles/socle.tailwind.css';
+@import './assets/fonts/fonts.css';
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
+/* The shell: a Pine sidebar that collapses to icons (ARCHITECTURE §7.2). */
+.shell-body {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  transition: grid-template-columns var(--duration-slow) var(--ease-out);
+}
+
+.shell-body[data-collapsed='true'] {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+/* The queue shows a moving bar when a tool cannot say how far it is (ARCHITECTURE §5.3). */
+.queue-progress-indeterminate {
+  animation: queue-progress-indeterminate 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes queue-progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* START-06: with reduced motion, no transition or animation runs anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .queue-progress-indeterminate {
+    width: 100%;
+  }
+}
+
+/* The welcome screen's brand panel. The brand gradient appears on this screen only. */
+.welcome-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(180deg, var(--pine-50), var(--pine-100));
+  background:
+    radial-gradient(120% 90% at 12% 0%, color-mix(in srgb, var(--pine-200) 70%, transparent), transparent 60%),
+    radial-gradient(90% 80% at 92% 10%, color-mix(in srgb, var(--pink-200) 75%, transparent), transparent 55%),
+    radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--pine-400) 55%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--pine-50), var(--pine-100));
+}
+
+[data-theme='dark'] .welcome-stage::before {
+  background: linear-gradient(180deg, var(--pine-800), var(--pine-950));
+  background:
+    radial-gradient(110% 90% at 10% 0%, color-mix(in srgb, var(--pine-500) 55%, transparent), transparent 60%),
+    radial-gradient(80% 70% at 95% 8%, color-mix(in srgb, var(--pink-400) 30%, transparent), transparent 55%),
+    radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--pine-400) 40%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--pine-800), var(--pine-950));
+}
+
+.welcome-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

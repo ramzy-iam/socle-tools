@@ -1,0 +1,29 @@
+import { createMemoryHistory } from '@tanstack/react-router'
+import { render } from '@testing-library/react'
+import { App } from '@/App'
+import { createAppRouter } from '@/app/router'
+import { api } from '@/lib/api/api'
+import { mockApi } from '@/lib/api/mock'
+import { useAssistantsStore } from '@/lib/stores/assistants'
+import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
+import { useJobsStore } from '@/lib/stores/jobs'
+import { useNavigationStore } from '@/lib/stores/navigation'
+import { DEFAULT_SETTINGS, useSettingsStore } from '@/lib/stores/settings'
+
+// Existing screens assume the app has already been welcomed; a first-launch test opts out.
+export function resetStores(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): void {
+  mockApi.reset()
+  const settings = { ...DEFAULT_SETTINGS, welcomeSeen: true, ...overrides }
+  useSettingsStore.getState().hydrate(settings)
+  useJobsStore.getState().setJobs([])
+  useDroppedFilesStore.getState().clear()
+  useAssistantsStore.getState().reset()
+  useNavigationStore.getState().reset()
+  void api.set_settings(settings)
+}
+
+export function renderApp(initialEntry = '/') {
+  const history = createMemoryHistory({ initialEntries: [initialEntry] })
+  const router = createAppRouter(history)
+  return { router, ...render(<App router={router} />) }
+}

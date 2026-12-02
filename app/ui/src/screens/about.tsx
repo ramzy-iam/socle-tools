@@ -1,0 +1,84 @@
+import { CircleAlert, FolderOpen } from 'lucide-react'
+import lockupColour from '@/assets/brand/socle-tools-colour.svg'
+import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api/api'
+import { useFluent } from '@/lib/i18n/context'
+import { useResolvedTheme } from '@/lib/theme'
+
+// FND-06 provides the version from the backend; the interface ships it ahead of the bindings.
+const APP_VERSION = '0.1.0'
+const REPOSITORY_URL = 'https://github.com/ramzy-iam/socle-tools'
+
+export function AboutScreen() {
+  const { t } = useFluent()
+  const lockup = useResolvedTheme() === 'dark' ? lockupReversed : lockupColour
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
+        <div className="flex flex-wrap items-center gap-3.5">
+          <img src={lockup} alt={t('app-name')} className="h-[26px] w-auto" />
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+            {t('about-version', { version: APP_VERSION })}
+          </span>
+        </div>
+        <p className="text-muted-foreground">{t('about-licence')}</p>
+        <div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              void api.open_external(REPOSITORY_URL)
+            }}
+          >
+            {t('about-source-code')}
+          </Button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
+        <h2 className="text-[15px] font-semibold">{t('about-problem-title')}</h2>
+        <p className="text-muted-foreground">{t('about-problem-description')}</p>
+        <div>
+          <Button
+            onClick={() => {
+              void api.open_external(
+                reportUrl(
+                  t('about-report-body', {
+                    version: APP_VERSION,
+                    system: navigator.userAgent,
+                  }),
+                ),
+              )
+            }}
+          >
+            <CircleAlert className="size-4" aria-hidden />
+            {t('about-report')}
+          </Button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
+        <h2 className="text-[15px] font-semibold">{t('storage-logs-name')}</h2>
+        <p className="text-muted-foreground">{t('storage-logs-description')}</p>
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void api.open_logs_folder()
+            }}
+          >
+            <FolderOpen className="size-4" aria-hidden />
+            {t('about-open-logs')}
+          </Button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function reportUrl(body: string): string {
+  return `${REPOSITORY_URL}/issues/new?body=${encodeURIComponent(body)}`
+}

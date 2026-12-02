@@ -1,0 +1,41 @@
+import { useCallback, useState } from 'react'
+import { api, type Job } from '@/lib/api/api'
+import { loadJobs } from '@/lib/api/bridge'
+import { useJobsStore } from '@/lib/stores/jobs'
+
+/** The download screen starts a job from a link instead of picked files, so it cannot use useToolJob. */
+export function useDownloadJob() {
+  const [jobId, setJobId] = useState<string | null>(null)
+
+  const job = useJobsStore(
+    useCallback(
+      (state: { jobs: Job[] }) => (jobId ? (state.jobs.find((entry) => entry.id === jobId) ?? null) : null),
+      [jobId],
+    ),
+  )
+
+  const start = useCallback(async (url: string, quality: string) => {
+    const started = await api.start_job({
+      toolId: 'download-video',
+      files: [url],
+      options: { quality },
+    })
+    useJobsStore.getState().addJob(started)
+    setJobId(started.id)
+  }, [])
+
+  const cancel = useCallback(async () => {
+    if (!jobId) {
+      return
+    }
+    await api.cancel_job(jobId)
+    await loadJobs()
+  }, [jobId])
+
+  return {
+    job,
+    running: job?.state === 'queued' || job?.state === 'running',
+    start,
+    cancel,
+  }
+}

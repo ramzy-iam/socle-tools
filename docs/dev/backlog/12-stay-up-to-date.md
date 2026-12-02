@@ -1,0 +1,89 @@
+# Stay up to date on any connection
+
+Personas: everyone  
+Goal: updates are small, never forced, resumable and verified, even on slow or expensive connections.
+
+| ID | Story | Release |
+| --- | --- | --- |
+| UPD-01 | See available updates with their size | 0.2 |
+| UPD-02 | Update the app without downloading the tools again | 0.2 |
+| UPD-03 | Update tools and components separately | 0.2 |
+| UPD-04 | Resume an interrupted download | 0.2 |
+| UPD-05 | Pause downloads on a metered connection | 0.2 |
+| UPD-06 | Import an update from a USB key | 0.2 |
+| UPD-07 | Install only signed updates | 0.2 |
+| UPD-08 | Download from a mirror when the main server fails | 0.2 |
+
+---
+
+### UPD-01 See available updates with their size
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: FND-07
+
+As a user, I see which updates are available and how much each weighs, so that I decide when to download.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: PLAN §7 · ARCHITECTURE §10.3
+
+### UPD-02 Update the app without downloading the tools again
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-01
+
+As a user, I get app updates that exclude FFmpeg and the other tools, so that an update is about 10 to 15 MB.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: ARCHITECTURE §10.3
+
+### UPD-03 Update tools and components separately
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-01, DL-02
+
+As a user, I update FFmpeg, qpdf, yt-dlp or Deno on their own, so that I only download what changed.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: ARCHITECTURE §10.3
+
+### UPD-04 Resume an interrupted download
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-01
+
+As a user on an unstable connection, I see any download continue where it stopped, even after closing the app, so that I never start over.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: ARCHITECTURE §10.2
+
+### UPD-05 Pause downloads on a metered connection
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-01
+
+As a user on mobile data, I turn on "Metered connection" so that nothing downloads automatically.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: PLAN §7 · ARCHITECTURE §10.2
+
+### UPD-06 Import an update from a USB key
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-02
+
+As a user, I install an update file copied from another computer, so that I update without a connection.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: PLAN §7 · ARCHITECTURE §10.2
+
+### UPD-07 Install only signed updates
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-02
+
+As a user, I am protected by signature and fingerprint checks on every update, so that nothing fake is installed.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: PLAN §7 · ARCHITECTURE §10.3, §12
+
+### UPD-08 Download from a mirror when the main server fails
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-04
+
+As a user, I get files from the next mirror when the main server is slow or down, so that downloads finish.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: ARCHITECTURE §10.2

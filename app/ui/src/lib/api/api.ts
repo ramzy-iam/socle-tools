@@ -1,0 +1,261 @@
+// Contract between the interface and the Rust core (ARCHITECTURE §5 and §7.3).
+// Inside Tauri the commands the backend already has go to bindings.ts; everything
+// else, and every call in the browser or in the tests, still reaches the mock.
+import { isTauri } from '@tauri-apps/api/core'
+import { mockApi } from './mock'
+import { createTauriApi } from './tauri'
+
+export type Theme = 'system' | 'light' | 'dark'
+
+// The groups the screens work with; the engine's FileKind is more precise (jpeg,
+// png, heic…), so the Tauri api maps it onto these.
+export type FileKind = 'pdf' | 'image' | 'video' | 'audio' | 'other'
+
+export interface ToolDescriptor {
+  id: string
+  accepts: FileKind[]
+}
+
+export interface ClassifiedFile {
+  path: string
+  kind: FileKind
+  /** The format the engine detected (jpeg, heic…); null when it could not read the file. */
+  format: string | null
+  /** The engine's code when it could not read the file; the file is then 'other'. */
+  error: string | null
+  pages?: number | null
+  width?: number | null
+  height?: number | null
+  bytes?: number | null
+}
+
+export type JobState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
+
+export type JobOrigin = 'user' | 'assistant'
+
+export interface EngineError {
+  code: string
+  args: Record<string, string>
+}
+
+export interface JobItem {
+  path: string
+  state: JobState
+  /** 0-100, or null when the tool cannot tell how far it is. */
+  progress: number | null
+  output: string | null
+  /** The output is a copy of the original because it could not be made smaller. */
+  keptOriginal: boolean
+  /** The output is larger than the original because its metadata was removed. */
+  largerThanOriginal: boolean
+  /** Bytes read from the original and written to the output, for the "4.2 MB → 1.1 MB" line. */
+  inputSize: number | null
+  outputSize: number | null
+  error: EngineError | null
+}
+
+export interface Job {
+  id: string
+  toolId: string
+  state: JobState
+  /** 'assistant' when an AI assistant started the job; the queue labels those. */
+  origin: JobOrigin
+  items: JobItem[]
+  createdAt: string
+  error: EngineError | null
+}
+
+export interface StartJobInput {
+  toolId: string
+  files: string[]
+  options?: Record<string, unknown>
+  origin?: JobOrigin
+}
+
+export interface DownloadQuality {
+  /** Stable id the engine uses for the chosen track, such as "2160" or "audio". */
+  id: string
+  /** Vertical resolution; null when the option has no image (audio only). */
+  height: number | null
+  /** Container the site offers, such as MP4 or MP3. */
+  format: string
+  /** Size estimated by the engine, in bytes; null when the site gives none. */
+  sizeBytes: number | null
+}
+
+export interface DownloadInfo {
+  url: string
+  title: string
+  site: string
+  durationSeconds: number
+  /** Data URL of the thumbnail, or null: the interface never loads remote content (ARCHITECTURE §12). */
+  thumbnail: string | null
+  qualities: DownloadQuality[]
+}
+
+export type LinkAnalysis = { ok: true; info: DownloadInfo } | { ok: false; error: EngineError }
+
+export interface Settings {
+  theme: Theme
+  /** The saved choice; null means "follow the system". */
+  language: string | null
+  /** The language of the operating system, never sent back as a saved choice. */
+  systemLanguage: string | null
+  sidebarCollapsed: boolean
+  outputFolder: string | null
+  welcomeSeen: boolean
+}
+
+/** The fields a change may set. An absent field keeps its value; an explicit null resets it. */
+export interface SettingsChanges {
+  language?: string | null
+  theme?: Theme
+  outputFolder?: string | null
+  welcomeSeen?: boolean
+  sidebarCollapsed?: boolean
+}
+
+export type StorageCategoryId =
+  | 'components'
+  | 'temporary'
+  | 'logs'
+  | 'job-history'
+  | 'assistant-activity'
+  | 'essential'
+
+export interface StorageCategory {
+  id: StorageCategoryId
+  bytes: number
+  removable: boolean
+}
+
+export interface StorageUsage {
+  categories: StorageCategory[]
+}
+
+export interface JobProgressEvent {
+  jobId: string
+  /** Index of the item in the job, as the engine reports it. */
+  item: number
+  progress: number | null
+}
+
+export interface JobItemStateEvent {
+  jobId: string
+  item: number
+  state: JobState
+  error: EngineError | null
+}
+
+export interface JobDoneEvent {
+  jobId: string
+}
+
+export interface JobFailedEvent {
+  jobId: string
+  /** The engine sends no job-level error; the first failed item carries the code. */
+  error: EngineError | null
+}
+
+export interface FilesOpenedEvent {
+  paths: string[]
+}
+
+// AI assistants (ARCHITECTURE §9.3). Permission kinds arrive from the core so a
+// kind added by a later version shows up on its own, asking first by default.
+export type AssistantState = 'connected' | 'available' | 'not-installed'
+
+/** True means the kind of action runs without asking the user. */
+export type AssistantPermissions = Record<string, boolean>
+
+export interface Assistant {
+  id: string
+  state: AssistantState
+  permissions: AssistantPermissions
+}
+
+export interface McpSettings {
+  enabled: boolean
+  allowedFolders: string[]
+}
+
+export interface ConnectionPreview {
+  configPath: string
+  entry: string
+}
+
+export type ActivityResult = 'done' | 'allowed' | 'refused'
+
+export type ActivityReason = 'folder-not-allowed' | 'declined'
+
+export interface AssistantActivityEntry {
+  id: string
+  at: string
+  assistantId: string
+  toolId: string
+  paths: string[]
+  result: ActivityResult
+  reason: ActivityReason | null
+  sizeBytes: number | null
+}
+
+export interface ConfirmationRequest {
+  id: string
+  assistantId: string
+  kind: string
+  url: string
+  folder: string
+  expiresAt: string
+}
+
+export interface AppEvents {
+  'job-progress': JobProgressEvent
+  'job-item-state': JobItemStateEvent
+  'job-done': JobDoneEvent
+  'job-failed': JobFailedEvent
+  'files-opened': FilesOpenedEvent
+  'mcp-request-confirmation': ConfirmationRequest
+}
+
+export interface AppApi {
+  list_tools(): Promise<ToolDescriptor[]>
+  classify_files(paths: string[]): Promise<ClassifiedFile[]>
+  analyze_link(url: string): Promise<LinkAnalysis>
+  start_job(input: StartJobInput): Promise<Job>
+  cancel_job(jobId: string): Promise<void>
+  /** Runs the failed items of a job again, as a new job; the finished ones stay as they are. */
+  retry_items(jobId: string, paths: string[]): Promise<Job>
+  clear_finished(): Promise<void>
+  list_jobs(): Promise<Job[]>
+  get_settings(): Promise<Settings>
+  /** Saves only the fields given; the returned settings are the saved ones. */
+  set_settings(changes: SettingsChanges): Promise<Settings>
+  get_storage_usage(): Promise<StorageUsage>
+  clear_storage(category: StorageCategoryId): Promise<StorageUsage>
+  free_up_space(): Promise<StorageUsage>
+  open_logs_folder(): Promise<void>
+  pick_files(): Promise<string[]>
+  pick_folder(): Promise<string | null>
+  reveal_in_folder(path: string): Promise<void>
+  list_permission_kinds(): Promise<string[]>
+  get_mcp_settings(): Promise<McpSettings>
+  set_mcp_enabled(enabled: boolean): Promise<void>
+  list_assistants(): Promise<Assistant[]>
+  preview_assistant_connection(assistantId: string): Promise<ConnectionPreview>
+  connect_assistant(assistantId: string): Promise<Assistant>
+  disconnect_assistant(assistantId: string): Promise<Assistant>
+  set_assistant_permissions(assistantId: string, permissions: AssistantPermissions): Promise<Assistant>
+  add_allowed_folder(path: string): Promise<McpSettings>
+  remove_allowed_folder(path: string): Promise<McpSettings>
+  list_assistant_activity(): Promise<AssistantActivityEntry[]>
+  clear_assistant_activity(): Promise<void>
+  answer_confirmation(requestId: string, allow: boolean, alwaysAllow: boolean): Promise<void>
+  open_external(url: string): Promise<void>
+  subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void
+}
+
+export function createApi(): AppApi {
+  return isTauri() ? createTauriApi(mockApi) : mockApi
+}
+
+export const api: AppApi = createApi()

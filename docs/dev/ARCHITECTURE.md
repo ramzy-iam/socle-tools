@@ -1,0 +1,562 @@
+# Socle Tools — Architecture
+
+How Socle Tools works inside. The product scope, versions and features are in `docs/dev/PLAN.md`; this document explains how they are built.
+
+---
+
+## 1. Overview
+
+One installed program, `socle-tools`, does three things:
+
+- **the app**: a Tauri window with a React interface;
+- **the engine**: a Rust core that runs every operation, in a shared job queue;
+- **the MCP server**: for AI assistants, inside the same app, reached through a small stdio bridge.
+
+Heavy third-party tools (FFmpeg, qpdf, yt-dlp) run as separate executables called **sidecars**. Optional heavy features come as **modules**, downloaded on demand.
+
+```mermaid
+flowchart LR
+  subgraph Computer["User's computer"]
+    UI["Interface<br/>React + shadcn/ui in the Tauri webview"]
+    subgraph App["socle-tools (app process)"]
+      CMD["Tauri commands<br/>and events"]
+      MCP["MCP server<br/>rmcp"]
+      ENG["Engine<br/>job queue, operations"]
+      NET["Downloader<br/>updates, modules, components"]
+      DB[("SQLite<br/>history, MCP log")]
+    end
+    SC["Sidecars<br/>FFmpeg · qpdf · yt-dlp"]
+    MOD["Modules<br/>Whisper · LibreOffice · OCR models"]
+    BR["socle-tools --mcp<br/>stdio bridge"]
+    AI["AI assistant<br/>Claude Desktop · VS Code · Cursor"]
+    FS["User files"]
+  end
+  REL["Socle release servers<br/>GitHub Releases + mirrors"]
+
+  UI <--> CMD --> ENG
+  AI <-->|stdio| BR <-->|local socket| MCP --> ENG
+  ENG --> SC
+  ENG --> MOD
+  ENG <--> FS
+  ENG --> DB
+  MCP --> DB
+  NET <-->|HTTPS, resumable| REL
+```
+
+---
+
+## 2. Key decisions
+
+| Topic | Decision | Why |
+| --- | --- | --- |
+| Shell | Tauri 2 | Small installer, uses the system webview, Rust back end |
+| Interface | React + TypeScript + Vite | Most mature ecosystem of accessible components and internationalisation (right to left included); largest pool of contributors |
+| Components | shadcn/ui on Radix, styled with Tailwind CSS v4 | Modern components whose code lives in the repository, themed with the Socle tokens; Radix handles keyboard, focus, screen readers and direction |
+| Engine | Rust crates with no Tauri dependency | Shared by the app, the MCP server and tests; testable without a window |
+| Type sharing | `tauri-specta` generates TypeScript types for commands, events and options | One source of truth between Rust and the interface |
+| Async and queue | `tokio`, `tokio-util` cancellation tokens | Progress, cancel and concurrency limits in one place |
+| CPU-heavy work | `rayon` inside operations | Images and PDF pages processed in parallel |
+| Sidecars | FFmpeg (custom reduced build), qpdf, yt-dlp | Best-in-class tools, kept outside the Rust binary, updated separately |
+| MCP | `rmcp`, server inside the app, stdio bridge process | One queue, one log, confirmations shown in the app |
+| Storage | Settings in JSON, history and logs in SQLite (`rusqlite`, bundled) | Simple, portable, no server |
+| Networking | `reqwest` with rustls, HTTP Range resume, mirrors | Works on slow and unstable connections |
+| Signatures | Tauri updater signature for the app; minisign (Ed25519) for the component manifest; SHA-256 for every file | Nothing runs unless it is verified |
+| Translations | Fluent (`.ftl`), shared by Rust and the interface | Plurals and grammar handled properly in 18 languages |
+| Licence checks | `cargo-deny`, `cargo-about`, `license-checker` for npm | No incompatible licence can ship |
+
+---
+
+## 3. Repository layout
+
+```
+socle-tools/
+  AGENTS.md                     instructions for every agent (CLAUDE.md points to it)
+  docs/dev/
+    PLAN.md
+    ARCHITECTURE.md
+    DEVELOPMENT.md              setup, commands, conventions, workflow
+    backlog/                    user stories; releases/0.1.md is the ordered list
+    prototype.html              clickable prototype of the screens
+  design/                       tokens, fonts
+  brand/                        Socle logos, product lockups, welcome animation
+  icons/                        app icons for Tauri
+  Cargo.toml                    Rust workspace
+  crates/
+    engine/                     operations, job queue, file types, output rules (no Tauri)
+    sidecar/                    runs FFmpeg, qpdf, yt-dlp: progress parsing, cancel, process trees
+    mcp/                        MCP server: tools generated from the operation registry
+    net/                        downloader, signed manifest, updates by parts, modules
+    store/                      settings file and SQLite (history, MCP log, download state)
+  app/
+    src-tauri/                  Tauri app: commands, events, windows, tray, updater, bridge mode
+      binaries/                 sidecars, fetched and verified by scripts/fetch-deps (not committed)
+      resources/                bundled models (from 0.4)
+    ui/                         React interface
+      src/
+        components/ui/          shadcn/ui components, owned and themed for Socle
+        lib/                    stores, hooks, generated bindings
+        tools/                  one folder per tool screen
+  locales/
+    en/main.ftl                 source language
+    fr/main.ftl
+  deps/                         build scripts for FFmpeg and qpdf, pinned versions and checksums
+  fixtures/                     small sample files for tests (PDF, images, media, archives)
+  scripts/
+    fetch-deps                  downloads sidecars for a target and checks their SHA-256
+    check-locales               reports missing or unused translation keys
+  .github/workflows/            ci.yml, deps.yml, release.yml, yt-dlp-watch.yml
+```
+
+---
+
+## 4. Processes
+
+The same executable starts in one of three modes:
+
+| Command | Mode | What it does |
+| --- | --- | --- |
+| `socle-tools` | App | Opens the window. Runs the engine, the MCP server (if enabled) and the downloader. |
+| `socle-tools --background` | Background | Same app, with no window: a tray icon only. Used when an assistant needs the app while it is closed. |
+| `socle-tools --mcp` | Bridge | No window, no engine. Connects stdio to the running app's MCP server through a local socket. |
+
+Only one app instance runs per user (`tauri-plugin-single-instance`). Opening the app again focuses the existing window and passes it any files that were opened with it.
+
+---
+
+## 5. The engine
+
+### 5.1 Operations
+
+Every feature is an **operation**, registered once in the engine. The registry is the single list that the interface, the MCP server and the tests read.
+
+```rust
+pub trait Operation: Send + Sync {
+    /// Stable identifier, also the MCP tool name: "pdf_merge", "image_convert"…
+    fn id(&self) -> &'static str;
+    /// File kinds accepted as input (detected from content, not the extension).
+    fn accepts(&self) -> &'static [FileKind];
+    /// JSON Schema of the options, generated with `schemars` from a Rust struct.
+    fn options_schema(&self) -> schemars::Schema;
+    /// How the work is scheduled (see 5.3).
+    fn resource(&self) -> Resource;
+    /// Runs on one batch item; reports progress and checks cancellation through `ctx`.
+    async fn run(&self, item: Item, options: serde_json::Value, ctx: &JobContext) -> Result<Vec<Output>, OpError>;
+}
+```
+
+- **Options** are plain Rust structs with defaults (`#[derive(Deserialize, JsonSchema, specta::Type)]`). The same struct gives the MCP input schema and the TypeScript type of the tool screen.
+- **File kinds** are detected from the first bytes of the file (`infer`), so a mislabelled `.jpg` that is really a HEIC is still handled.
+- **Errors** are codes with arguments (`OpError { code: "pdf-encrypted", args }`), never sentences. The interface translates them with Fluent; the MCP server sends the English message.
+
+### 5.2 Output rules
+
+Applied by the engine to every operation, so no operation can break them:
+
+1. **Never in place.** An operation never receives a writable handle to an original.
+2. **Name**: `<original>-<action>.<ext>` next to the original (`report-compressed.pdf`), or in the folder chosen in Settings.
+3. **No overwrite**: if the name exists, a number is added (`report-compressed (2).pdf`).
+4. **Atomic write**: output goes to a hidden temporary file in the destination folder, is flushed, then renamed with no-clobber (`tempfile::NamedTempFile::persist_noclobber`). A cancelled or failed job leaves nothing behind. For a sidecar, the engine reserves a fresh hidden name that does not exist yet, the tool writes to it, and the same no-clobber rename follows.
+5. **Free space check** before large jobs (video, archives) with a clear message when the disk is too full.
+
+### 5.3 Job queue
+
+A **job** is one tool run on one or more files; each file is an **item**. Jobs from the interface and from assistants share the same queue.
+
+| Resource | Used by | Parallel items |
+| --- | --- | --- |
+| `Cpu` | Images, PDF, archives, privacy | Number of cores − 1 (minimum 1) |
+| `Media` | FFmpeg jobs | 1 (FFmpeg already uses all cores) |
+| `Network` | Video downloads | 2 |
+| `Ai` | Background removal, OCR, transcription | 1 |
+
+- **States**: queued → running → done, failed or cancelled; each item has its own state, so one broken file does not stop a batch.
+- **Progress**: items report 0–100 % (or "unknown" when a tool cannot tell); the job sends throttled events to the interface (at most 10 per second) and MCP progress notifications.
+- **Cancel**: a cancellation token per job. Rust operations check it between steps; sidecars are killed with their whole process tree (`command-group`: job objects on Windows, process groups elsewhere).
+- **Priority**: interactive jobs run before assistant jobs when both wait for the same resource.
+- **History**: finished jobs are kept 30 days in SQLite for the "Recent" list.
+
+```mermaid
+sequenceDiagram
+  participant U as Interface
+  participant C as Tauri command
+  participant Q as Job queue
+  participant O as Operation
+  participant F as Files
+  U->>C: start_job(tool, files, options)
+  C->>Q: enqueue(job)
+  C-->>U: job id
+  Q->>O: run(item, options, ctx)
+  O->>F: read original
+  O->>F: write temp output
+  O-->>Q: progress 0..100 %
+  Q-->>U: event job-progress
+  O->>F: rename temp → final name (no overwrite)
+  O-->>Q: outputs
+  Q-->>U: event job-done (paths)
+```
+
+### 5.4 How each family works
+
+| Family | Implementation |
+| --- | --- |
+| **PDF structure** (merge, split, reorder, rotate, delete) | `lopdf`, pure Rust |
+| **PDF compress** | Two steps: the engine re-encodes oversized embedded images (`lopdf` + `image`, quality and resolution from the preset), then qpdf rewrites the file with object streams and recompressed streams. qpdf alone does not shrink images, which is where most of the size is. |
+| **PDF password** | qpdf (AES-256 to protect; removal needs the current password) |
+| **PDF ↔ images, sign** | `pdfium-render` with the PDFium library (bundled, about 6 MB); `printpdf` for images → PDF |
+| **Images** | `image` for decoding and transforms, `libheif-rs` for HEIC (libheif and libde265 built statically), `ravif` for AVIF, `webp`, `mozjpeg` and `oxipng` for compression, `fast_image_resize` for resizing. EXIF orientation is applied before any transform. |
+| **Video and audio** | FFmpeg sidecar with fixed, tested argument sets per preset (see section 8) |
+| **Download** | yt-dlp sidecar, given the FFmpeg path for merging audio and video |
+| **Archives** | `zip`, `sevenz-rust`, `tar` + `flate2`/`xz2`; RAR and ISO extraction through libarchive (`compress-tools`). Extraction refuses paths that leave the destination folder ("zip slip"). |
+| **Metadata** | Photos and videos: see 5.5. PDF: `lopdf` for the info dictionary and XMP. Office: `zip`, rewriting `docProps/` |
+| **Background removal** | U²-Net-p ONNX model run with `tract`, on the CPU |
+| **OCR (Latin)** | `ocrs` with its `.rten` models, on the CPU |
+| **Transcription module** | `whisper-rs` (whisper.cpp), compiled in; the model comes with the module |
+| **Office module** | LibreOffice headless (`soffice --headless --convert-to`), one conversion at a time |
+
+### 5.5 Photo and video metadata
+
+What a photo or video reveals is read, shown in plain groups, and removed into a new file. The date taken is never removed.
+
+| Group | Default | Photos (EXIF, XMP, IPTC) | Videos (MP4, MOV) |
+| --- | --- | --- | --- |
+| **Location** | Removed | The whole GPS block (position, altitude, direction, speed, method); XMP and IPTC city, region, country, country code, sub-location, location shown and created | `©xyz`, `com.apple.quicktime.location.ISO6709` and its accuracy, Android `location`; data tracks carrying GPS (GoPro GPMF, dashcams) are dropped |
+| **Identity** | Removed | Body and lens serial numbers, camera owner, artist, copyright, image unique id, maker notes; XMP and IPTC creator, rights, contact, credit, serial numbers; Windows `XPAuthor`, `XPComment`, `XPSubject`, `XPKeywords`, `XPTitle`; free-text description and user comment | Author, artist, copyright, comment, description; camera serial number (GoPro `udta`) |
+| **Hidden content** | Removed | Embedded thumbnail; XMP edit history and sources (`xmpMM:History`, `DerivedFrom`, `Ingredients`, `photoshop:DocumentAncestors`) | The encoder tag FFmpeg would add (`-fflags +bitexact`) |
+| **Device** | Kept; removed with Everything | Make, model, lens make and model, software and system version, host computer, `xmp:CreatorTool` | Make, model, software (Apple and Android keys) |
+| **Always kept** | Kept | Date and time taken, time zone offsets, orientation, colour profile (ICC) | Creation date, rotation, colour information |
+
+- Two choices only. **Personal details** (recommended) removes Location, Identity and Hidden content. **Everything** also removes Device and the remaining technical fields (exposure, ISO, flash, white balance…), and keeps only the "Always kept" row. There is no separate switch for the device.
+- **Reading**: `nom-exif` reads EXIF from JPEG, HEIC, PNG, WebP and the metadata of MP4 and MOV; XMP packets are parsed with an XML reader.
+- **Interface**: each file shows one line of what it reveals (a pin marks a location); opening it shows five rows (Location, Who, Hidden content, Device, Date taken) with a cross (will be removed), a tick (will be kept) or a dash (not in this file), updated with the chosen clean-up. "Show all details" opens a short scrolling dialog with every detail in plain groups. "Show on a map" opens the browser only when the user clicks.
+- **Photos**: metadata is rewritten without decoding or re-encoding the pixels. JPEG, PNG and WebP support the per-group choice; HEIC starts with **Everything** only, until per-group editing is reliable. The exact writer library is chosen when the story starts, against these fields.
+- **Videos**: FFmpeg copies the streams (`-c copy`, no re-encoding), maps only video, audio and subtitle streams (`-map 0:v -map 0:a? -map 0:s?`), and clears metadata with `-map_metadata -1` (Everything) or `-metadata <key>=` per key (Recommended), with `-fflags +bitexact`. The runner guard applies (6.1).
+- **Checks**: every output is read back; a test fails if any removed field, or a GPS data track, is still present. Fixtures include iPhone (HEIC, MOV), Android (JPEG, MP4), a GoPro video and an edited JPEG with history.
+- **MCP**: `metadata_read` returns the groups for each file; `metadata_strip` takes `level` (`personal` or `everything`).
+
+---
+
+## 6. Sidecars
+
+### 6.1 Runner
+
+The `sidecar` crate starts a tool with fixed arguments (never through a shell), reads its output line by line and turns it into progress:
+
+| Tool | Progress source |
+| --- | --- |
+| FFmpeg | `-progress pipe:1` gives `out_time_us`; the total duration is read from FFmpeg's own input analysis |
+| yt-dlp | `--newline --progress-template` with a JSON template |
+| qpdf | No progress: shown as "working" |
+
+Every file path is passed as a separate argument. Paths that start with `-` are prefixed with `./` so a tool never reads them as options.
+
+**Guard before every start.** An operation builds the argument list, but the runner checks it before starting the tool, so a mistake in one operation cannot reach an original:
+
+- The runner receives the job's inputs and outputs separately from the arguments. It refuses to start if an output path, once resolved, is the same file as an input, or is not a fresh hidden path reserved by the output rules (section 5.2).
+- Options that write over a file are refused: `--replace-input` for qpdf; `-y` for FFmpeg (outputs are fresh paths that do not exist yet, so FFmpeg runs with `-n` and stops rather than overwrite).
+- A refusal is an internal error (`sidecar-unsafe-arguments`), logged with the operation id, and fails the job without touching any file.
+- Tests run every preset of every operation through the guard, and check the originals' SHA-256 before and after (section 15).
+
+### 6.2 Where sidecars live
+
+- The installer ships each sidecar in the app's resources, named per target as Tauri requires (`ffmpeg-x86_64-pc-windows-msvc.exe`).
+- Updated versions go to the data folder (`components/<tool>/<version>/`). At start, the engine uses the newest **verified** version: the data folder if present, otherwise the bundled one.
+- Each sidecar's SHA-256 is checked at build time and again before every update is activated.
+
+### 6.3 yt-dlp
+
+- Sites change often, so yt-dlp updates on its own schedule, without an app release.
+- A GitHub workflow (`yt-dlp-watch.yml`) watches yt-dlp releases, checks their signature, runs a smoke test, and publishes a new signed component manifest. The app picks it up at its next update check.
+- Recent yt-dlp versions need a JavaScript runtime (Deno) for some sites such as YouTube. It is installed as a component the first time it is needed, with the same verification, so the installer stays small.
+
+---
+
+## 7. Interface
+
+### 7.1 Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | **React** + **TypeScript** (strict) + **Vite** |
+| Components | **shadcn/ui**: menus, selects, dialogs, tabs, sliders, progress, tooltips… copied into `components/ui/` and adapted to the Socle design system |
+| Behaviour | **Radix** primitives (under shadcn/ui): keyboard, focus, positioning, screen readers, `DirectionProvider` for right to left |
+| Styling | **Tailwind CSS v4**, with the Socle design tokens as CSS variables (`--primary`, `--accent`, `--radius`…), light and dark |
+| Motion | **Motion** (formerly Framer Motion) for short transitions: panels, queue items, results |
+| Notifications | **Sonner** (in shadcn/ui) |
+| Command palette | **cmdk** (in shadcn/ui): Ctrl/Cmd+K to find a tool by typing |
+| Icons | **Lucide** (ISC licence), imported one by one |
+| State | **Zustand** for app state (queue, settings); job events from Rust update the store |
+| Navigation | **TanStack Router** (typed routes): Home, tool screen, Queue, Recent, Settings, About |
+
+- The default shadcn/ui look is not kept as is: every component is restyled with the Socle tokens (Pine and Pink, Hanken Grotesk, the radii of the logo) from the design system and the mock-ups.
+- **Desktop feel**: no text selection outside content, default cursor on controls, keyboard shortcuts, short transitions, no web-page scrolling effects.
+- **Bindings**: `tauri-specta` generates `bindings.ts` (commands, events, option types). The interface never calls Tauri by string name.
+
+### 7.2 Screens and behaviour
+
+- **Drop anywhere**: Tauri's window drag-and-drop event gives real file paths (the webview's own drop event does not). Files are classified by kind and the matching tools are suggested.
+- **Home**: the drop zone and the "What do you want to do?" field share one card; the field searches the operation registry (names, descriptions and keywords per operation, translated) and shares its matcher with the command palette.
+- **Welcome**: shown once (a flag in the settings); plays the brand animation (`brand/motion/`, light or dark version) and offers the language menu.
+- **Back navigation**: the router keeps a short history; the Back button above a tool returns to the previous screen and shows its name.
+- **Language menu**: languages listed by their own name, from the folders present in `locales/`; no codes, no translated names.
+- **Tool screen**: the inputs, the options from the tool's struct (with defaults), the output folder, one action button. Advanced options are folded.
+- **Queue**: a panel that can stay open while the user works elsewhere; "Show in folder" when a job is done.
+- **Sidebar**: Pine, collapsible to icons only (button at the top, Ctrl/Cmd+B); the state is remembered in the settings. Collapsed, each item shows its name in a tooltip.
+- **Branding**: window title "Socle Tools"; the Socle symbol and "Socle Tools" at the top left of the sidebar (the symbol alone when the sidebar is collapsed); the full lockup on the welcome screen and in About.
+- **Right to left**: logical CSS properties everywhere (`margin-inline-start`, not `margin-left`); `dir` set from the language.
+- **Accessibility**: every action reachable by keyboard, visible focus, labels for screen readers, WCAG 2.1 AA contrast, reduced motion respected.
+
+### 7.3 Commands and events
+
+| Commands (interface → Rust) | Events (Rust → interface) |
+| --- | --- |
+| `list_tools`, `classify_files` | `job-progress`, `job-done`, `job-failed` |
+| `start_job`, `cancel_job`, `list_jobs` | `files-opened` (files opened with the app) |
+| `get_settings`, `set_settings` | `update-available`, `download-progress` |
+| `pick_files`, `pick_folder`, `reveal_in_folder` | `mcp-request-confirmation` |
+| `install_module`, `remove_module`, `check_updates`, `apply_update` | `module-ready` |
+| `mcp_connect_client`, `mcp_log` | |
+
+---
+
+## 8. FFmpeg reduced build
+
+FFmpeg is built from source for each target with only what the features need. Built with `--disable-everything`, then the components below are enabled. Target size: about 25 to 35 MB per platform. GPL build, compatible with the project's GPL-3.0.
+
+| Part | Enabled |
+| --- | --- |
+| **Programs** | `ffmpeg` only (no `ffplay`, no `ffprobe`) |
+| **Video encoders** | `libx264` (H.264: MP4, MOV, MKV and all compression presets), `libvpx-vp9` (WEBM), `mpeg4` (AVI) |
+| **Audio encoders** | `aac` (native), `libmp3lame` (MP3), `libopus` (Opus, WEBM audio), `libvorbis` (OGG), `flac`, `alac` (M4A lossless), `pcm_s16le`, `pcm_s24le` (WAV) |
+| **Video decoders** | `h264`, `hevc` (phone videos), `vp8`, `vp9`, `libdav1d` (AV1), `mpeg4`, `msmpeg4v3`, `mpeg1video`, `mpeg2video`, `mjpeg`, `prores`, `wmv1`, `wmv2`, `wmv3`, `vc1`, `theora` |
+| **Audio decoders** | `aac`, `mp3`, `mp3float`, `opus`, `vorbis`, `flac`, `alac`, `pcm_*`, `ac3`, `eac3`, `wmav1`, `wmav2`, `amrnb`, `amrwb` |
+| **Demuxers** (input containers) | `mov` (MP4, MOV, M4A, 3GP), `matroska` (MKV, WEBM), `avi`, `mpegts`, `mpegps`, `flv`, `asf` (WMV), `mp3`, `aac`, `wav`, `flac`, `ogg`, `amr`, `ac3`, `eac3` |
+| **Muxers** (output containers) | `mp4`, `mov`, `ipod` (M4A), `matroska`, `webm`, `avi`, `mp3`, `wav`, `flac`, `ogg`, `opus`, `adts` (AAC) |
+| **Parsers** | `h264`, `hevc`, `vp8`, `vp9`, `av1`, `mpeg4video`, `mpegvideo`, `aac`, `mpegaudio`, `ac3`, `flac`, `opus`, `vorbis` |
+| **Bitstream filters** | `aac_adtstoasc`, `h264_mp4toannexb`, `hevc_mp4toannexb`, `vp9_superframe` |
+| **Filters** | `scale`, `fps`, `format`, `setsar`, `pad`, `transpose`, `trim`, `atrim`, `setpts`, `asetpts`, `aresample`, `aformat`, `null`, `anull` |
+| **Protocols** | `file`, `pipe` only (`--disable-network`: FFmpeg never goes online; yt-dlp does the downloading) |
+| **Left out** | Hardware encoders (they need drivers; the app must work on any computer), network protocols, devices, subtitles burning, ffprobe |
+
+**Compression presets**
+
+| Preset | Video | Audio | Method |
+| --- | --- | --- | --- |
+| WhatsApp | H.264, up to 720p | AAC 128 kb/s | Quality-based (CRF 28) |
+| Discord | H.264, up to 720p | AAC 96 kb/s | Target size 10 MB, two passes, bitrate computed from the duration |
+| Email | H.264, up to 720p | AAC 96 kb/s | Target size 20 MB, two passes |
+| Smaller | H.264, same resolution | AAC 128 kb/s | Quality-based (CRF 28) |
+| Custom | Resolution, quality or target size chosen by the user | | |
+
+The exact arguments per preset live in `crates/engine/src/media/presets.rs` and have a test each.
+
+**Source code of the sidecars**
+
+FFmpeg is distributed as a GPL build, so every release must give access to the exact source it was built from. The same is done for qpdf and PDFium, as good practice.
+
+- `deps.yml` publishes, in the same `deps-<date>` release as the binaries: the source archive of each FFmpeg and qpdf version used (with x264 and libvpx), the build script and configure flags from `deps/`, and their SHA-256.
+- The app's release notes and `THIRD_PARTY_LICENSES` link to that `deps-<date>` release, so the source matches the binaries shipped, version for version.
+- These archives are never deleted while a release that uses them is still downloadable.
+
+---
+
+## 9. MCP server
+
+### 9.1 How an assistant reaches the app
+
+The MCP server runs **inside the app**, listening on a local socket only the current user can open (a Unix socket in the user's runtime folder, or a named pipe restricted to the user on Windows, through `interprocess`). The assistant starts `socle-tools --mcp`, which only copies bytes between its stdio and that socket.
+
+This keeps one queue, one log, and confirmation dialogs in the app, whether the user or an assistant started the job.
+
+```mermaid
+sequenceDiagram
+  participant A as AI assistant
+  participant B as socle-tools --mcp (bridge)
+  participant S as App: MCP server
+  participant Q as Job queue
+  participant U as App window
+  A->>B: start process (stdio)
+  B->>S: connect local socket
+  alt app not running
+    B->>B: start socle-tools --background, wait for socket
+  end
+  alt MCP disabled in Settings
+    S-->>A: error "Turn on AI assistants in Socle Tools settings"
+  end
+  A->>S: tools/call pdf_compress {paths, options}
+  S->>S: check paths are inside allowed folders
+  S->>Q: enqueue job (source: assistant)
+  Q-->>A: progress notifications
+  Q-->>S: outputs
+  S->>S: write MCP log entry
+  S-->>A: result {output paths, sizes}
+  Note over S,U: media_download and module installs first ask the user in the window
+```
+
+### 9.2 Tools
+
+- MCP tools are **generated from the operation registry**: the tool name is the operation id, the input schema is the options schema plus `paths` (and `output_folder`).
+- A tool appears only when its operation is available: `transcribe` appears once the Transcription module is installed.
+- Results return output paths, sizes and short summaries (pages, duration), never file contents, except for text-extraction tools (`ocr_extract_text`, `transcribe`) whose result is the text.
+
+### 9.3 Safety
+
+| Rule | Implementation |
+| --- | --- |
+| Off by default | The server refuses connections until the user turns it on |
+| Allowed folders | Each path is made absolute and resolved (symbolic links included) before checking it is inside an allowed folder; anything else is refused |
+| Confirmation | `media_download` and module installs send `mcp-request-confirmation` to the window and wait for the user's answer, unless that assistant's permission for the kind of action is "Always allow". Each MCP tool declares its kind (`process-files`, `download`, later `install-module`…); permissions are stored per MCP client and per kind in `settings.json`, and a new kind defaults to "Ask every time" |
+| Log | Every call is stored in SQLite: time, client name, tool, paths, result; visible in Settings → AI assistants |
+| One-click connect | Writes the `socle-tools --mcp` entry into the client's configuration file, after showing what will be added |
+| Local HTTP (0.6) | Streamable HTTP on `127.0.0.1`, off by default, random token required |
+
+---
+
+## 10. Downloads on slow connections
+
+The app is built to be downloaded and kept up to date on slow, expensive or unstable connections.
+
+### 10.1 First download
+
+- **One installer per system and processor** (Windows x64, macOS Apple Silicon, macOS Intel, Linux x64; ARM builds later), instead of one large universal file.
+- **Strong compression**: NSIS with solid LZMA on Windows, compressed DMG on macOS, AppImage with zstd, `.deb` with xz.
+- **No AI model in the installer before 0.4**, and only the small ones after (about 15 MB in total).
+- **Resumable**: GitHub Releases and the mirrors support resuming a cut download; an official `.torrent` and a portable `.zip` (copyable by USB key) come with every release.
+
+### 10.2 Downloader inside the app
+
+Used for updates, components (yt-dlp, Deno) and modules:
+
+- **Resume**: data is written to a `.part` file; after a cut, the download continues with an HTTP `Range` request from where it stopped, even after the app restarts.
+- **Retries** with growing delays, then the next mirror in the list.
+- **One download at a time** by default, so it does not saturate the connection; pause and resume from the interface.
+- **Metered connection**: a setting that pauses all automatic downloads (detected automatically on Windows, set by hand elsewhere).
+- **Offline import**: any update, component or module file can be imported from a USB key and goes through the same checks.
+
+### 10.3 Updates by parts
+
+```mermaid
+flowchart TB
+  M["manifest.json + manifest.json.minisig<br/>(versions, sizes, SHA-256, mirror URLs)"] --> V{"Signature valid?<br/>key built into the app"}
+  V -- no --> X["Ignore, keep current versions"]
+  V -- yes --> C["Compare with installed versions"]
+  C --> A["App update<br/>Tauri updater, signed, ≈ 10–15 MB"]
+  C --> Y["Component update<br/>yt-dlp, FFmpeg, qpdf, Deno"]
+  C --> D["Module update"]
+  A & Y & D --> O["Offered with its size<br/>never forced"]
+  O --> DL["Resumable download"] --> H{"SHA-256 matches?"}
+  H -- no --> R["Delete, report"]
+  H -- yes --> I["Activate"]
+```
+
+- The **app** and each **component** and **module** have their own version; only what changed is downloaded.
+- **App updates exclude the sidecars.** The installer contains everything; the update package (`.app.tar.gz`, `.nsis.zip`, `.AppImage.tar.gz`) is built without FFmpeg, qpdf and yt-dlp. At first launch the app copies its bundled sidecars into the data folder, so they keep working after a lean update.
+- The **manifest** is a small JSON file signed with minisign; the public key is compiled into the app. It is fetched at most once a day, and never on a metered connection.
+
+### 10.4 Modules
+
+- The catalogue of modules (name, version, size, SHA-256, URLs, minimum app version) is built into the signed app; a newer catalogue can arrive through the signed manifest.
+- Install: confirm → download → check SHA-256 → unpack to `modules/<name>/<version>/` → check again → activate. Fingerprints are checked again at every load.
+- Accepted model formats: `.onnx`, `.gguf`, whisper.cpp `.bin`, `.rten`. Anything else is refused.
+
+---
+
+## 11. Data on disk
+
+Folders come from the operating system's standard locations (Tauri path API):
+
+| Folder | Content |
+| --- | --- |
+| Config | `settings.json` (with a schema version and migrations) |
+| Data | `components/`, `modules/`, `socle-tools.db` (SQLite: job history, MCP log, download state) |
+| Cache | Temporary files for multi-step jobs (two-pass video, PDF page images); cleaned at start |
+| Logs | Rotating technical logs (`tracing`), never containing file contents; paths only at debug level |
+
+The portable `.zip` version keeps all of these next to the executable.
+
+**Storage screen.** Settings → Storage measures each folder above by category (cache, job history, assistant activity, logs, downloaded components) and clears one or all of them. The app, the bundled sidecars and `settings.json` are listed as essential and are never removed; user files and outputs are outside these folders and are never touched.
+
+---
+
+## 12. Security
+
+| Area | Measure |
+| --- | --- |
+| Webview | Strict CSP (`default-src 'self'`), no remote content, no `eval` |
+| Tauri permissions | Capabilities allow only the app's own commands; the file system and shell plugins are not exposed to the interface |
+| Paths from the interface | Only paths the user dropped, picked or opened with the app are accepted |
+| Sidecars | Fixed argument lists, no shell, paths escaped, versions verified |
+| Archives | Extraction refuses absolute paths and `..` |
+| Downloads | HTTPS only, minisign manifest, SHA-256 per file, Tauri updater signature for the app |
+| Code signing | Windows through SignPath.io; macOS Developer ID signature and notarisation (Apple Developer account, paid before 0.2) |
+| Dependencies | `cargo-deny` (licences and advisories), `cargo audit`, Dependabot, `npm audit` |
+
+---
+
+## 13. Translations
+
+- `locales/<lang>/main.ftl`, English as source. The interface loads the user's language and English as fallback (`@fluent/bundle`); Rust uses `fluent-bundle` for native texts (tray menu, system notifications, dialogs).
+- Error codes from the engine map to Fluent messages: `error-pdf-encrypted = This PDF is protected by a password.`
+- Sizes, numbers and dates are formatted with `Intl` in the interface and `icu` in Rust.
+- `scripts/check-locales` fails CI on a key missing from English and reports keys missing elsewhere.
+- Weblate opens pull requests for community translations (from 0.6).
+
+---
+
+## 14. Build and release
+
+### Supported systems
+
+| System | Versions | Webview |
+| --- | --- | --- |
+| Windows | 10 (22H2) and 11, x64 (ARM64 later) | WebView2 (Chromium, kept up to date by Windows) |
+| macOS | 13 Ventura or later, Apple Silicon and Intel | WKWebView, which follows the installed Safari; Safari 16.4 or later |
+| Linux | Ubuntu 22.04+, Debian 12+, Fedora 39+, x64 | WebKitGTK 4.1, version 2.40 or later |
+
+- The interface targets the oldest of these webviews: the CSS baseline is the one Tailwind CSS v4 requires (Safari 16.4, Chrome 111), which covers `color-mix()`, `:has()` and cascade layers used by the design system. A feature newer than that baseline needs a fallback.
+- Raising a minimum version is a decision recorded in `docs/dev/PLAN.md` §14.
+
+### Workflows
+
+| Workflow | What it does |
+| --- | --- |
+| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, MCP tests, interface type check and tests, `cargo-deny`, locale check, build. Runs in two stages (below) |
+| `deps.yml` | Builds FFmpeg (configuration from section 8) and qpdf per target, downloads PDFium, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8) |
+| `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
+| `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action`, signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors, generates `THIRD_PARTY_LICENSES` with `cargo-about`, publishes the signed manifest |
+
+Release artifacts per version: installers, portable `.zip`, update packages, `.torrent`, `SHA256SUMS`, `manifest.json` and its signature.
+
+### Keeping CI fast
+
+The repository is public, so GitHub's standard runners cost nothing; the aim is a short wait, not saving minutes.
+
+- **Two stages.** A quick job on Linux runs `cargo fmt --check`, `clippy`, the TypeScript type check, lint and the locale check (one to two minutes). The tests and builds on Windows, macOS and Linux start only if it passes.
+- **Caches.** `Swatinem/rust-cache` for Cargo builds and the pnpm store cache through `actions/setup-node`, keyed on the lock files; verified sidecars are cached by their SHA-256.
+- **Documentation-only changes skip the builds.** A pull request that changes only Markdown files (`**/*.md`, `docs/dev/backlog/**`) runs the quick job alone; required checks are set so that it can still merge.
+- **Superseded runs are cancelled.** A new push to the same pull request cancels the run in progress (`concurrency` with `cancel-in-progress`).
+
+---
+
+## 15. Tests
+
+| Level | Tool | What is checked |
+| --- | --- | --- |
+| Engine | `cargo test` with files in `fixtures/` | Each operation on normal, large, unusual and broken files; outputs open, have the expected format, pages and duration; originals unchanged (hash before and after) |
+| Output rules | Unit tests | No overwrite, atomic write, numbering, cancel leaves nothing behind |
+| Sidecars | Integration tests | Each preset's arguments produce a valid file; progress parsing on recorded outputs |
+| MCP | `rmcp` client in tests | Every tool through the protocol; paths outside allowed folders refused; disabled server refuses |
+| Downloader | Local test server | Resume after a cut, bad signature refused, bad SHA-256 refused, mirror fallback |
+| Interface | Vitest + React Testing Library | Components, stores, RTL layout |
+| End to end | WebdriverIO + `tauri-driver` (Windows, Linux) | Drop files, run a job, see it done, find the output |
+| Performance | Benchmarks in CI (weekly) | 1 GB video, 500-page PDF, 200 photos: the interface stays responsive |
+
+### Checking the three systems
+
+Development happens mostly on one system (the maintainer's is Windows). CI builds and tests the same code on Windows, macOS and Linux for every pull request, but it does not see how the interface looks, and `tauri-driver` has no macOS support, so end-to-end tests run on Windows and Linux only.
+
+| When | Check | How |
+| --- | --- | --- |
+| Every pull request | Build, Rust and interface tests on the three systems | CI |
+| Interface changes, from time to time | The Linux build looks and behaves like the Windows one | The AppImage built by CI, opened in WSL2 (WSLg) on Windows 11, or on a Linux computer |
+| Before every release | The macOS build: Welcome, Home, one tool of each family, Queue, Settings, AI assistants, light and dark, drag and drop, Cmd shortcuts | A real Mac (borrowed, rented in the cloud, or a tester), from the release candidate built by CI |
+| Before every release | The Windows and Linux installers install, start, update and uninstall cleanly | The installers built by CI |

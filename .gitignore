@@ -1,0 +1,35 @@
+# Rust build output
+/target/
+app/src-tauri/target/
+
+# Node and the interface build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Tauri: generated files and sidecars fetched by scripts/fetch-deps (never committed)
+app/src-tauri/gen/schemas/
+app/src-tauri/binaries/
+
+# Logs and test output
+*.log
+coverage/
+
+# Secrets: keys and local settings never go in the repository
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local agent settings
+.claude/settings.local.json
+
+# System and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp

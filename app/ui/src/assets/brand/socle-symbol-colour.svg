@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192.00 192.00" width="192" height="192" role="img" aria-labelledby="t">
+  <title id="t">Socle</title>
+  <g id="symbol">
+    <path id="block" fill="#0B4F4A" d="M24 0H168A24 24 0 0 1 192 24V168A24 24 0 0 1 168 192H88V108H0V24A24 24 0 0 1 24 0Z"/>
+    <path id="cornerstone" fill="#FF7AA2" d="M0 120H64A8 8 0 0 1 72 128V192H24A24 24 0 0 1 0 168Z"/>
+  </g>
+</svg>

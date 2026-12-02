@@ -1,0 +1,80 @@
+# Download online videos
+
+Personas: everyone  
+Goal: save a video or its sound from a link, with downloads that keep working when sites change.
+
+| ID | Story | Release |
+| --- | --- | --- |
+| DL-01 | Download a video from a link | 0.1 |
+| DL-02 | Keep downloads working when sites change | 0.1 |
+| DL-03 | Get the JavaScript runtime when a site needs it | 0.1 |
+| DL-04 | Download the audio only | 0.1 |
+| DL-05 | Choose quality and format | 0.1 |
+| DL-06 | Download several links at once | 0.2 |
+
+---
+
+### DL-01 Download a video from a link
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-05, JOB-01
+
+As a user, I paste a link from YouTube, TikTok, Facebook, Instagram, X or Vimeo and download the video, so that I can watch it offline.
+
+- Given a supported link, when I paste it, then the title, duration and thumbnail appear, then Download saves an MP4 in the best quality up to 1080p.
+- Given the first download, when it starts, then a one-time reminder asks me to respect the platform's terms and copyright.
+- Given a cut connection, when it comes back, then I can retry and the download continues where possible.
+- Given an unsupported or private link, when I paste it, then a plain message explains it cannot be downloaded.
+
+Refs: PLAN §4 · ARCHITECTURE §5.4, §6.3
+
+### DL-02 Keep downloads working when sites change
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-01
+
+As a user, I get yt-dlp updates without waiting for an app release, so that downloads keep working.
+
+- Given a new yt-dlp in the signed manifest, when the app checks (at most once a day, not on a metered connection), then it downloads it, checks its SHA-256 and uses it from the next download.
+- Given a manifest with an invalid signature, when it is fetched, then it is ignored and the current yt-dlp stays.
+- Given the `yt-dlp-watch.yml` workflow, when yt-dlp publishes a release, then a tested, signed manifest is published.
+
+Refs: ARCHITECTURE §6.3, §10.3
+
+### DL-03 Get the JavaScript runtime when a site needs it
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-02
+
+As a user, I am offered the small extra component some sites need, only the first time I need it, so that the installer stays light.
+
+- Given a site that needs the extra component and it is not installed, when I download, then the app says "Some sites need a small extra download the first time" with its size, installs it after my agreement, then continues.
+- Given the component is downloaded, when its SHA-256 does not match, then it is deleted and the download is not attempted.
+- Given the component, when it is listed in Settings → Storage, then it appears as a downloaded part that can be removed and downloaded again when needed.
+
+Refs: ARCHITECTURE §6.3
+
+### DL-04 Download the audio only
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-01
+
+As a user, I save only the sound of an online video as MP3, so that I listen to it offline.
+
+- Given the quality list, when I choose "Audio only", then the sound is saved as an MP3 (192 kbps) and the button reads "Download audio" with its size.
+- Given a link without video, when it is analysed, then "Audio only" is the only choice and is selected.
+
+Refs: PLAN §4
+
+### DL-05 Choose quality and format
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-01
+
+As a user, I pick the quality and format among those available, so that I save space or get the best image.
+
+- Given a pasted link, when it is analysed, then a "Quality" list shows each resolution the video offers, from the highest (for example 4K 2160p, 2K 1440p) to the lowest (480p), each with its common name, its resolution, its format and an estimated size, then "Audio only" last.
+- Given the list, when it first shows, then the best quality up to Full HD (1080p) is selected and marked "Recommended", and the lowest video quality is marked "Smallest video".
+- Given I choose another quality, when the choice changes, then the download button shows it with its size ("Download 4K · 1.9 GB").
+- Given a quality the video does not offer, when the list is built, then it is not shown; sizes are labelled as estimates.
+
+Refs: PLAN §4
+
+### DL-06 Download several links at once
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: DL-01
+
+As a user, I paste several links and download them in a row, so that I do not repeat the same steps.
+
+_Acceptance criteria are written when this version starts._
+
+Refs: PLAN §4
