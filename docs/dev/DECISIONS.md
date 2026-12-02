@@ -1,13 +1,3 @@
-<<<<<<< HEAD
-
-### JOB-01 Follow my jobs in the queue
-
-- **A job carries its origin (`user` or `assistant`) in Rust**, set by whoever submits it (`Queue::submit` takes a `JobOrigin`); the interface reads it instead of guessing. `start_job` always submits as `user`; MCP-04 will submit as `assistant`. Where: ARCHITECTURE §5.3.
-- **Screen ids and operation ids stay different, joined in one place**: a tool in `catalog.ts` names its engine `operation` (`convert-images` runs `image_convert`), and the Tauri adapter maps both ways. URLs keep readable screen ids; the engine keeps `family_action` ids that are also MCP tool names. Where: `app/ui/src/lib/catalog.ts`.
-- **A tool with no operation yet is refused before Rust is called**, with the same `unknown-tool` failed job as before, rather than falling back to the mock, which would pretend to work inside the app. Where: `app/ui/src/lib/api/tauri.ts`.
-- **Time left stays computed in the interface** from the job's start and its progress; Rust sends no estimate. Where: `app/ui/src/screens/queue/format.ts`.
-- **Open: one interface test is flaky under load.** `assistants.test.tsx` "shows the access and offers Ask first or Full access" timed out once (2.1 s) during `pnpm check` and passed on every rerun; to watch, and to fix if CI (FND-11) shows it again.
-=======
 # Decisions log
 
 Decisions taken while building, story by story, with why. Product decisions agreed with the maintainer are in PLAN §14; how things are built is in ARCHITECTURE. Each entry says where the decision now lives.
@@ -20,7 +10,6 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - The prototype sidebar shows "Privacy" (a 0.3 category); the app leaves it out, as criterion 5 asks. (#14)
 - The palette field is named "Command palette" with the placeholder "Search tools and actions"; the prototype names it "Search" with no placeholder. (#14)
 - Home shows Ctrl then K on Windows/Linux, Cmd then K on macOS; the prototype always shows the macOS keys. (#14)
-- Tool ids differ: the catalog uses screen ids (`compress-pdf`, `tools/compress-pdf/`), operation ids are `family_action` (`pdf_compress`); JOB-01 maps them through an `operation` field in the catalog. (#14)
 - Home drop card active icon: the prototype draws it white on pink, the code uses `pine-950` on pink (white on pink is only about 2.3:1). (#15)
 - Dropped screen summary: the prototype writes the format ("2 images (HEIC)"), the code writes "2 images". (#15)
 - The prototype has no state for drag feedback on non-Home screens or the drop notices; if wanted, the prototype and story need that state first. (#15)
@@ -42,6 +31,7 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - Hand test still open: queue, cancel and output rules in the app window (the lead never launched it). (#9, #10)
 - Hand test still open: `pnpm fetch-deps` message, `cargo test -p socle-sidecar`, and the first `deps.yml` run on GitHub. (#11)
 - Hand test still open: theme/title bar, welcome, Home search/palette and file drops in the Tauri window. (#12, #13, #14, #15)
+- One interface test is flaky under load: `assistants.test.tsx` "shows the access and offers Ask first or Full access" timed out once (2.1 s) during `pnpm check` and passed on every rerun; to watch, and to fix if CI (FND-11) shows it again. (JOB-01)
 
 ## By story
 
@@ -179,9 +169,15 @@ Decisions taken while building, story by story, with why. Product decisions agre
 
 - **Simpler stories go to the OpenCode lead on DeepSeek V4 Pro**, to save Claude tokens; the Claude lead still writes the plan and brief, reviews the diff, runs `pnpm check` and opens the pull request. Where: `.opencode/agents/lead.md`.
 
-### Backlog: paths from the interface and list reordering (this pull request)
+### Backlog: paths from the interface and list reordering (#17)
 
 - **New story FND-12, Accept only the paths the user gave**, in the 0.1 Skeleton before START-06. Rust records dropped and picked paths itself (native drop event, system dialogs) and refuses others with `path-not-allowed`; device paths are refused, network shares the user chooses are accepted. It also brings the real system file and folder pickers, which no story owned. Where: backlog `00-foundations.md`, ARCHITECTURE §12.
 - **Reordering in a list uses pointer events and the keyboard, never HTML5 drag and drop.** Tauri's file drop is the only way to get real paths, and with it on WebView2 does not deliver HTML5 drag events, so file drop stays on and reordering changes. Added as a criterion to PDF-01 and PDF-05, which own those screens. Where: ARCHITECTURE §7.2.
 - **This decisions log exists** so the maintainer can review every choice taken while building in one place; each story's pull request adds its entries. Where: `docs/dev/DECISIONS.md`.
->>>>>>> origin/dev
+
+### JOB-01 Follow my jobs in the queue (#18)
+
+- **A job carries its origin (`user` or `assistant`) in Rust**, set by whoever submits it (`Queue::submit` takes a `JobOrigin`); the interface reads it instead of guessing. `start_job` always submits as `user`; MCP-04 will submit as `assistant`. Where: ARCHITECTURE §5.3.
+- **Screen ids and operation ids stay different, joined in one place**: a tool in `catalog.ts` names its engine `operation` (`convert-images` runs `image_convert`), and the Tauri adapter maps both ways. URLs keep readable screen ids; the engine keeps `family_action` ids that are also MCP tool names. Where: `app/ui/src/lib/catalog.ts`.
+- **A tool with no operation yet is refused before Rust is called**, with the same `unknown-tool` failed job as before, rather than falling back to the mock, which would pretend to work inside the app. Where: `app/ui/src/lib/api/tauri.ts`.
+- **Time left stays computed in the interface** from the job's start and its progress; Rust sends no estimate. Where: `app/ui/src/screens/queue/format.ts`.
