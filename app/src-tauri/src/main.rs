@@ -1,14 +1,21 @@
 // Release builds on Windows open no console window next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod locales;
 mod settings;
+mod startup_failure;
 mod storage;
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
-        // `{:#}` keeps the whole chain ("cannot open the database: ..."); Tauri shows only the
-        // outer message of an error it is given.
-        .setup(|app| storage::start(app).map_err(|error| format!("{error:#}").into()))
+        .setup(|app| {
+            if let Err(error) = storage::start(app) {
+                startup_failure::report(&error);
+                // Returning the error would make Tauri panic; the user has already been told.
+                std::process::exit(1);
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             settings::get_settings,
             settings::set_settings

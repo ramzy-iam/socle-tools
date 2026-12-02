@@ -648,6 +648,12 @@ error-unknown = Un problème est survenu. Réessayez, et signalez-le s'il persis
 error-settings-language-unknown = Cette langue n'est pas disponible dans cette version. Choisissez-en une autre.
 error-settings-output-folder-invalid = Ce dossier ne peut pas être utilisé. Choisissez un dossier sur cet ordinateur.
 error-settings-newer-version = Ce fichier de paramètres a été écrit par une version plus récente de Socle Tools. Mettez l'application à jour pour modifier vos paramètres.
+error-settings-save-failed = Vos paramètres n'ont pas pu être enregistrés. Vérifiez qu'il reste de la place sur le disque, puis réessayez.
+
+## FND-07
+
+startup-failed-title = Socle Tools n'a pas pu démarrer
+startup-failed-message = Socle Tools n'a pas pu ouvrir ses paramètres ou ses données sur cet ordinateur. Redémarrez votre ordinateur, puis réessayez. Si le problème persiste, signalez-le avec ces détails : { $details }
 
 ## FND-03
 

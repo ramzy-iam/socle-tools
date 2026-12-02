@@ -5,7 +5,7 @@ use serde::Serialize;
 use socle_store::settings::{Settings, SettingsChanges, SettingsFile, Theme};
 use tauri::State;
 
-include!(concat!(env!("OUT_DIR"), "/languages.rs"));
+use crate::locales::LANGUAGES;
 
 /// Returned when the settings lock was poisoned by a panic during an earlier save.
 const SAVE_FAILED: &str = "settings-save-failed";
