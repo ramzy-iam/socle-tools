@@ -78,7 +78,7 @@ As a maintainer, I run FFmpeg, qpdf and yt-dlp through one runner from verified 
 Refs: ARCHITECTURE §6, §8, §14
 
 ### FND-06 Typed bindings between Rust and the interface
-Release: 0.1 · Persona: maintainer · Status: in progress · Depends on: FND-02
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-02
 
 As a maintainer, I generate TypeScript bindings for every command, event and options type, so that the interface never calls Rust by string name or with wrong types.
 
