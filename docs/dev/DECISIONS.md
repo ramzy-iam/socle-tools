@@ -181,3 +181,8 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **Screen ids and operation ids stay different, joined in one place**: a tool in `catalog.ts` names its engine `operation` (`convert-images` runs `image_convert`), and the Tauri adapter maps both ways. URLs keep readable screen ids; the engine keeps `family_action` ids that are also MCP tool names. Where: `app/ui/src/lib/catalog.ts`.
 - **A tool with no operation yet is refused before Rust is called**, with the same `unknown-tool` failed job as before, rather than falling back to the mock, which would pretend to work inside the app. Where: `app/ui/src/lib/api/tauri.ts`.
 - **Time left stays computed in the interface** from the job's start and its progress; Rust sends no estimate. Where: `app/ui/src/screens/queue/format.ts`.
+
+### JOB-02 Cancel a job (#19)
+
+- **No new code: cancel was already built by FND-03, FND-04 and FND-05**; this story adds the tests for its two promises. The two-second limit is tested on the real clock, for an operation that checks between steps and for a sidecar killed with its process tree. Where: `crates/engine/tests/queue.rs`, `crates/sidecar/tests/runner.rs`.
+- **A cancelled batch keeps the files of items already done**: outputs are committed item by item, so only the running items lose their partial file. Where: ARCHITECTURE §5.2.

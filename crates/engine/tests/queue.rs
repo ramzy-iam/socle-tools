@@ -2,8 +2,8 @@
 // panic is the failure report.
 #![allow(clippy::unwrap_used)]
 
-// Every test runs on Tokio's paused clock: sleeps end as soon as nothing else can run, so the
-// timings are exact and the tests take no real time.
+// Every test but the two-second cancel runs on Tokio's paused clock: sleeps end as soon as nothing
+// else can run, so the timings are exact and the tests take no real time.
 
 mod common;
 
@@ -670,4 +670,48 @@ async fn job_started_by_an_assistant_is_listed_with_the_assistant_origin() {
     };
     assert_eq!(origin(&assistant), JobOrigin::Assistant);
     assert_eq!(origin(&user), JobOrigin::User);
+}
+
+// On the real clock: the two seconds are the user's, not Tokio's.
+#[tokio::test]
+async fn running_job_cancelled_stops_within_two_seconds_and_is_marked_cancelled() {
+    let started = Arc::new(AtomicUsize::new(0));
+    let slow = {
+        let started = Arc::clone(&started);
+        probe("probe_slow", Resource::Cpu, move |_item, ctx| {
+            started.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async move {
+                loop {
+                    ctx.check_cancelled()?;
+                    sleep(Duration::from_millis(200)).await;
+                }
+            })
+        })
+    };
+    let recorder = Recorder::default();
+    let queue = queue(vec![slow], &recorder);
+    let folder = tempfile::tempdir().unwrap();
+    let job_id = queue
+        .submit(
+            "probe_slow",
+            JobOrigin::User,
+            numbered_files(&folder, "a", 1),
+            json!({}),
+            None,
+        )
+        .await
+        .unwrap();
+    while started.load(Ordering::SeqCst) == 0 {
+        sleep(Duration::from_millis(5)).await;
+    }
+
+    let cancelled_at = std::time::Instant::now();
+    queue.cancel(&job_id).unwrap();
+    let job = tokio::time::timeout(Duration::from_secs(2), wait_for_end(&queue, &job_id))
+        .await
+        .expect("the job was still running two seconds after Cancel");
+
+    assert!(cancelled_at.elapsed() < Duration::from_secs(2));
+    assert_eq!(job.state, JobState::Cancelled);
+    assert_eq!(job.items[0].state, ItemState::Cancelled);
 }

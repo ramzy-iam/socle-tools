@@ -5,7 +5,7 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use sha2::{Digest, Sha256};
 use socle_sidecar::{Invocation, Pins, Runner, SidecarError, Tool};
@@ -181,4 +181,29 @@ async fn a_failing_sidecar_reports_its_exit_status() {
         Err(SidecarError::Failed { status, .. }) => assert_eq!(status.code(), Some(3)),
         other => panic!("expected a failure, got {other:?}"),
     }
+}
+
+#[tokio::test]
+async fn cancelled_sidecar_stops_within_two_seconds() {
+    let sidecars = Sidecars::install(Tool::Qpdf);
+    let work = TempDir::new().unwrap();
+    let heartbeat = work.path().join(".socle-heartbeat.part");
+    let invocation = Invocation::new(Tool::Qpdf).arg("tree").output(&heartbeat);
+    let cancellation = CancellationToken::new();
+
+    let run = sidecars.runner.run(invocation, &cancellation, |_| {});
+    let watch = async {
+        while !heartbeat.exists() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        cancellation.cancel();
+        Instant::now()
+    };
+    let (result, cancelled_at) =
+        tokio::time::timeout(Duration::from_secs(20), async { tokio::join!(run, watch) })
+            .await
+            .unwrap();
+
+    assert!(matches!(result, Err(SidecarError::Cancelled { .. })));
+    assert!(cancelled_at.elapsed() < Duration::from_secs(2));
 }

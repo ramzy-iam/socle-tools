@@ -363,3 +363,48 @@ async fn sidecar_output_of_a_failed_item_is_removed() {
     assert_eq!(job.state, JobState::Failed);
     assert_eq!(entries(folder.path()), names(&["broken.txt"]));
 }
+
+#[tokio::test(start_paused = true)]
+async fn cancelled_batch_keeps_finished_files_and_leaves_no_partial_file() {
+    let batch = probe("text_batch", Resource::Cpu, |item, ctx| {
+        Box::pin(async move {
+            let output = write_copy(&item, &ctx, "txt")?;
+            if !item.path.to_string_lossy().contains("long") {
+                return Ok(vec![output]);
+            }
+            loop {
+                ctx.check_cancelled()?;
+                sleep(Duration::from_millis(10)).await;
+            }
+        })
+    });
+    let queue = queue(vec![batch], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(
+        folder.path(),
+        &["quick.txt".to_owned(), "long.txt".to_owned()],
+    );
+    let job_id = queue
+        .submit("text_batch", JobOrigin::User, paths, json!({}), None)
+        .await
+        .unwrap();
+    // The quick item is done and the long one has its partial file.
+    while !entries(folder.path()).contains("quick-compressed.txt")
+        || !entries(folder.path())
+            .iter()
+            .any(|name| name.starts_with(".socle-") && name.ends_with(".part"))
+    {
+        sleep(Duration::from_millis(5)).await;
+    }
+
+    queue.cancel(&job_id).unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Cancelled);
+    assert_eq!(job.items[0].state, ItemState::Done);
+    assert_eq!(job.items[1].state, ItemState::Cancelled);
+    assert_eq!(
+        entries(folder.path()),
+        names(&["quick.txt", "long.txt", "quick-compressed.txt"])
+    );
+}
