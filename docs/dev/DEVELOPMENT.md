@@ -67,7 +67,7 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 | Everything CI checks, locally | `pnpm check` (`cargo fmt --check`, clippy with warnings as errors, cargo test, Prettier, type check, lint, interface tests, locale check and its tests); it stops at the first failure |
 | Locale check alone | `pnpm check-locales` |
 | Format | `cargo fmt` and `pnpm format` |
-| Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise (from FND-06) |
+| Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise. `cargo test` fails when the committed file is out of date |
 | Build an installer for this computer | `pnpm tauri build` |
 
 FND-01 creates these scripts, except `fetch-deps` (FND-05) and `bindings` (FND-06); this table is their contract. A change to a command updates this table in the same pull request.

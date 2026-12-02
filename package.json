@@ -11,6 +11,7 @@
     "tauri": "tauri",
     "test": "pnpm --filter socle-tools-ui test",
     "format": "prettier --write .",
+    "bindings": "cargo test -p socle-tools --bin socle-tools bindings::tests::export_bindings -- --ignored --exact",
     "check-locales": "node scripts/check-locales.js",
     "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && prettier --check . && pnpm --filter socle-tools-ui typecheck && pnpm --filter socle-tools-ui lint && pnpm --filter socle-tools-ui test && node --test scripts/check-locales.test.js && node scripts/check-locales.js"
   },

@@ -53,7 +53,7 @@ flowchart LR
 | Interface | React + TypeScript + Vite | Most mature ecosystem of accessible components and internationalisation (right to left included); largest pool of contributors |
 | Components | shadcn/ui on Radix, styled with Tailwind CSS v4 | Modern components whose code lives in the repository, themed with the Socle tokens; Radix handles keyboard, focus, screen readers and direction |
 | Engine | Rust crates with no Tauri dependency | Shared by the app, the MCP server and tests; testable without a window |
-| Type sharing | `tauri-specta` generates TypeScript types for commands, events and options | One source of truth between Rust and the interface |
+| Type sharing | `ts-rs` describes the Rust types in TypeScript; a small generator in the app writes `bindings.ts` from the one list of commands | One source of truth between Rust and the interface; `tauri-specta` has no stable release for Tauri 2 |
 | Async and queue | `tokio`, `tokio-util` cancellation tokens | Progress, cancel and concurrency limits in one place |
 | CPU-heavy work | `rayon` inside operations | Images and PDF pages processed in parallel |
 | Sidecars | FFmpeg (custom reduced build), qpdf, yt-dlp | Best-in-class tools, kept outside the Rust binary, updated separately |
@@ -147,7 +147,7 @@ pub trait Operation: Send + Sync {
 }
 ```
 
-- **Options** are plain Rust structs with defaults (`#[derive(Deserialize, JsonSchema, specta::Type)]`). The same struct gives the MCP input schema and the TypeScript type of the tool screen.
+- **Options** are plain Rust structs with defaults (`#[derive(Deserialize, JsonSchema, ts_rs::TS)]`). The same struct gives the MCP input schema and the TypeScript type of the tool screen.
 - **File kinds** are detected from the first bytes of the file (`infer`), so a mislabelled `.jpg` that is really a HEIC is still handled.
   - Kinds: `pdf`, `jpeg`, `png`, `webp`, `heic`, `avif`, `gif`, `tiff`, `bmp`, `mp4`, `mov`, `mkv`, `webm`, `mp3`, `m4a`, `wav`, `zip`, `unknown`. Office, OpenDocument and EPUB files are ZIP containers but are classified `unknown`, not `zip`; an M4V video is `mp4`. Everything else (text, Office, raw photos, other archives) is `unknown`.
   - `classify` checks, in order: a relative path is refused (`file-unreadable`); a Windows device path (`\\.\…`, `\\?\GLOBALROOT\…` and other verbatim forms that are not a drive or a share) is refused before any file system call (`path-not-local`); a path whose metadata cannot be read is `file-unreadable`; anything but a regular file is `file-not-regular`, decided before opening so a pipe cannot block; then at most 8 KiB are read from a read-only handle. Network share paths (`\\server\share\…`) chosen by the user go through the same checks (§12).
@@ -295,7 +295,7 @@ Every file path is passed as a separate argument. Paths that start with `-` are 
 
 - The default shadcn/ui look is not kept as is: every component is restyled with the Socle tokens (Pine and Pink, Hanken Grotesk, the radii of the logo) from the design system and the mock-ups.
 - **Desktop feel**: no text selection outside content, default cursor on controls, keyboard shortcuts, short transitions, no web-page scrolling effects.
-- **Bindings**: `tauri-specta` generates `bindings.ts` (commands, events, option types). The interface never calls Tauri by string name.
+- **Bindings**: `app/src-tauri/src/bindings.rs` writes `bindings.ts`: one typed function per command, from the same list that registers the commands with Tauri, and every type they use plus the option types, described by `ts-rs`. It runs at each start of `pnpm tauri dev` and with `pnpm bindings`. `tauri-specta` was planned but has no stable release for Tauri 2. The interface never calls Tauri by string name.
 
 ### 7.2 Screens and behaviour
 
@@ -557,6 +557,7 @@ The repository is public, so GitHub's standard runners cost nothing; the aim is 
 | --- | --- | --- |
 | Engine | `cargo test` with files in `fixtures/` | Each operation on normal, large, unusual and broken files; outputs open, have the expected format, pages and duration; originals unchanged (hash before and after) |
 | Output rules | Unit tests | No overwrite, atomic write, numbering, cancel leaves nothing behind |
+| Bindings | `cargo test` | The committed `bindings.ts` matches what the commands and types generate; a stale file fails and names `pnpm bindings` |
 | Sidecars | Integration tests | Each preset's arguments produce a valid file; progress parsing on recorded outputs |
 | MCP | `rmcp` client in tests | Every tool through the protocol; paths outside allowed folders refused; disabled server refuses |
 | Downloader | Local test server | Resume after a cut, bad signature refused, bad SHA-256 refused, mirror fallback |

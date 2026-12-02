@@ -1,6 +1,7 @@
 // Release builds on Windows open no console window next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod bindings;
 mod files;
 mod locales;
 mod logs;
@@ -14,6 +15,7 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             if let Err(error) = logs::start(app)
+                .and_then(|()| bindings::start())
                 .and_then(|()| storage::start(app))
                 .and_then(|()| tools::start(app))
             {
@@ -23,12 +25,6 @@ fn main() -> tauri::Result<()> {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            files::classify_files,
-            logs::open_logs_folder,
-            settings::get_settings,
-            settings::set_settings,
-            tools::list_tools
-        ])
+        .invoke_handler(bindings::handler())
         .run(tauri::generate_context!())
 }

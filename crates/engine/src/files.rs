@@ -3,11 +3,12 @@ use std::io::{self, Read};
 use std::path::{Component, Path, Prefix};
 
 use serde::Serialize;
+use ts_rs::TS;
 
 /// Enough for every signature `infer` knows, including the Office files told apart from a ZIP.
 const HEAD_LENGTH: u64 = 8 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum FileKind {
     Pdf,

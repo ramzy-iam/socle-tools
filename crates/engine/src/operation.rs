@@ -1,4 +1,5 @@
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::files::FileKind;
 
@@ -16,7 +17,7 @@ pub trait Operation: Send + Sync {
 }
 
 /// How the job queue schedules an operation (ARCHITECTURE section 5.3).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Resource {
     Cpu,

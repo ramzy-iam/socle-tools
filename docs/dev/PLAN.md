@@ -303,3 +303,4 @@ New features follow what people actually use and ask for.
 | Development setup and conventions | `docs/dev/DEVELOPMENT.md`: toolchain, commands, code conventions, branches, pull requests, definition of done |
 | Domain and GitHub organisation | Handled by the maintainer |
 | Files on a network share | Files the user chooses may be on a network share (a NAS, an office server): they are handled like local files, and the output is written next to the original. AI assistants may not use network paths: Windows would send the user's sign-in identity to the server named in the path, and an assistant can be manipulated by what it reads |
+| Dependencies | Stable releases only: no release-candidate crate or package. When the planned library has no stable release, a stable alternative is used |
