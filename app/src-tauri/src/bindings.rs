@@ -59,6 +59,7 @@ macro_rules! commands {
 
 commands! {
     files::classify_files(paths: Vec<PathBuf>) -> Vec<ClassifiedFile>;
+    licenses::open_third_party_licenses() -> ();
     logs::open_logs_folder() -> ();
     settings::get_settings() -> SettingsView;
     settings::set_settings(changes: SettingsChanges) -> SettingsView;

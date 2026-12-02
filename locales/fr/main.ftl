@@ -516,6 +516,7 @@ theme-switch-to-light = Passer au thème clair
 theme-switch-to-dark = Passer au thème sombre
 about-version = Version { $version }
 about-licence = Logiciel libre et open source sous licence GPL-3.0. Réalisé par Socle.
+about-third-party-licences = Licences tierces
 about-source-code = Code source
 about-problem-title = Quelque chose ne fonctionne pas ?
 about-problem-description = Votre signalement devient un ticket sur GitHub, pour être corrigé dans une prochaine version. Il s'ouvre dans votre navigateur avec la version de l'application et votre système déjà remplis. Les noms et le contenu des fichiers ne sont jamais inclus, et rien n'est envoyé avant que vous ne validiez.

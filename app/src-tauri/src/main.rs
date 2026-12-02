@@ -3,6 +3,7 @@
 
 mod bindings;
 mod files;
+mod licenses;
 mod locales;
 mod logs;
 mod settings;
