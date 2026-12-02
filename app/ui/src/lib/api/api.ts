@@ -229,6 +229,8 @@ export interface AppApi {
   clear_storage(category: StorageCategoryId): Promise<StorageUsage>
   free_up_space(): Promise<StorageUsage>
   open_logs_folder(): Promise<void>
+  /** Opens the third-party licences bundled with the app; rejects with an error code. */
+  open_third_party_licenses(): Promise<void>
   pick_files(): Promise<string[]>
   pick_folder(): Promise<string | null>
   reveal_in_folder(path: string): Promise<void>
