@@ -91,6 +91,23 @@ fn changes_are_saved_and_read_back() {
 }
 
 #[test]
+fn welcome_seen_after_get_started_survives_a_restart_and_later_changes() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = settings_path(folder.path());
+    let mut file = SettingsFile::load(&path).unwrap();
+    assert!(!file.settings().welcome_seen);
+
+    file.update(changes(json!({ "welcome_seen": true })), LANGUAGES)
+        .unwrap();
+    file.update(changes(json!({ "theme": "dark" })), LANGUAGES)
+        .unwrap();
+
+    let restarted = SettingsFile::load(&path).unwrap();
+    assert!(restarted.settings().welcome_seen);
+    assert_eq!(read_json(&path)["welcome_seen"], json!(true));
+}
+
+#[test]
 fn null_resets_a_choice_and_an_absent_field_keeps_it() {
     let folder = tempfile::tempdir().unwrap();
     let mut file = SettingsFile::load(&settings_path(folder.path())).unwrap();
