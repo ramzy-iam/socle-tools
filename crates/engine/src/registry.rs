@@ -1,10 +1,12 @@
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use crate::operation::Operation;
 
 /// The single list of operations that the interface, the MCP server and the tests read.
 pub struct Registry {
-    operations: Vec<Box<dyn Operation>>,
+    // Shared with the jobs that run them, which outlive the call that queued them.
+    operations: Vec<Arc<dyn Operation>>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -30,24 +32,46 @@ impl Registry {
                 return Err(RegistryError::Duplicate(operation.id()));
             }
         }
-        Ok(Self { operations })
+        Ok(Self {
+            operations: operations.into_iter().map(Arc::from).collect(),
+        })
     }
 
     /// The one place where the app's operations are listed.
     pub fn builtin() -> Result<Self, RegistryError> {
-        Self::new(Vec::new())
+        Self::new(builtin_operations())
     }
 
     pub fn operations(&self) -> impl Iterator<Item = &dyn Operation> {
-        self.operations.iter().map(Box::as_ref)
+        self.operations.iter().map(Arc::as_ref)
     }
+
+    pub fn find(&self, id: &str) -> Option<Arc<dyn Operation>> {
+        self.operations
+            .iter()
+            .find(|operation| operation.id() == id)
+            .map(Arc::clone)
+    }
+}
+
+// The test operation lets the queue be tried in the app before any real operation exists; it is
+// compiled out of release builds.
+#[cfg(debug_assertions)]
+fn builtin_operations() -> Vec<Box<dyn Operation>> {
+    vec![Box::new(crate::test_wait::TestWait)]
+}
+
+#[cfg(not(debug_assertions))]
+fn builtin_operations() -> Vec<Box<dyn Operation>> {
+    Vec::new()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::files::FileKind;
-    use crate::operation::Resource;
+    use crate::job::JobContext;
+    use crate::operation::{Item, OpError, Resource, RunFuture};
 
     struct Sample;
 
@@ -64,8 +88,21 @@ mod tests {
             schemars::json_schema!({ "type": "object" })
         }
 
+        fn check_options(&self, _options: &serde_json::Value) -> Result<(), OpError> {
+            Ok(())
+        }
+
         fn resource(&self) -> Resource {
             Resource::Cpu
+        }
+
+        fn run<'a>(
+            &'a self,
+            _item: Item,
+            _options: serde_json::Value,
+            _ctx: &'a JobContext,
+        ) -> RunFuture<'a> {
+            Box::pin(async { Ok(Vec::new()) })
         }
     }
 
@@ -81,5 +118,20 @@ mod tests {
     #[test]
     fn builtin_operations_have_distinct_ids() {
         assert!(Registry::builtin().is_ok());
+    }
+
+    #[test]
+    fn operation_is_found_by_its_id() {
+        let registry = Registry::new(vec![Box::new(Sample)]).unwrap();
+
+        assert_eq!(registry.find("sample_run").unwrap().id(), "sample_run");
+        assert!(registry.find("sample_missing").is_none());
+    }
+
+    #[test]
+    fn test_operation_is_registered_in_debug_builds_only() {
+        let registry = Registry::builtin().unwrap();
+
+        assert_eq!(registry.find("test_wait").is_some(), cfg!(debug_assertions));
     }
 }

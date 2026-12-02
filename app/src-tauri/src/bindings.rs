@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use socle_engine::image_convert::ConvertOptions;
+use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_store::settings::SettingsChanges;
+use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
 
 use crate::files::ClassifiedFile;
@@ -15,7 +17,8 @@ use crate::tools::ToolInfo;
 const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/src/lib/bindings.ts");
 
 const HEADER: &str = "// Generated from the Rust commands and types by `pnpm bindings`. Do not edit by hand.\n\n\
-import { invoke } from '@tauri-apps/api/core';\n";
+import { invoke } from '@tauri-apps/api/core';\n\
+import { listen } from '@tauri-apps/api/event';\n";
 
 /// The one list of commands: it gives both the invoke handler and the typed functions of the
 /// interface. Each entry repeats the command's arguments and its success type; a command that
@@ -63,7 +66,45 @@ commands! {
     logs::open_logs_folder() -> ();
     settings::get_settings() -> SettingsView;
     settings::set_settings(changes: SettingsChanges) -> SettingsView;
+    jobs::start_job(tool: String, files: Vec<PathBuf>, options: serde_json::Value) -> String;
+    jobs::cancel_job(job_id: String) -> ();
+    jobs::list_jobs() -> Vec<Job>;
+    jobs::clear_finished() -> ();
     tools::list_tools() -> Vec<ToolInfo>;
+}
+
+/// The one list of events Rust sends to the interface: each payload type under its name. It gives
+/// both [`emit`] and the typed listeners of the interface.
+macro_rules! events {
+    ($($payload:ty => $name:literal;)*) => {
+        /// A payload the interface listens to; only the types listed have a name to be sent under.
+        pub trait Event: serde::Serialize + Clone {
+            const NAME: &'static str;
+        }
+
+        $(impl Event for $payload {
+            const NAME: &'static str = $name;
+        })*
+
+        fn event_descriptions(config: &Config) -> Vec<EventDescription> {
+            vec![$(EventDescription::new::<$payload>(config, $name)),*]
+        }
+
+        fn visit_event_types(visitor: &mut impl TypeVisitor) {
+            $(visitor.visit::<$payload>();)*
+        }
+    };
+}
+
+events! {
+    JobProgress => "job-progress";
+    JobItemState => "job-item-state";
+    JobDone => "job-done";
+    JobFailed => "job-failed";
+}
+
+pub fn emit<E: Event>(app: &AppHandle, payload: E) -> tauri::Result<()> {
+    app.emit(E::NAME, payload)
 }
 
 /// Options travel as JSON inside commands, so no command signature names their types.
@@ -102,6 +143,20 @@ impl Argument {
     }
 }
 
+struct EventDescription {
+    name: &'static str,
+    payload: String,
+}
+
+impl EventDescription {
+    fn new<P: TS + ?Sized>(config: &Config, name: &'static str) -> Self {
+        Self {
+            name,
+            payload: P::name(config),
+        }
+    }
+}
+
 fn camel_case(snake_case: &str) -> String {
     let mut words = snake_case.split('_');
     let mut camel = words.next().unwrap_or_default().to_owned();
@@ -122,10 +177,10 @@ struct Declarations<'a> {
 impl TypeVisitor for Declarations<'_> {
     fn visit<T: TS + 'static + ?Sized>(&mut self) {
         // Built-in types (`Vec`, `Option`, `String`...) have no declaration of their own; the
-        // types they hold are their generics (`Vec<ToolInfo>`), not their dependencies.
+        // types they hold are their generics (`Vec<ToolInfo>`), not their dependencies. Following
+        // their dependencies too would never end on a recursive type such as `JsonValue`.
         if T::output_path().is_none() {
             T::visit_generics(self);
-            T::visit_dependencies(self);
             return;
         }
         let name = T::ident(self.config);
@@ -139,11 +194,20 @@ impl TypeVisitor for Declarations<'_> {
     }
 }
 
-fn render(commands: &[Command], declarations: &BTreeMap<String, String>) -> String {
+fn render(
+    commands: &[Command],
+    events: &[EventDescription],
+    declarations: &BTreeMap<String, String>,
+) -> String {
     let mut out = String::from(HEADER);
     out.push_str("\nexport const commands = {\n");
     for command in commands {
         out.push_str(&render_command(command));
+    }
+    out.push_str("};\n");
+    out.push_str("\nexport const events = {\n");
+    for event in events {
+        out.push_str(&render_event(event));
     }
     out.push_str("};\n");
     for declaration in declarations.values() {
@@ -179,6 +243,16 @@ fn render_command(command: &Command) -> String {
     line
 }
 
+/// Each listener resolves to the function that stops listening.
+fn render_event(event: &EventDescription) -> String {
+    format!(
+        "  {}: (handler: (payload: {payload}) => void) => listen<{payload}>('{}', (event) => handler(event.payload)),\n",
+        event.name.replace('-', "_"),
+        event.name,
+        payload = event.payload,
+    )
+}
+
 fn generate() -> String {
     let config = Config::new();
     let mut declarations = Declarations {
@@ -186,8 +260,13 @@ fn generate() -> String {
         by_name: BTreeMap::new(),
     };
     visit_command_types(&mut declarations);
+    visit_event_types(&mut declarations);
     visit_option_types(&mut declarations);
-    render(&command_descriptions(&config), &declarations.by_name)
+    render(
+        &command_descriptions(&config),
+        &event_descriptions(&config),
+        &declarations.by_name,
+    )
 }
 
 /// In development, keeps the interface's bindings in step with the commands at each start.
@@ -321,11 +400,38 @@ mod tests {
             vec![Argument::new::<Vec<PathBuf>>(&config, "file_paths")],
         );
 
-        let bindings = render(&[command], &BTreeMap::new());
+        let bindings = render(&[command], &[], &BTreeMap::new());
 
         assert!(bindings.contains(
             "  sample_command: (filePaths: Array<string>) => invoke<number>('sample_command', { filePaths }),\n"
         ));
+    }
+
+    #[test]
+    fn new_event_gets_its_typed_listener_in_the_bindings() {
+        let config = Config::new();
+        let event = EventDescription::new::<JobDone>(&config, "job-done");
+
+        let bindings = render(&[], &[event], &BTreeMap::new());
+
+        assert!(bindings.contains(
+            "  job_done: (handler: (payload: JobDone) => void) => listen<JobDone>('job-done', (event) => handler(event.payload)),\n"
+        ));
+    }
+
+    /// The interface finds a listener by the event name with `-` turned into `_`.
+    #[test]
+    fn each_event_has_its_own_name() {
+        let config = Config::new();
+        let mut keys: Vec<String> = event_descriptions(&config)
+            .iter()
+            .map(|event| event.name.replace('-', "_"))
+            .collect();
+        let count = keys.len();
+        keys.sort();
+        keys.dedup();
+
+        assert_eq!(keys.len(), count);
     }
 
     #[test]

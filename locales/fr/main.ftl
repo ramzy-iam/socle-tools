@@ -664,3 +664,5 @@ error-unknown-tool = Cet outil n'est pas disponible dans cette version de l'appl
 error-too-many-paths = Trop de fichiers ont été choisis en même temps. Choisissez moins de fichiers, puis réessayez.
 error-classify-failed = Socle Tools n'a pas pu vérifier les fichiers choisis. Réessayez.
 error-test-wait-failed = Ce fichier de test a échoué exprès, pour vérifier comment la file d'attente affiche un échec.
+error-job-no-files = Aucun fichier n'a été choisi. Ajoutez au moins un fichier, puis réessayez.
+error-job-unknown = Cette tâche n'est plus dans la file d'attente.

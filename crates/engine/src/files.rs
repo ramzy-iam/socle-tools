@@ -8,6 +8,11 @@ use ts_rs::TS;
 /// Enough for every signature `infer` knows, including the Office files told apart from a ZIP.
 const HEAD_LENGTH: u64 = 8 * 1024;
 
+/// More than a person drops or picks at once; it bounds the work one call can ask for.
+pub const MAX_PATHS: usize = 1000;
+pub const TOO_MANY_PATHS: &str = "too-many-paths";
+pub const CLASSIFY_FAILED: &str = "classify-failed";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum FileKind {

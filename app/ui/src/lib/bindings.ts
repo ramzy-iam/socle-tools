@@ -1,6 +1,7 @@
 // Generated from the Rust commands and types by `pnpm bindings`. Do not edit by hand.
 
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 export const commands = {
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),
@@ -8,7 +9,18 @@ export const commands = {
   open_logs_folder: () => invoke<null>('open_logs_folder'),
   get_settings: () => invoke<SettingsView>('get_settings'),
   set_settings: (changes: SettingsChanges) => invoke<SettingsView>('set_settings', { changes }),
+  start_job: (tool: string, files: Array<string>, options: JsonValue) => invoke<string>('start_job', { tool, files, options }),
+  cancel_job: (jobId: string) => invoke<null>('cancel_job', { jobId }),
+  list_jobs: () => invoke<Array<Job>>('list_jobs'),
+  clear_finished: () => invoke<null>('clear_finished'),
   list_tools: () => invoke<Array<ToolInfo>>('list_tools'),
+};
+
+export const events = {
+  job_progress: (handler: (payload: JobProgress) => void) => listen<JobProgress>('job-progress', (event) => handler(event.payload)),
+  job_item_state: (handler: (payload: JobItemState) => void) => listen<JobItemState>('job-item-state', (event) => handler(event.payload)),
+  job_done: (handler: (payload: JobDone) => void) => listen<JobDone>('job-done', (event) => handler(event.payload)),
+  job_failed: (handler: (payload: JobFailed) => void) => listen<JobFailed>('job-failed', (event) => handler(event.payload)),
 };
 
 /**
@@ -25,6 +37,68 @@ export type ConvertOptions = { quality?: number, keep_metadata?: boolean, format
 export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "heic" | "avif" | "gif" | "tiff" | "bmp" | "mp4" | "mov" | "mkv" | "webm" | "mp3" | "m4a" | "wav" | "zip" | "unknown";
 
 export type Format = "jpeg" | "png";
+
+/**
+ * The progress of one item, named by its index in the job.
+ */
+export type ItemProgress = { item: number, progress: Progress, };
+
+/**
+ * The state of one item; a failed item carries its error, so one broken file does not stop a
+ * batch.
+ */
+export type ItemState = { "state": "queued" } | { "state": "running" } | { "state": "done" } | { "state": "failed", error: OpError, } | { "state": "cancelled" };
+
+/**
+ * A job as `list_jobs` returns it.
+ */
+export type Job = { id: string, tool_id: string, state: JobState, items: Array<JobItem>, };
+
+/**
+ * Sent when a job ends with at least one item done.
+ */
+export type JobDone = { job_id: string, };
+
+/**
+ * Sent when a job ends with no item done; each failed item carries its own error code.
+ */
+export type JobFailed = { job_id: string, };
+
+export type JobItem = { path: string, state: ItemState, outputs: Array<Output>, };
+
+/**
+ * Sent when an item starts and when it ends.
+ */
+export type JobItemState = { job_id: string, item: number, state: ItemState, };
+
+/**
+ * The latest progress of some items of a job, sent at most ten times a second per job.
+ */
+export type JobProgress = { job_id: string, items: Array<ItemProgress>, };
+
+/**
+ * The state of a job (ARCHITECTURE §5.3).
+ */
+export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
+
+export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
+
+/**
+ * An error code with its arguments, never a sentence: the interface translates it with Fluent,
+ * the MCP server sends the English message.
+ */
+export type OpError = { code: string, args: { [key in string]: string }, };
+
+/**
+ * A file an item produced. The output rules that name it and write it atomically
+ * (ARCHITECTURE §5.2) come with FND-04.
+ */
+export type Output = { path: string, };
+
+/**
+ * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.
+ */
+export type Progress = { "type": "percent", "value": number } | { "type": "unknown" };
 
 /**
  * How the job queue schedules an operation (ARCHITECTURE section 5.3).
