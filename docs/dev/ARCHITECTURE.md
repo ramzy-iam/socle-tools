@@ -472,7 +472,7 @@ Folders come from the operating system's standard locations (Tauri path API):
 | Config | `settings.json` (with a schema version and migrations) |
 | Data | `components/`, `modules/`, `socle-tools.db` (SQLite: job history, MCP log, download state) |
 | Cache | Temporary files for multi-step jobs (two-pass video, PDF page images); cleaned at start |
-| Logs | Rotating technical logs (`tracing`), never containing file contents; paths only at debug level |
+| Logs | Technical logs (`tracing`) in `app_log_dir`: one file a day, the last 7 kept; `info` level in releases, `debug` in development; never file contents, paths only at debug level |
 
 The portable `.zip` version keeps all of these next to the executable.
 
