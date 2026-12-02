@@ -149,12 +149,15 @@ pub trait Operation: Send + Sync {
     fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError>;
     /// How the work is scheduled (see 5.3).
     fn resource(&self) -> Resource;
-    /// Runs on one batch item; reports progress and checks cancellation through `ctx`.
+    /// Bytes the outputs of one input may take, when the operation can tell (video, archives).
+    /// Default `None`: no free space check (see 5.2).
+    fn estimate_output_size(&self, input_size: u64, options: &serde_json::Value) -> Option<u64> { None }
+    /// Runs on one batch item; reports progress, checks cancellation and creates outputs through `ctx`.
     fn run<'a>(&'a self, item: Item, options: serde_json::Value, ctx: &'a JobContext) -> RunFuture<'a>;
 }
 ```
 
-- **Running**: `run` returns a boxed future (`RunFuture`, a pinned `Box<dyn Future<Output = Result<Vec<Output>, OpError>> + Send>`), so that operations stay usable as `dyn Operation`. CPU-heavy steps go to `spawn_blocking` or `rayon`, never on the async runtime. `JobContext` gives `report(progress)`, `check_cancelled()` between steps, and the job's cancellation token for the sidecar runner. `parse_options` reads the options into the operation's struct for both `check_options` and `run`.
+- **Running**: `run` returns a boxed future (`RunFuture`, a pinned `Box<dyn Future<Output = Result<Vec<OutputFile>, OpError>> + Send>`), so that operations stay usable as `dyn Operation`. CPU-heavy steps go to `spawn_blocking` or `rayon`, never on the async runtime. `JobContext` gives `report(progress)`, `check_cancelled()` between steps, the job's cancellation token for the sidecar runner, and `create_output(action, extension)`, the only way to produce a file (5.2). `Item::open` opens the original read-only. `parse_options` reads the options into the operation's struct for both `check_options` and `run`.
 
 - **Options** are plain Rust structs with defaults (`#[derive(Deserialize, JsonSchema, ts_rs::TS)]`). The same struct gives the MCP input schema and the TypeScript type of the tool screen.
 - **File kinds** are detected from the first bytes of the file (`infer`), so a mislabelled `.jpg` that is really a HEIC is still handled.
@@ -167,11 +170,11 @@ pub trait Operation: Send + Sync {
 
 Applied by the engine to every operation, so no operation can break them:
 
-1. **Never in place.** An operation never receives a writable handle to an original.
-2. **Name**: `<original>-<action>.<ext>` next to the original (`report-compressed.pdf`), or in the folder chosen in Settings.
-3. **No overwrite**: if the name exists, a number is added (`report-compressed (2).pdf`).
-4. **Atomic write**: output goes to a hidden temporary file in the destination folder, is flushed, then renamed with no-clobber (`tempfile::NamedTempFile::persist_noclobber`). A cancelled or failed job leaves nothing behind. For a sidecar, the engine reserves a fresh hidden name that does not exist yet, the tool writes to it, and the same no-clobber rename follows.
-5. **Free space check** before large jobs (video, archives) with a clear message when the disk is too full.
+1. **Never in place.** An operation never receives a writable handle to an original: it gets the original's path and `Item::open` (read-only), and writes only to the `OutputFile` that `ctx.create_output(action, extension)` returns. The final rename never replaces a file, so not even a wrong name can overwrite an original.
+2. **Name**: `<original>-<action>.<ext>` next to the original (`report-compressed.pdf`), or in the folder chosen in Settings (`output_folder`). `start_job` reads the setting and passes it to `Queue::submit`, which refuses a folder that no longer exists (`folder-unavailable`) before anything is queued.
+3. **No overwrite**: if the name exists, a number is added (`report-compressed (2).pdf`, up to 9999). The number is chosen by the rename itself, which fails when the name exists, so two items wanting the same name at the same time get two numbers; no name is reserved in advance.
+4. **Atomic write**: output goes to a hidden temporary file in the destination folder (`.socle-XXXXXX.part`, on the same volume as the final name so the rename is atomic; the app's `temporary/` folder may be on another volume). The operation returns its `OutputFile`s; once the item has succeeded and was not cancelled, the queue flushes each one to disk and renames it with no-clobber (`tempfile::NamedTempFile::persist_noclobber`), off the async runtime. An operation cannot give a file its final name itself. A cancelled, failed or panicking item drops its files, which deletes them; if one rename of an item fails, the outputs it already renamed are removed. Only a crash of the app can leave a `.part` file behind. For a sidecar, the engine reserves a fresh hidden name that does not exist yet, the tool writes to it, and the same no-clobber rename follows (FND-05).
+5. **Free space check**: an operation that can estimate its output size (`estimate_output_size`: video, archives) has each job checked before anything is queued. The estimates are added up per destination folder and compared with that folder's free space (`fs4::available_space`); a job that does not fit is refused with `disk-full`. Write errors map to codes in one place (`output_error`): disk full, missing folder, invalid name, or `output-create-failed`.
 
 ### 5.3 Job queue
 
@@ -185,12 +188,12 @@ A **job** is one tool run on one or more files; each file is an **item**. Jobs f
 | `Ai` | Background removal, OCR, transcription | 1 |
 
 - **Limits**: one semaphore per resource kind, shared by every job; an item waits for a slot of its operation's kind before it runs.
-- **Start**: `Queue::submit` checks the tool (`unknown-tool`), the number of files (`job-no-files`, at most 1000: `too-many-paths`), the options (`check_options`) and each file (`classify`, then `file-kind-not-accepted`) before anything is queued, and returns the job id at once.
+- **Start**: `Queue::submit` checks the tool (`unknown-tool`), the number of files (`job-no-files`, at most 1000: `too-many-paths`), the options (`check_options`), each file (`classify`, then `file-kind-not-accepted`), the output folder and the free space (5.2) before anything is queued, and returns the job id at once.
 - **States**: queued → running → done, failed or cancelled; each item has its own state, so one broken file does not stop a batch. A job ends cancelled if any item was cancelled, otherwise done if any item is done, otherwise failed. Each item runs in its own task, so a panic fails that item only (`operation-panicked`).
 - **Progress**: items report 0–100 % (or "unknown" when a tool cannot tell); the job sends throttled events to the interface (at most 10 per second) and MCP progress notifications. One `job-progress` event carries the latest value of every item that reported since the last one; a value that arrives too early is sent at the end of the interval, and none is sent after the item's final state.
 - **Events**: `job-item-state` when an item starts and ends, then `job-done` (at least one item done) or `job-failed` (none). A cancelled job sends no job event of its own: its items send their cancelled state.
 - **Cancel**: a cancellation token per job. Items still waiting for a slot never start; Rust operations check it between steps; sidecars are killed with their whole process tree (`command-group`: job objects on Windows, process groups elsewhere).
-- **Test operation**: debug builds register `test_wait`, which waits on any file with progress and fails a file whose name contains "fail" (`test-wait-failed`), so that the queue can be tried before real operations exist. It is compiled out of release builds.
+- **Test operation**: debug builds register `test_wait`, which waits on any file with progress, then copies it to `<name>-waited.<ext>` through the output rules, and fails a file whose name contains "fail" (`test-wait-failed`) after writing its copy, so that the queue and the output rules can be tried before real operations exist. It is compiled out of release builds.
 - **Priority**: interactive jobs run before assistant jobs when both wait for the same resource.
 - **History**: finished jobs are kept 30 days in SQLite for the "Recent" list.
 
@@ -202,15 +205,15 @@ sequenceDiagram
   participant O as Operation
   participant F as Files
   U->>C: start_job(tool, files, options)
-  C->>Q: enqueue(job)
+  C->>Q: submit(job, output folder from Settings)
   C-->>U: job id
   Q->>O: run(item, options, ctx)
   O->>F: read original
   O->>F: write temp output
   O-->>Q: progress 0..100 %
   Q-->>U: event job-progress
-  O->>F: rename temp → final name (no overwrite)
-  O-->>Q: outputs
+  O-->>Q: output files (partial)
+  Q->>F: flush, rename partial → final name (no overwrite)
   Q-->>U: event job-done (paths)
 ```
 

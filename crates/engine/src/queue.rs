@@ -302,7 +302,7 @@ fn plan_destinations(
         .collect()
 }
 
-/// Only for operations that can estimate the size of their outputs.
+/// An operation that cannot estimate the size of its outputs passes without a check.
 fn check_free_space(
     operation: &dyn Operation,
     planned: &[PlannedItem],
