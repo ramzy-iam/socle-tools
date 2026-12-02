@@ -52,7 +52,7 @@ export type ItemState = { "state": "queued" } | { "state": "running" } | { "stat
 /**
  * A job as `list_jobs` returns it.
  */
-export type Job = { id: string, tool_id: string, state: JobState, items: Array<JobItem>, };
+export type Job = { id: string, tool_id: string, origin: JobOrigin, state: JobState, items: Array<JobItem>, };
 
 /**
  * Sent when a job ends with at least one item done.
@@ -70,6 +70,11 @@ export type JobItem = { path: string, state: ItemState, outputs: Array<Output>, 
  * Sent when an item starts and when it ends.
  */
 export type JobItemState = { job_id: string, item: number, state: ItemState, };
+
+/**
+ * Who started the job; assistant jobs are shown with an "Assistant" label in the queue.
+ */
+export type JobOrigin = "user" | "assistant";
 
 /**
  * The latest progress of some items of a job, sent at most ten times a second per job.

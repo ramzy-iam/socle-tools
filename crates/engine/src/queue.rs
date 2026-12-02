@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 use crate::files::{self, CLASSIFY_FAILED, FILE_UNREADABLE, FileKind, MAX_PATHS, TOO_MANY_PATHS};
 use crate::job::{
     EventSink, ItemState, Job, JobContext, JobDone, JobEvent, JobFailed, JobItem, JobItemState,
-    JobState,
+    JobOrigin, JobState,
 };
 use crate::lock;
 use crate::operation::{Item, OpError, Operation, Output, Resource};
@@ -171,6 +171,7 @@ impl Queue {
     pub async fn submit(
         &self,
         tool_id: &str,
+        origin: JobOrigin,
         paths: Vec<PathBuf>,
         options: serde_json::Value,
         output_folder: Option<PathBuf>,
@@ -204,13 +205,20 @@ impl Queue {
             job: Mutex::new(Job {
                 id: id.clone(),
                 tool_id: operation.id(),
+                origin,
                 state: JobState::Queued,
                 items: items.iter().map(queued_item).collect(),
             }),
             cancellation: CancellationToken::new(),
         });
         lock(&self.shared.jobs).push(Arc::clone(&record));
-        tracing::info!(job = %id, operation = operation.id(), items = items.len(), "job queued");
+        tracing::info!(
+            job = %id,
+            operation = operation.id(),
+            origin = ?origin,
+            items = items.len(),
+            "job queued"
+        );
         tokio::spawn(run_job(
             Arc::clone(&self.shared),
             record,

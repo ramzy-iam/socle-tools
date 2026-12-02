@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use common::{Recorder, probe, queue, text_files, wait_for_end};
 use serde_json::json;
-use socle_engine::job::{ItemState, JobEvent, JobState, Progress};
+use socle_engine::job::{ItemState, JobEvent, JobOrigin, JobState, Progress};
 use socle_engine::operation::{OpError, Operation, Output, Resource};
 use socle_engine::queue::{Queue, parallel_items};
 use socle_engine::registry::Registry;
@@ -89,7 +89,12 @@ async fn each_resource_kind_respects_its_limit_of_parallel_items() {
         let half = parallel_items(resource) / 2 + 1;
         for job in 0..2 {
             let paths = numbered_files(&folder, &format!("{id}-{job}"), half + 1);
-            job_ids.push(queue.submit(id, paths, json!({}), None).await.unwrap());
+            job_ids.push(
+                queue
+                    .submit(id, JobOrigin::User, paths, json!({}), None)
+                    .await
+                    .unwrap(),
+            );
         }
     }
     for job_id in &job_ids {
@@ -132,6 +137,7 @@ async fn progress_reaches_the_interface_at_most_ten_times_a_second() {
     let job_id = queue
         .submit(
             "probe_progress",
+            JobOrigin::User,
             numbered_files(&folder, "a", 2),
             json!({}),
             None,
@@ -178,6 +184,7 @@ async fn cancelled_job_stops_rust_work_at_the_next_step() {
     let job_id = queue
         .submit(
             "probe_steps",
+            JobOrigin::User,
             numbered_files(&folder, "a", 1),
             json!({}),
             None,
@@ -223,7 +230,13 @@ async fn cancelled_job_never_starts_its_waiting_items() {
     let queue = queue(vec![waiting], &recorder);
     let folder = tempfile::tempdir().unwrap();
     let job_id = queue
-        .submit("probe_ai", numbered_files(&folder, "a", 3), json!({}), None)
+        .submit(
+            "probe_ai",
+            JobOrigin::User,
+            numbered_files(&folder, "a", 3),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
 
@@ -265,6 +278,7 @@ async fn batch_of_ten_with_one_failure_has_nine_done_and_one_failed_with_its_cod
     let job_id = queue
         .submit(
             "probe_batch",
+            JobOrigin::User,
             text_files(folder.path(), &names),
             json!({}),
             None,
@@ -311,6 +325,7 @@ async fn job_with_no_item_done_sends_job_failed() {
     let job_id = queue
         .submit(
             "probe_batch",
+            JobOrigin::User,
             numbered_files(&folder, "broken", 2),
             json!({}),
             None,
@@ -342,6 +357,7 @@ async fn operation_that_panics_fails_its_item_with_operation_panicked() {
     let job_id = queue
         .submit(
             "probe_panic",
+            JobOrigin::User,
             text_files(folder.path(), &names),
             json!({}),
             None,
@@ -375,6 +391,7 @@ async fn finished_jobs_are_cleared_and_running_ones_stay() {
     let finished = queue
         .submit(
             "probe_batch",
+            JobOrigin::User,
             numbered_files(&folder, "a", 1),
             json!({}),
             None,
@@ -385,6 +402,7 @@ async fn finished_jobs_are_cleared_and_running_ones_stay() {
     let running = queue
         .submit(
             "probe_steps",
+            JobOrigin::User,
             numbered_files(&folder, "b", 1),
             json!({}),
             None,
@@ -406,7 +424,7 @@ async fn refusal(
     options: serde_json::Value,
 ) -> &'static str {
     queue
-        .submit(tool, paths, options, None)
+        .submit(tool, JobOrigin::User, paths, options, None)
         .await
         .unwrap_err()
         .code
@@ -490,6 +508,7 @@ async fn test_operation_fails_a_file_named_fail_with_its_code() {
     let job_id = queue
         .submit(
             "test_wait",
+            JobOrigin::User,
             text_files(folder.path(), &names),
             json!({ "seconds": 1 }),
             None,
@@ -519,4 +538,136 @@ async fn test_operation_fails_a_file_named_fail_with_its_code() {
         .await,
         "options-invalid"
     );
+}
+
+#[cfg(debug_assertions)]
+#[tokio::test(start_paused = true)]
+async fn started_job_is_listed_with_its_tool_files_and_progress() {
+    let recorder = Recorder::default();
+    let queue = Queue::new(Arc::new(Registry::builtin().unwrap()), recorder.sink());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["one.txt".to_owned(), "two.txt".to_owned()]);
+
+    let job_id = queue
+        .submit(
+            "test_wait",
+            JobOrigin::User,
+            paths.clone(),
+            json!({ "seconds": 1 }),
+            None,
+        )
+        .await
+        .unwrap();
+
+    let job = queue
+        .list()
+        .into_iter()
+        .find(|job| job.id == job_id)
+        .unwrap();
+    assert_eq!(job.tool_id, "test_wait");
+    let listed: Vec<PathBuf> = job.items.iter().map(|item| item.path.clone()).collect();
+    assert_eq!(listed, paths);
+
+    wait_for_end(&queue, &job_id).await;
+
+    let progress = recorder
+        .events()
+        .into_iter()
+        .filter(|(_, event)| matches!(event, JobEvent::Progress(p) if p.job_id == job_id))
+        .count();
+    assert!(progress > 0, "no progress event for the job");
+}
+
+#[cfg(debug_assertions)]
+#[tokio::test(start_paused = true)]
+async fn second_job_runs_while_the_first_is_still_running() {
+    let recorder = Recorder::default();
+    let queue = Queue::new(Arc::new(Registry::builtin().unwrap()), recorder.sink());
+    let folder = tempfile::tempdir().unwrap();
+
+    let first = queue
+        .submit(
+            "test_wait",
+            JobOrigin::User,
+            text_files(folder.path(), &["first.txt".to_owned()]),
+            json!({ "seconds": 5 }),
+            None,
+        )
+        .await
+        .unwrap();
+    let second = queue
+        .submit(
+            "test_wait",
+            JobOrigin::User,
+            text_files(folder.path(), &["second.txt".to_owned()]),
+            json!({ "seconds": 5 }),
+            None,
+        )
+        .await
+        .unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        let jobs = queue.list();
+        let running = |id: &str| {
+            jobs.iter()
+                .any(|job| job.id == id && job.state == JobState::Running)
+        };
+        if running(&first) && running(&second) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the second job did not run while the first was still running"
+        );
+        sleep(Duration::from_millis(10)).await;
+    }
+
+    let listed: Vec<String> = queue.list().into_iter().map(|job| job.id).collect();
+    assert!(listed.contains(&first));
+    assert!(listed.contains(&second));
+
+    queue.cancel(&first).unwrap();
+    queue.cancel(&second).unwrap();
+    wait_for_end(&queue, &first).await;
+    wait_for_end(&queue, &second).await;
+}
+
+#[cfg(debug_assertions)]
+#[tokio::test(start_paused = true)]
+async fn job_started_by_an_assistant_is_listed_with_the_assistant_origin() {
+    let recorder = Recorder::default();
+    let queue = Queue::new(Arc::new(Registry::builtin().unwrap()), recorder.sink());
+    let folder = tempfile::tempdir().unwrap();
+
+    let assistant = queue
+        .submit(
+            "test_wait",
+            JobOrigin::Assistant,
+            text_files(folder.path(), &["assistant.txt".to_owned()]),
+            json!({ "seconds": 1 }),
+            None,
+        )
+        .await
+        .unwrap();
+    let user = queue
+        .submit(
+            "test_wait",
+            JobOrigin::User,
+            text_files(folder.path(), &["user.txt".to_owned()]),
+            json!({ "seconds": 1 }),
+            None,
+        )
+        .await
+        .unwrap();
+
+    let jobs = queue.list();
+    let origin = |id: &str| {
+        jobs.iter()
+            .find(|job| job.id == id)
+            .map(|job| job.origin)
+            .unwrap()
+    };
+    assert_eq!(origin(&assistant), JobOrigin::Assistant);
+    assert_eq!(origin(&user), JobOrigin::User);
 }
