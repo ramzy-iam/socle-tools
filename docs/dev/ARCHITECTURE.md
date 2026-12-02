@@ -62,7 +62,7 @@ flowchart LR
 | Networking | `reqwest` with rustls, HTTP Range resume, mirrors | Works on slow and unstable connections |
 | Signatures | Tauri updater signature for the app; minisign (Ed25519) for the component manifest; SHA-256 for every file | Nothing runs unless it is verified |
 | Translations | Fluent (`.ftl`), shared by Rust and the interface | Plurals and grammar handled properly in 18 languages |
-| Licence checks | `cargo-deny`, `cargo-about`, `license-checker` for npm | No incompatible licence can ship |
+| Licence checks | `cargo-deny`, `cargo-about`, and a script over `pnpm licenses` for npm, all reading the one allow list in `deny.toml` | No incompatible licence can ship; `license-checker` is no longer maintained and `pnpm licenses` needs no extra dependency |
 
 ---
 
@@ -79,6 +79,7 @@ socle-tools/
     prototype.html              clickable prototype of the screens
   Cargo.toml                    Rust workspace (edition 2024, shared lints)
   rust-toolchain.toml           pinned Rust version
+  deny.toml                     the allow list of licences, shared by cargo-deny, cargo-about and the npm check
   package.json                  pnpm workspace root: Tauri CLI, Prettier, `pnpm check`
   crates/
     engine/                     operations, job queue, file types, output rules (no Tauri)
@@ -91,6 +92,7 @@ socle-tools/
       binaries/                 sidecars, fetched and verified by scripts/fetch-deps (not committed)
       icons/                    app icons for Tauri
       resources/                bundled models (from 0.4)
+      tauri.build.conf.json     installer builds: generates THIRD_PARTY_LICENSES.txt and bundles it
     ui/                         React interface
       src/
         assets/brand/           Socle logos, product lockups, welcome animation
@@ -103,10 +105,13 @@ socle-tools/
     en/main.ftl                 source language
     fr/main.ftl
   deps/                         build scripts for FFmpeg and qpdf, pinned versions and checksums
+    sidecars.json               the sidecars a release ships, their licences and their deps-<date> source release (FND-05)
   fixtures/                     small sample files for tests (PDF, images, media, archives)
   scripts/
     fetch-deps                  downloads sidecars for a target and checks their SHA-256
     check-locales               reports missing or unused translation keys
+    check-licenses              cargo-deny and the npm licence check (`pnpm check-licenses`)
+    third-party-licenses        writes THIRD_PARTY_LICENSES.txt for installers (`pnpm third-party-licenses`)
   .github/workflows/            ci.yml, deps.yml, release.yml, yt-dlp-watch.yml
 ```
 
@@ -361,6 +366,18 @@ FFmpeg is distributed as a GPL build, so every release must give access to the e
 
 - `deps.yml` publishes, in the same `deps-<date>` release as the binaries: the source archive of each FFmpeg and qpdf version used (with x264 and libvpx), the build script and configure flags from `deps/`, and their SHA-256.
 - The app's release notes and `THIRD_PARTY_LICENSES` link to that `deps-<date>` release, so the source matches the binaries shipped, version for version.
+- `deps/sidecars.json` says which binaries a release ships. `scripts/third-party-licenses` reads it and refuses a `sourceRelease` that is not a GitHub `deps-<date>` release; without the file, the notices say that no program is bundled:
+
+  ```json
+  {
+    "sourceRelease": "https://github.com/<owner>/socle-tools/releases/tag/deps-2026-12-01",
+    "sidecars": [
+      { "name": "FFmpeg", "version": "8.0", "license": "GPL-3.0-or-later", "licenseFile": "licenses/ffmpeg.txt" }
+    ]
+  }
+  ```
+
+  `licenseFile` is relative to `deps/`.
 - These archives are never deleted while a release that uses them is still downloadable.
 
 ---
@@ -533,10 +550,10 @@ The portable `.zip` version keeps all of these next to the executable.
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, MCP tests, interface type check and tests, `cargo-deny`, locale check, build. Runs in two stages (below) |
+| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, MCP tests, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) |
 | `deps.yml` | Builds FFmpeg (configuration from section 8) and qpdf per target, downloads PDFium, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8) |
 | `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
-| `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action`, signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors, generates `THIRD_PARTY_LICENSES` with `cargo-about`, publishes the signed manifest |
+| `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action` and `app/src-tauri/tauri.build.conf.json` (which generates `THIRD_PARTY_LICENSES.txt` with `pnpm third-party-licenses` and bundles it in the app), signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors with `THIRD_PARTY_LICENSES.txt`, publishes the signed manifest |
 
 Release artifacts per version: installers, portable `.zip`, update packages, `.torrent`, `SHA256SUMS`, `manifest.json` and its signature.
 

@@ -13,6 +13,7 @@ How to set up a computer, run the app, and the concrete conventions and workflow
 | pnpm | Current major | `packageManager` in `package.json` |
 | Tauri | 2.x | `Cargo.toml` (`tauri`) and `package.json` (`@tauri-apps/cli`, `@tauri-apps/api`) |
 | Sidecars | Exact versions with SHA-256 | `deps/` (fetched by `scripts/fetch-deps`) |
+| cargo-deny, cargo-about | Exact versions | `scripts/licenses.js` (`pnpm check-licenses` names the install command when one is missing or at another version) |
 
 - Versions are fixed when FND-01 creates the workspace, to the latest stable releases at that date. They change only through a pull request (Dependabot opens them), never as a side effect of another change.
 - The Tauri CLI is a project dependency: run it with `pnpm tauri …`, never from a global install.
@@ -52,6 +53,15 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 Then Node.js LTS (from nodejs.org or a version manager) and pnpm. Other distributions: see the Tauri prerequisites page.
 
+### Licence tools (every system)
+
+`pnpm check` and installer builds use two Cargo tools, installed once per computer at the versions `scripts/licenses.js` pins:
+
+```
+cargo install --locked cargo-deny@0.22.2
+cargo install --locked --features cli cargo-about@0.9.3
+```
+
 ### Windows Subsystem for Linux
 
 On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to try the Linux build (an AppImage from CI) without a second computer.
@@ -64,13 +74,15 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 | Run the app with live reload | `pnpm tauri dev` |
 | Rust tests | `cargo test --workspace` |
 | Interface tests | `pnpm test` |
-| Everything CI checks, locally | `pnpm check` (`cargo fmt --check`, clippy with warnings as errors, cargo test, Prettier, type check, lint, interface tests, locale check and its tests); it stops at the first failure |
+| Everything CI checks, locally | `pnpm check` (`cargo fmt --check`, clippy with warnings as errors, cargo test, Prettier, type check, lint, interface tests, the tests of the scripts, locale check, licence check); it stops at the first failure |
 | Locale check alone | `pnpm check-locales` |
+| Licence check alone | `pnpm check-licenses`: `cargo-deny` (licences, advisories, sources; duplicate crates only warn) and every npm package, against the one allow list in `deny.toml`. Needs the network for the advisory database |
+| Third-party notices | `pnpm third-party-licenses` writes `target/notices/THIRD_PARTY_LICENSES.txt` (Rust crates through `cargo-about`, npm production packages, fonts, sidecars from `deps/sidecars.json`) |
 | Format | `cargo fmt` and `pnpm format` |
 | Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise. `cargo test` fails when the committed file is out of date |
-| Build an installer for this computer | `pnpm tauri build` |
+| Build an installer for this computer | `pnpm build`: `tauri build` with `app/src-tauri/tauri.build.conf.json`, which generates the third-party notices first and bundles them. A plain `pnpm tauri build` has no notices, and About cannot open them |
 
-FND-01 creates these scripts, except `fetch-deps` (FND-05) and `bindings` (FND-06); this table is their contract. A change to a command updates this table in the same pull request.
+FND-01 creates these scripts, except `fetch-deps` (FND-05), `bindings` (FND-06), `check-licenses`, `third-party-licenses` and `build` (FND-09); this table is their contract. A change to a command updates this table in the same pull request.
 
 The repository root is a pnpm workspace (`pnpm-workspace.yaml`) whose only package is `app/ui`; run every command from the root. Prettier leaves the brand assets, Markdown and generated bindings untouched (`.prettierignore`). Every text file uses LF line endings, whatever the local Git settings (`.gitattributes`).
 
