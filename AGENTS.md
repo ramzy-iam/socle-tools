@@ -27,7 +27,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 | `docs/dev/backlog/` | User stories by area with acceptance criteria and dependencies; `docs/dev/backlog/releases/0.1.md` is the ordered list for the first version |
 | `docs/dev/prototype.html` | Clickable prototype of the screens; open it in a browser. It is the reference for the interface, not shipped |
 | `app/src-tauri/icons/` | App icons for Tauri (macOS `.icns`, Windows `.ico`, PNG sizes) |
-| `app/ui/src/assets/brands/` | Socle Tools lockups (colour, reversed), the Socle symbol and the welcome animation (light, dark), all SVG |
+| `app/ui/src/assets/brand/` | Socle Tools lockups (colour, reversed), the Socle symbol and the welcome animation (light, dark), all SVG |
 | `app/ui/src/assets/fonts/` | Hanken Grotesk and JetBrains Mono (WOFF2), `fonts.css` and their SIL OFL licences |
 | `app/ui/src/styles/` | Design tokens: `socle.css` (CSS variables, light and dark) and `socle.tailwind.css` (Tailwind v4 and shadcn/ui mapping) |
 

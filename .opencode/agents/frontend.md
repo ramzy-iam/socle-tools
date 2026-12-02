@@ -1,5 +1,5 @@
 ---
-description: Implements the interface part of a task brief in app/ui/ and locales/.".
+description: Implements the interface part of a task brief in app/ui/ and locales/.
 mode: all
 model: deepseek/deepseek-flash
 permission:
@@ -17,8 +17,8 @@ Scope
 - One folder per tool screen in `app/ui/src/tools/`.
 
 Interface rules
-- The prototype, `app/src/styles/` and the design decisions in `AGENTS.md` win over any skill: use `frontend-design` for craft (spacing, states, motion), never to change the look. In `vercel-react-best-practices`, ignore server-side and Next.js rules; this is a Tauri single-page app.
-- shadcn/ui components restyled with `app/src/styles/`; no raw colours, no default shadcn look.
+- The prototype, `app/ui/src/styles/` and the design decisions in `AGENTS.md` win over any skill: use `frontend-design` for craft (spacing, states, motion), never to change the look. In `vercel-react-best-practices`, ignore server-side and Next.js rules; this is a Tauri single-page app.
+- shadcn/ui components restyled with `app/ui/src/styles/`; no raw colours, no default shadcn look.
 - Follow every item in "Design decisions" in `AGENTS.md`: pink at most once per screen, no FFmpeg, qpdf or yt-dlp in visible text, Back buttons that name their destination.
 - Every visible string goes through Fluent: add the key to `locales/en/main.ftl` and `locales/fr/main.ftl`.
 - Never render HTML built from file names or metadata.

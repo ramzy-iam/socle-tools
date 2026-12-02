@@ -4,8 +4,9 @@
   "permission": {
     "edit": {
       "*": "allow",
-      "brand/*": "deny",
-      "design/*": "deny"
+      "app/ui/src/assets/brand/*": "deny",
+      "app/ui/src/assets/fonts/*": "deny",
+      "app/ui/src/styles/*": "deny"
     },
     "bash": {
       "*": "allow",
