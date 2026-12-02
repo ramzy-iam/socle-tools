@@ -15,6 +15,8 @@ anyhow.workspace = true
 fluent-bundle.workspace = true
 rfd.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+socle-engine = { path = "../../crates/engine" }
 socle-store = { path = "../../crates/store" }
 sys-locale.workspace = true
 tauri.workspace = true
@@ -25,6 +27,7 @@ tracing-subscriber.workspace = true
 unic-langid.workspace = true
 
 [dev-dependencies]
+schemars.workspace = true
 tempfile.workspace = true
 
 [lints]

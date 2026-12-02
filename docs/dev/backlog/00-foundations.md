@@ -31,7 +31,7 @@ As a maintainer, I have a Rust workspace and a Tauri + React app that build and 
 Refs: PLAN §11 · ARCHITECTURE §3 · DEVELOPMENT §3
 
 ### FND-02 Operation registry and file detection
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01
 
 As a maintainer, I declare each feature once as an operation, so that the interface, the MCP server and the tests all read the same list.
 

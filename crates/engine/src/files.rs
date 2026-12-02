@@ -1,0 +1,196 @@
+use std::fs::{self, File};
+use std::io::{self, Read};
+use std::path::{Component, Path, Prefix};
+
+use serde::Serialize;
+
+/// Enough for every signature `infer` knows, including the Office files told apart from a ZIP.
+const HEAD_LENGTH: u64 = 8 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FileKind {
+    Pdf,
+    Jpeg,
+    Png,
+    Webp,
+    Heic,
+    Avif,
+    Gif,
+    Tiff,
+    Bmp,
+    Mp4,
+    Mov,
+    Mkv,
+    Webm,
+    Mp3,
+    M4a,
+    Wav,
+    Zip,
+    Unknown,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum FileError {
+    #[error("the path is not absolute")]
+    NotAbsolute,
+    #[error("the path names a device, not a file in a folder")]
+    NotLocal,
+    #[error("the path is not a regular file")]
+    NotRegular,
+    #[error("cannot read the file")]
+    Unreadable(#[source] io::Error),
+}
+
+impl FileError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::NotAbsolute | Self::Unreadable(_) => "file-unreadable",
+            Self::NotLocal => "path-not-local",
+            Self::NotRegular => "file-not-regular",
+        }
+    }
+}
+
+/// Detects the kind of a file from its first bytes, whatever its extension. The original is
+/// opened read-only.
+pub fn classify(path: &Path) -> Result<FileKind, FileError> {
+    if !path.is_absolute() {
+        return Err(FileError::NotAbsolute);
+    }
+    // Refused before any file system call: opening a device can block or touch hardware.
+    if is_device(path) {
+        return Err(FileError::NotLocal);
+    }
+    let metadata = fs::metadata(path).map_err(FileError::Unreadable)?;
+    // Decided before opening, so that a pipe or a device cannot block the read.
+    if !metadata.is_file() {
+        return Err(FileError::NotRegular);
+    }
+    let head = read_head(path).map_err(FileError::Unreadable)?;
+    Ok(detect(&head))
+}
+
+/// Windows device paths (`\\.\COM1`, `\\?\GLOBALROOT\...`) name a device rather than a file in a
+/// folder. Drive letters and network shares (`\\server\share\...`) are not devices.
+fn is_device(path: &Path) -> bool {
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return false;
+    };
+    matches!(prefix.kind(), Prefix::DeviceNS(_) | Prefix::Verbatim(_))
+}
+
+fn read_head(path: &Path) -> io::Result<Vec<u8>> {
+    let mut head = Vec::new();
+    File::open(path)?.take(HEAD_LENGTH).read_to_end(&mut head)?;
+    Ok(head)
+}
+
+/// Office, OpenDocument and EPUB files are ZIP containers, but they are documents, not archives
+/// to extract: `infer` names them first, so they fall to `Unknown`.
+pub fn detect(head: &[u8]) -> FileKind {
+    let Some(found) = infer::get(head) else {
+        return FileKind::Unknown;
+    };
+    match found.mime_type() {
+        "application/pdf" => FileKind::Pdf,
+        "image/jpeg" => FileKind::Jpeg,
+        "image/png" => FileKind::Png,
+        "image/webp" => FileKind::Webp,
+        "image/heif" => FileKind::Heic,
+        "image/avif" => FileKind::Avif,
+        "image/gif" => FileKind::Gif,
+        "image/tiff" => FileKind::Tiff,
+        "image/bmp" => FileKind::Bmp,
+        "video/mp4" | "video/x-m4v" => FileKind::Mp4,
+        "video/quicktime" => FileKind::Mov,
+        "video/x-matroska" => FileKind::Mkv,
+        "video/webm" => FileKind::Webm,
+        "audio/mpeg" => FileKind::Mp3,
+        "audio/m4a" => FileKind::M4a,
+        "audio/x-wav" => FileKind::Wav,
+        "application/zip" => FileKind::Zip,
+        _ => FileKind::Unknown,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn iso_media(brand: &[u8; 4]) -> Vec<u8> {
+        let mut head = vec![0, 0, 0, 0x18];
+        head.extend_from_slice(b"ftyp");
+        head.extend_from_slice(brand);
+        head.extend_from_slice(&[0, 0, 0, 0]);
+        head.extend_from_slice(b"mif1");
+        head.extend_from_slice(brand);
+        head
+    }
+
+    fn matroska(doc_type: &[u8]) -> Vec<u8> {
+        let mut head = vec![
+            0x1a,
+            0x45,
+            0xdf,
+            0xa3,
+            0x42,
+            0x82,
+            0x80 | doc_type.len() as u8,
+        ];
+        head.extend_from_slice(doc_type);
+        head.resize(300, 0);
+        head
+    }
+
+    fn zip_entry(name: &[u8]) -> Vec<u8> {
+        let mut head = b"PK\x03\x04".to_vec();
+        head.resize(0x1e, 0);
+        head.extend_from_slice(name);
+        head
+    }
+
+    #[test]
+    fn each_kind_is_detected_from_its_first_bytes() {
+        let cases: Vec<(Vec<u8>, FileKind)> = vec![
+            (b"%PDF-1.7\n".to_vec(), FileKind::Pdf),
+            (vec![0xff, 0xd8, 0xff, 0xe0], FileKind::Jpeg),
+            (b"\x89PNG\r\n\x1a\n".to_vec(), FileKind::Png),
+            (b"RIFF\0\0\0\0WEBPVP8 ".to_vec(), FileKind::Webp),
+            (iso_media(b"heic"), FileKind::Heic),
+            (iso_media(b"avif"), FileKind::Avif),
+            (b"GIF89a".to_vec(), FileKind::Gif),
+            (b"II*\0\x08\0\0\0\0\0\0\0".to_vec(), FileKind::Tiff),
+            (b"BM\0\0\0\0".to_vec(), FileKind::Bmp),
+            (iso_media(b"isom"), FileKind::Mp4),
+            (iso_media(b"M4V "), FileKind::Mp4),
+            (iso_media(b"qt  "), FileKind::Mov),
+            (matroska(b"matroska"), FileKind::Mkv),
+            (matroska(b"webm"), FileKind::Webm),
+            (b"ID3\x04\0\0\0\0\0\0".to_vec(), FileKind::Mp3),
+            (iso_media(b"M4A "), FileKind::M4a),
+            (b"RIFF\0\0\0\0WAVEfmt ".to_vec(), FileKind::Wav),
+            (zip_entry(b"photos/a.jpg"), FileKind::Zip),
+            (zip_entry(b"word/document.xml"), FileKind::Unknown),
+            (b"plain text".to_vec(), FileKind::Unknown),
+            (Vec::new(), FileKind::Unknown),
+        ];
+
+        for (head, kind) in cases {
+            assert_eq!(detect(&head), kind, "first bytes {head:?}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn network_share_path_is_classified() {
+        // Reaching a real share in a test needs a server and credentials: the decision that lets
+        // a share through to the file checks is tested on its own, without any file system call.
+        for path in [
+            r"\\server\share\photo.jpg",
+            r"\\?\UNC\server\share\photo.jpg",
+        ] {
+            assert!(!is_device(Path::new(path)), "{path}");
+        }
+    }
+}

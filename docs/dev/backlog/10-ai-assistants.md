@@ -46,6 +46,7 @@ As a user, I choose which folders assistants may read and write, so that they ca
 - Given allowed folders `Documents/Work`, when an assistant asks for `Documents/Private/a.pdf`, then the call is refused.
 - Given a symbolic link inside an allowed folder pointing outside, when an assistant uses it, then the call is refused.
 - Given no allowed folder, when an assistant calls a tool, then it is told to ask the user to add one.
+- Given a path on a network share (`\\server\share\file.pdf`), when an assistant asks to process it, then it is refused with `path-not-local` and no network connection is made.
 
 Refs: PLAN §6 · ARCHITECTURE §9.3
 

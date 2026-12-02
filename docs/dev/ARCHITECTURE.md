@@ -149,6 +149,9 @@ pub trait Operation: Send + Sync {
 
 - **Options** are plain Rust structs with defaults (`#[derive(Deserialize, JsonSchema, specta::Type)]`). The same struct gives the MCP input schema and the TypeScript type of the tool screen.
 - **File kinds** are detected from the first bytes of the file (`infer`), so a mislabelled `.jpg` that is really a HEIC is still handled.
+  - Kinds: `pdf`, `jpeg`, `png`, `webp`, `heic`, `avif`, `gif`, `tiff`, `bmp`, `mp4`, `mov`, `mkv`, `webm`, `mp3`, `m4a`, `wav`, `zip`, `unknown`. Office, OpenDocument and EPUB files are ZIP containers but are classified `unknown`, not `zip`; an M4V video is `mp4`. Everything else (text, Office, raw photos, other archives) is `unknown`.
+  - `classify` checks, in order: a relative path is refused (`file-unreadable`); a Windows device path (`\\.\…`, `\\?\GLOBALROOT\…` and other verbatim forms that are not a drive or a share) is refused before any file system call (`path-not-local`); a path whose metadata cannot be read is `file-unreadable`; anything but a regular file is `file-not-regular`, decided before opening so a pipe cannot block; then at most 8 KiB are read from a read-only handle. Network share paths (`\\server\share\…`) chosen by the user go through the same checks (§12).
+  - `classify_files` takes at most 1000 paths per call (`too-many-paths`), works off the async runtime and returns one entry per path, in order, with its kind or its error code.
 - **Errors** are codes with arguments (`OpError { code: "pdf-encrypted", args }`), never sentences. The interface translates them with Fluent; the MCP server sends the English message.
 
 ### 5.2 Output rules
@@ -406,7 +409,7 @@ sequenceDiagram
 | Rule | Implementation |
 | --- | --- |
 | Off by default | The server refuses connections until the user turns it on |
-| Allowed folders | Each path is made absolute and resolved (symbolic links included) before checking it is inside an allowed folder; anything else is refused |
+| Allowed folders | Each path is made absolute and resolved (symbolic links included) before checking it is inside an allowed folder; anything else is refused. Network share and device paths are refused with `path-not-local` before resolving, since resolving a share path already connects to the server (§12) |
 | Confirmation | `media_download` and module installs send `mcp-request-confirmation` to the window and wait for the user's answer, unless that assistant's permission for the kind of action is "Always allow". Each MCP tool declares its kind (`process-files`, `download`, later `install-module`…); permissions are stored per MCP client and per kind in `settings.json`, and a new kind defaults to "Ask every time" |
 | Log | Every call is stored in SQLite: time, client name, tool, paths, result; visible in Settings → AI assistants |
 | One-click connect | Writes the `socle-tools --mcp` entry into the client's configuration file, after showing what will be added |
@@ -494,6 +497,7 @@ The portable `.zip` version keeps all of these next to the executable.
 | Webview | Strict CSP (`default-src 'self'`), no remote content, no `eval` |
 | Tauri permissions | Capabilities allow only the app's own commands; the file system and shell plugins are not exposed to the interface |
 | Paths from the interface | Only paths the user dropped, picked or opened with the app are accepted |
+| Network and device paths | Network share paths (`\\server\share\…`) are accepted when the user chooses them and refused from an AI assistant with `path-not-local`, before any connection (enforced in MCP-03), because Windows sends the user's sign-in identity to the server a path names. Device paths (`\\.\…`, `\\?\GLOBALROOT\…`) are refused everywhere |
 | Sidecars | Fixed argument lists, no shell, paths escaped, versions verified |
 | Archives | Extraction refuses absolute paths and `..` |
 | Downloads | HTTPS only, minisign manifest, SHA-256 per file, Tauri updater signature for the app |
