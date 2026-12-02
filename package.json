@@ -13,7 +13,10 @@
     "format": "prettier --write .",
     "bindings": "cargo test -p socle-tools --bin socle-tools bindings::tests::export_bindings -- --ignored --exact",
     "check-locales": "node scripts/check-locales.js",
-    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && prettier --check . && pnpm --filter socle-tools-ui typecheck && pnpm --filter socle-tools-ui lint && pnpm --filter socle-tools-ui test && node --test scripts/check-locales.test.js && node scripts/check-locales.js"
+    "check-licenses": "node scripts/check-licenses.js",
+    "third-party-licenses": "node scripts/third-party-licenses.js",
+    "build": "tauri build --config app/src-tauri/tauri.build.conf.json",
+    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && prettier --check . && pnpm --filter socle-tools-ui typecheck && pnpm --filter socle-tools-ui lint && pnpm --filter socle-tools-ui test && node --test scripts/check-locales.test.js scripts/check-licenses.test.js scripts/third-party-licenses.test.js && node scripts/check-locales.js && node scripts/check-licenses.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0",

@@ -1,0 +1,50 @@
+# cargo-deny configuration, run by `pnpm check-licenses` (DEVELOPMENT §3).
+#
+# The [licenses] allow list is the one list of accepted licences for the whole app:
+# scripts/licenses.js also applies it to the npm packages and hands it to cargo-about
+# for THIRD_PARTY_LICENSES. Every entry must be a free licence compatible with GPL-3.0.
+
+[graph]
+# The systems the app ships on (ARCHITECTURE §14); crates for other targets never ship.
+targets = [
+  "x86_64-pc-windows-msvc",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "x86_64-unknown-linux-gnu",
+]
+
+[advisories]
+ignore = []
+
+[licenses]
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BlueOak-1.0.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "CC-BY-4.0",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.93
+# The list also covers the npm packages, so a licence no crate uses is not a mistake.
+unused-allowed-license = "allow"
+
+[licenses.private]
+# The app's own crates are GPL-3.0-only and never published.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
