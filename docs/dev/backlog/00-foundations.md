@@ -54,7 +54,7 @@ As a maintainer, I run every job through one queue with resource limits, progres
 Refs: ARCHITECTURE §5.3
 
 ### FND-04 Output rules: never overwrite, atomic write
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-02
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-02
 
 As a maintainer, I apply the output rules in the engine, so that no operation can damage an original or leave a half-written file.
 

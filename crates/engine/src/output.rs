@@ -1,0 +1,184 @@
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::fs;
+use std::io::{self, ErrorKind, Write};
+use std::path::{Path, PathBuf};
+
+use tempfile::NamedTempFile;
+
+use crate::operation::{OpError, Output};
+
+pub const OUTPUT_CREATE_FAILED: &str = "output-create-failed";
+pub const OUTPUT_NAME_INVALID: &str = "output-name-invalid";
+pub const FOLDER_UNAVAILABLE: &str = "folder-unavailable";
+pub const DISK_FULL: &str = "disk-full";
+
+// Partial files are hidden on macOS and Linux by the leading dot; the suffix tells a person who
+// finds one after a crash what it is.
+const PARTIAL_PREFIX: &str = ".socle-";
+const PARTIAL_SUFFIX: &str = ".part";
+
+/// Past `report-compressed (9999).pdf` the folder is treated as unusable rather than searched on.
+const MAX_NUMBER: u32 = 9999;
+
+/// A file an operation is writing for one item (ARCHITECTURE §5.2). It is written under a hidden
+/// temporary name in the destination folder, the same volume as its final name, so that the
+/// final rename is atomic. Only the queue gives it its final name, once the item has succeeded;
+/// dropped before that (failure, cancel, panic), it is deleted.
+pub struct OutputFile {
+    partial: NamedTempFile,
+    folder: PathBuf,
+    name: OutputName,
+}
+
+/// `<original>-<action>.<extension>`, with ` (n)` before the extension from the second one on.
+struct OutputName {
+    stem: OsString,
+    extension: String,
+}
+
+impl OutputName {
+    fn numbered(&self, number: u32) -> OsString {
+        let mut name = self.stem.clone();
+        if number > 1 {
+            name.push(format!(" ({number})"));
+        }
+        if !self.extension.is_empty() {
+            name.push(".");
+            name.push(&self.extension);
+        }
+        name
+    }
+}
+
+impl OutputFile {
+    /// `extension` is given without its dot; an empty one gives a name without extension.
+    pub(crate) fn create(
+        folder: &Path,
+        original: &Path,
+        action: &str,
+        extension: &str,
+    ) -> Result<Self, OpError> {
+        let original_stem = original
+            .file_stem()
+            .ok_or_else(|| OpError::new(OUTPUT_NAME_INVALID))?;
+        let mut stem = original_stem.to_os_string();
+        stem.push("-");
+        stem.push(action);
+        let partial = tempfile::Builder::new()
+            .prefix(PARTIAL_PREFIX)
+            .suffix(PARTIAL_SUFFIX)
+            .tempfile_in(folder)
+            .map_err(|error| output_error(&error))?;
+        Ok(Self {
+            partial,
+            folder: folder.to_path_buf(),
+            name: OutputName {
+                stem,
+                extension: extension.to_owned(),
+            },
+        })
+    }
+
+    /// Flushes the file to disk, then renames it to the first free name without ever replacing a
+    /// file: the rename itself refuses a name that exists, so two items wanting the same name at
+    /// the same time get two different numbers.
+    fn commit(self) -> Result<Output, OpError> {
+        self.partial
+            .as_file()
+            .sync_all()
+            .map_err(|error| output_error(&error))?;
+        let mut partial = self.partial;
+        for number in 1..=MAX_NUMBER {
+            let path = self.folder.join(self.name.numbered(number));
+            match partial.persist_noclobber(&path) {
+                Ok(_) => return Ok(Output { path }),
+                Err(error) if error.error.kind() == ErrorKind::AlreadyExists => {
+                    partial = error.file;
+                }
+                Err(error) => return Err(output_error(&error.error)),
+            }
+        }
+        tracing::warn!("no free output name left");
+        Err(OpError::new(OUTPUT_CREATE_FAILED))
+    }
+}
+
+impl Write for OutputFile {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.partial.write(bytes)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.partial.flush()
+    }
+}
+
+/// Gives every output of an item its final name, or none: when one cannot be renamed, the ones
+/// already renamed are removed and the rest are deleted with their partial files.
+pub(crate) fn commit_all(files: Vec<OutputFile>) -> Result<Vec<Output>, OpError> {
+    let mut outputs = Vec::with_capacity(files.len());
+    for file in files {
+        match file.commit() {
+            Ok(output) => outputs.push(output),
+            Err(error) => {
+                remove(&outputs);
+                return Err(error);
+            }
+        }
+    }
+    Ok(outputs)
+}
+
+fn remove(outputs: &[Output]) {
+    for output in outputs {
+        if let Err(error) = fs::remove_file(&output.path) {
+            tracing::warn!(error = %error, "output of a failed item not removed");
+        }
+    }
+}
+
+/// The error code of a failure to create, write or rename an output; operations use it for
+/// their own writes too.
+pub fn output_error(error: &io::Error) -> OpError {
+    let code = match error.kind() {
+        ErrorKind::NotFound | ErrorKind::NotADirectory => FOLDER_UNAVAILABLE,
+        ErrorKind::InvalidFilename => OUTPUT_NAME_INVALID,
+        ErrorKind::StorageFull | ErrorKind::QuotaExceeded => DISK_FULL,
+        _ => OUTPUT_CREATE_FAILED,
+    };
+    tracing::debug!(error = %error, code, "output not written");
+    OpError::new(code)
+}
+
+/// The folder an item's outputs go to: the folder chosen in Settings, or the original's own.
+pub(crate) fn destination(
+    output_folder: Option<&Path>,
+    original: &Path,
+) -> Result<PathBuf, OpError> {
+    output_folder
+        .or_else(|| original.parent())
+        .map(Path::to_path_buf)
+        .ok_or_else(|| OpError::new(FOLDER_UNAVAILABLE))
+}
+
+/// Refuses a job whose estimated outputs do not fit in the free space of their destination
+/// folders. Blocks on the file system.
+pub(crate) fn check_free_space(needs: Vec<(PathBuf, u64)>) -> Result<(), OpError> {
+    let mut by_folder: BTreeMap<PathBuf, u64> = BTreeMap::new();
+    for (folder, bytes) in needs {
+        let total = by_folder.entry(folder).or_default();
+        *total = total.saturating_add(bytes);
+    }
+    for (folder, needed) in by_folder {
+        let available = fs4::available_space(&folder).map_err(|error| {
+            tracing::debug!(folder = ?folder, error = %error, "free space not read");
+            OpError::new(FOLDER_UNAVAILABLE)
+        })?;
+        if needed > available {
+            tracing::info!(needed, available, "job refused: not enough free space");
+            return Err(OpError::new(DISK_FULL));
+        }
+    }
+    Ok(())
+}

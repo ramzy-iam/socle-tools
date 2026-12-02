@@ -6,6 +6,7 @@ use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::operation::{OpError, Output};
+use crate::output::OutputFile;
 use crate::progress::ProgressThrottle;
 
 pub const CANCELLED: &str = "cancelled";
@@ -110,12 +111,15 @@ pub enum JobEvent {
 /// Receives every job event; the app forwards them to the interface.
 pub type EventSink = Arc<dyn Fn(JobEvent) + Send + Sync>;
 
-/// What an operation gets to report progress and notice cancellation, for one item.
+/// What an operation gets, for one item, to report progress, notice cancellation and create its
+/// outputs.
 #[derive(Clone)]
 pub struct JobContext {
     item: usize,
     cancellation: CancellationToken,
     progress: Arc<ProgressThrottle>,
+    original: PathBuf,
+    destination: PathBuf,
 }
 
 impl JobContext {
@@ -123,12 +127,24 @@ impl JobContext {
         item: usize,
         cancellation: CancellationToken,
         progress: Arc<ProgressThrottle>,
+        original: PathBuf,
+        destination: PathBuf,
     ) -> Self {
         Self {
             item,
             cancellation,
             progress,
+            original,
+            destination,
         }
+    }
+
+    /// The one way to produce a file: `report.pdf` with `("compressed", "pdf")` becomes
+    /// `report-compressed.pdf` in the destination folder once the item succeeds (ARCHITECTURE
+    /// §5.2). `extension` has no dot; an empty one gives a name without extension. Creating the
+    /// partial file is a single quick call on the file system.
+    pub fn create_output(&self, action: &str, extension: &str) -> Result<OutputFile, OpError> {
+        OutputFile::create(&self.destination, &self.original, action, extension)
     }
 
     /// Never blocks: the queue keeps the latest value and sends it when the throttle allows.

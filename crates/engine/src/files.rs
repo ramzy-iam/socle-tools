@@ -12,6 +12,7 @@ const HEAD_LENGTH: u64 = 8 * 1024;
 pub const MAX_PATHS: usize = 1000;
 pub const TOO_MANY_PATHS: &str = "too-many-paths";
 pub const CLASSIFY_FAILED: &str = "classify-failed";
+pub const FILE_UNREADABLE: &str = "file-unreadable";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -51,7 +52,7 @@ pub enum FileError {
 impl FileError {
     pub fn code(&self) -> &'static str {
         match self {
-            Self::NotAbsolute | Self::Unreadable(_) => "file-unreadable",
+            Self::NotAbsolute | Self::Unreadable(_) => FILE_UNREADABLE,
             Self::NotLocal => "path-not-local",
             Self::NotRegular => "file-not-regular",
         }

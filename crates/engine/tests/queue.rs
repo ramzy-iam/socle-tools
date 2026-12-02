@@ -5,133 +5,28 @@
 // Every test runs on Tokio's paused clock: sleeps end as soon as nothing else can run, so the
 // timings are exact and the tests take no real time.
 
+mod common;
+
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde::Deserialize;
+use common::{Recorder, probe, queue, text_files, wait_for_end};
 use serde_json::json;
-use socle_engine::files::FileKind;
-use socle_engine::job::{EventSink, ItemState, Job, JobContext, JobEvent, JobState, Progress};
-use socle_engine::operation::{Item, OpError, Operation, Resource, RunFuture, parse_options};
+use socle_engine::job::{ItemState, JobEvent, JobState, Progress};
+use socle_engine::operation::{OpError, Operation, Output, Resource};
 use socle_engine::queue::{Queue, parallel_items};
 use socle_engine::registry::Registry;
 use tempfile::TempDir;
 use tokio::time::{Instant, sleep};
-
-type Run = Box<dyn Fn(Item, JobContext) -> RunFuture<'static> + Send + Sync>;
-
-/// An operation whose work is given by each test. It accepts text files and no options.
-struct Probe {
-    id: &'static str,
-    resource: Resource,
-    run: Run,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct NoOptions {}
-
-impl Operation for Probe {
-    fn id(&self) -> &'static str {
-        self.id
-    }
-
-    fn accepts(&self) -> &'static [FileKind] {
-        &[FileKind::Unknown]
-    }
-
-    fn options_schema(&self) -> schemars::Schema {
-        schemars::json_schema!({ "type": "object" })
-    }
-
-    fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError> {
-        parse_options::<NoOptions>(options).map(drop)
-    }
-
-    fn resource(&self) -> Resource {
-        self.resource
-    }
-
-    fn run<'a>(
-        &'a self,
-        item: Item,
-        _options: serde_json::Value,
-        ctx: &'a JobContext,
-    ) -> RunFuture<'a> {
-        (self.run)(item, ctx.clone())
-    }
-}
-
-fn probe(
-    id: &'static str,
-    resource: Resource,
-    run: impl Fn(Item, JobContext) -> RunFuture<'static> + Send + Sync + 'static,
-) -> Box<dyn Operation> {
-    Box::new(Probe {
-        id,
-        resource,
-        run: Box::new(run),
-    })
-}
-
-/// Every event with the time it was sent.
-#[derive(Clone, Default)]
-struct Recorder {
-    events: Arc<Mutex<Vec<(Instant, JobEvent)>>>,
-}
-
-impl Recorder {
-    fn sink(&self) -> EventSink {
-        let events = Arc::clone(&self.events);
-        Arc::new(move |event| events.lock().unwrap().push((Instant::now(), event)))
-    }
-
-    fn events(&self) -> Vec<(Instant, JobEvent)> {
-        self.events.lock().unwrap().clone()
-    }
-}
-
-fn queue(operations: Vec<Box<dyn Operation>>, recorder: &Recorder) -> Queue {
-    Queue::new(
-        Arc::new(Registry::new(operations).unwrap()),
-        recorder.sink(),
-    )
-}
-
-/// Text files, which the engine classifies as `unknown`.
-fn text_files(folder: &Path, names: &[String]) -> Vec<PathBuf> {
-    names
-        .iter()
-        .map(|name| {
-            let path = folder.join(name);
-            fs::write(&path, "plain text").unwrap();
-            path
-        })
-        .collect()
-}
 
 fn numbered_files(folder: &TempDir, prefix: &str, count: usize) -> Vec<PathBuf> {
     let names: Vec<String> = (0..count)
         .map(|index| format!("{prefix}-{index}.txt"))
         .collect();
     text_files(folder.path(), &names)
-}
-
-async fn wait_for_end(queue: &Queue, job_id: &str) -> Job {
-    loop {
-        let job = queue
-            .list()
-            .into_iter()
-            .find(|job| job.id == job_id)
-            .unwrap();
-        if job.state.is_finished() {
-            return job;
-        }
-        sleep(Duration::from_millis(10)).await;
-    }
 }
 
 /// Counts the items running at the same time and remembers the highest count.
@@ -194,7 +89,7 @@ async fn each_resource_kind_respects_its_limit_of_parallel_items() {
         let half = parallel_items(resource) / 2 + 1;
         for job in 0..2 {
             let paths = numbered_files(&folder, &format!("{id}-{job}"), half + 1);
-            job_ids.push(queue.submit(id, paths, json!({})).await.unwrap());
+            job_ids.push(queue.submit(id, paths, json!({}), None).await.unwrap());
         }
     }
     for job_id in &job_ids {
@@ -235,7 +130,12 @@ async fn progress_reaches_the_interface_at_most_ten_times_a_second() {
     let folder = tempfile::tempdir().unwrap();
 
     let job_id = queue
-        .submit("probe_progress", numbered_files(&folder, "a", 2), json!({}))
+        .submit(
+            "probe_progress",
+            numbered_files(&folder, "a", 2),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
     wait_for_end(&queue, &job_id).await;
@@ -276,7 +176,12 @@ async fn cancelled_job_stops_rust_work_at_the_next_step() {
     let queue = queue(vec![stepping], &recorder);
     let folder = tempfile::tempdir().unwrap();
     let job_id = queue
-        .submit("probe_steps", numbered_files(&folder, "a", 1), json!({}))
+        .submit(
+            "probe_steps",
+            numbered_files(&folder, "a", 1),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
 
@@ -318,7 +223,7 @@ async fn cancelled_job_never_starts_its_waiting_items() {
     let queue = queue(vec![waiting], &recorder);
     let folder = tempfile::tempdir().unwrap();
     let job_id = queue
-        .submit("probe_ai", numbered_files(&folder, "a", 3), json!({}))
+        .submit("probe_ai", numbered_files(&folder, "a", 3), json!({}), None)
         .await
         .unwrap();
 
@@ -358,7 +263,12 @@ async fn batch_of_ten_with_one_failure_has_nine_done_and_one_failed_with_its_cod
         .collect();
 
     let job_id = queue
-        .submit("probe_batch", text_files(folder.path(), &names), json!({}))
+        .submit(
+            "probe_batch",
+            text_files(folder.path(), &names),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
     let job = wait_for_end(&queue, &job_id).await;
@@ -403,6 +313,7 @@ async fn job_with_no_item_done_sends_job_failed() {
             "probe_batch",
             numbered_files(&folder, "broken", 2),
             json!({}),
+            None,
         )
         .await
         .unwrap();
@@ -429,7 +340,12 @@ async fn operation_that_panics_fails_its_item_with_operation_panicked() {
     let names = ["fine.txt".to_owned(), "panic.txt".to_owned()];
 
     let job_id = queue
-        .submit("probe_panic", text_files(folder.path(), &names), json!({}))
+        .submit(
+            "probe_panic",
+            text_files(folder.path(), &names),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
     let job = wait_for_end(&queue, &job_id).await;
@@ -457,12 +373,22 @@ async fn finished_jobs_are_cleared_and_running_ones_stay() {
     let queue = queue(vec![failing_on_broken(), steps], &recorder);
     let folder = tempfile::tempdir().unwrap();
     let finished = queue
-        .submit("probe_batch", numbered_files(&folder, "a", 1), json!({}))
+        .submit(
+            "probe_batch",
+            numbered_files(&folder, "a", 1),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
     wait_for_end(&queue, &finished).await;
     let running = queue
-        .submit("probe_steps", numbered_files(&folder, "b", 1), json!({}))
+        .submit(
+            "probe_steps",
+            numbered_files(&folder, "b", 1),
+            json!({}),
+            None,
+        )
         .await
         .unwrap();
 
@@ -479,7 +405,11 @@ async fn refusal(
     paths: Vec<PathBuf>,
     options: serde_json::Value,
 ) -> &'static str {
-    queue.submit(tool, paths, options).await.unwrap_err().code
+    queue
+        .submit(tool, paths, options, None)
+        .await
+        .unwrap_err()
+        .code
 }
 
 #[tokio::test(start_paused = true)]
@@ -562,18 +492,23 @@ async fn test_operation_fails_a_file_named_fail_with_its_code() {
             "test_wait",
             text_files(folder.path(), &names),
             json!({ "seconds": 1 }),
+            None,
         )
         .await
         .unwrap();
     let job = wait_for_end(&queue, &job_id).await;
 
     assert_eq!(job.items[0].state, ItemState::Done);
+    let copy = folder.path().join("photo-waited.txt");
+    assert_eq!(job.items[0].outputs, [Output { path: copy.clone() }]);
+    assert_eq!(fs::read_to_string(copy).unwrap(), "plain text");
     assert_eq!(
         job.items[1].state,
         ItemState::Failed {
             error: OpError::new("test-wait-failed")
         }
     );
+    assert!(job.items[1].outputs.is_empty());
     assert_eq!(
         refusal(
             &queue,
