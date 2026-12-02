@@ -30,6 +30,14 @@ impl SettingsState {
         let file = self.file.lock().ok()?;
         file.settings().language.clone()
     }
+
+    /// The folder chosen for outputs; `None` puts them next to each original. Unlike the
+    /// language, a poisoned lock is an error: guessing could write files where the user did not
+    /// ask.
+    pub fn output_folder(&self) -> Result<Option<PathBuf>, String> {
+        let file = self.file.lock().map_err(|_| SAVE_FAILED.to_owned())?;
+        Ok(file.settings().output_folder.clone())
+    }
 }
 
 /// `system_language` stays apart from the saved `language`, so the interface never sends the

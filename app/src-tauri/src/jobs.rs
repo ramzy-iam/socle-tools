@@ -7,6 +7,7 @@ use socle_engine::registry::Registry;
 use tauri::{App, AppHandle, Manager, State};
 
 use crate::bindings;
+use crate::settings::SettingsState;
 
 /// One queue for the whole app, over the registry `tools::start` manages; its events go to the
 /// interface.
@@ -29,16 +30,19 @@ fn send(app: &AppHandle, event: JobEvent) {
     }
 }
 
-/// Returns the job id as soon as the tool, the options and every file are checked; the job runs
-/// in the background and reports through events.
+/// Returns the job id as soon as the tool, the options, every file and the free space are
+/// checked; the job runs in the background and reports through events. Outputs go to the folder
+/// chosen in Settings, or next to each original.
 #[tauri::command]
 pub async fn start_job(
     queue: State<'_, Queue>,
+    settings: State<'_, SettingsState>,
     tool: String,
     files: Vec<PathBuf>,
     options: serde_json::Value,
 ) -> Result<String, String> {
-    submit(&queue, &tool, files, options).await
+    let output_folder = settings.output_folder()?;
+    submit(&queue, &tool, files, options, output_folder).await
 }
 
 async fn submit(
@@ -46,11 +50,15 @@ async fn submit(
     tool: &str,
     files: Vec<PathBuf>,
     options: serde_json::Value,
+    output_folder: Option<PathBuf>,
 ) -> Result<String, String> {
-    queue.submit(tool, files, options).await.map_err(|error| {
-        tracing::warn!(tool = %tool, code = error.code, "job refused");
-        error.code.to_owned()
-    })
+    queue
+        .submit(tool, files, options, output_folder)
+        .await
+        .map_err(|error| {
+            tracing::warn!(tool = %tool, code = error.code, "job refused");
+            error.code.to_owned()
+        })
 }
 
 #[tauri::command]
@@ -90,7 +98,7 @@ mod tests {
         files: Vec<PathBuf>,
         options: serde_json::Value,
     ) -> Result<String, String> {
-        tauri::async_runtime::block_on(submit(&queue(), tool, files, options))
+        tauri::async_runtime::block_on(submit(&queue(), tool, files, options, None))
     }
 
     #[test]
@@ -141,6 +149,7 @@ mod tests {
             "test_wait",
             vec![file],
             json!({ "seconds": 1 }),
+            None,
         ))
         .unwrap();
 

@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -7,13 +8,14 @@ use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 
-use crate::files::{self, CLASSIFY_FAILED, FileKind, MAX_PATHS, TOO_MANY_PATHS};
+use crate::files::{self, CLASSIFY_FAILED, FILE_UNREADABLE, FileKind, MAX_PATHS, TOO_MANY_PATHS};
 use crate::job::{
     EventSink, ItemState, Job, JobContext, JobDone, JobEvent, JobFailed, JobItem, JobItemState,
     JobState,
 };
 use crate::lock;
 use crate::operation::{Item, OpError, Operation, Output, Resource};
+use crate::output::{self, FOLDER_UNAVAILABLE, OutputFile};
 use crate::progress::ProgressThrottle;
 use crate::registry::Registry;
 
@@ -163,13 +165,15 @@ impl Queue {
         }
     }
 
-    /// Checks the tool, the options and every file before anything is queued, then returns the
-    /// job id at once; the job runs in the background.
+    /// Checks the tool, the options, every file, the destination folder and the free space before
+    /// anything is queued, then returns the job id at once; the job runs in the background.
+    /// Outputs go to `output_folder`, or next to each original when it is `None`.
     pub async fn submit(
         &self,
         tool_id: &str,
         paths: Vec<PathBuf>,
         options: serde_json::Value,
+        output_folder: Option<PathBuf>,
     ) -> Result<String, OpError> {
         let operation = self
             .shared
@@ -183,7 +187,13 @@ impl Queue {
             return Err(OpError::new(TOO_MANY_PATHS));
         }
         operation.check_options(&options)?;
-        let items = classify_items(paths, operation.accepts()).await?;
+        let items = prepare_items(
+            Arc::clone(&operation),
+            paths,
+            options.clone(),
+            output_folder,
+        )
+        .await?;
 
         let id = self
             .shared
@@ -238,30 +248,79 @@ impl Queue {
     }
 }
 
-fn queued_item(item: &Item) -> JobItem {
+/// An input file with the folder its outputs go to.
+struct PlannedItem {
+    item: Item,
+    destination: PathBuf,
+}
+
+fn queued_item(planned: &PlannedItem) -> JobItem {
     JobItem {
-        path: item.path.clone(),
+        path: planned.item.path.clone(),
         state: ItemState::Queued,
         outputs: Vec::new(),
     }
 }
 
-/// Reading the first bytes of each file blocks: it runs off the async runtime.
-async fn classify_items(
+/// Reading files and folders blocks: it runs off the async runtime.
+async fn prepare_items(
+    operation: Arc<dyn Operation>,
     paths: Vec<PathBuf>,
-    accepts: &'static [FileKind],
-) -> Result<Vec<Item>, OpError> {
+    options: serde_json::Value,
+    output_folder: Option<PathBuf>,
+) -> Result<Vec<PlannedItem>, OpError> {
     tokio::task::spawn_blocking(move || {
-        paths
+        let items = paths
             .into_iter()
-            .map(|path| classify_item(path, accepts))
-            .collect()
+            .map(|path| classify_item(path, operation.accepts()))
+            .collect::<Result<Vec<Item>, OpError>>()?;
+        let planned = plan_destinations(items, output_folder.as_deref())?;
+        check_free_space(operation.as_ref(), &planned, &options)?;
+        Ok(planned)
     })
     .await
     .map_err(|error| {
         tracing::error!(error = %error, "files not classified");
         OpError::new(CLASSIFY_FAILED)
     })?
+}
+
+fn plan_destinations(
+    items: Vec<Item>,
+    output_folder: Option<&Path>,
+) -> Result<Vec<PlannedItem>, OpError> {
+    if output_folder.is_some_and(|folder| !folder.is_dir()) {
+        tracing::debug!(folder = ?output_folder, "output folder unavailable");
+        return Err(OpError::new(FOLDER_UNAVAILABLE));
+    }
+    items
+        .into_iter()
+        .map(|item| {
+            let destination = output::destination(output_folder, &item.path)?;
+            Ok(PlannedItem { item, destination })
+        })
+        .collect()
+}
+
+/// Only for operations that can estimate the size of their outputs.
+fn check_free_space(
+    operation: &dyn Operation,
+    planned: &[PlannedItem],
+    options: &serde_json::Value,
+) -> Result<(), OpError> {
+    let mut needs = Vec::new();
+    for PlannedItem { item, destination } in planned {
+        let input_size = fs::metadata(&item.path)
+            .map_err(|error| {
+                tracing::debug!(path = ?item.path, error = %error, "file size not read");
+                OpError::new(FILE_UNREADABLE)
+            })?
+            .len();
+        if let Some(bytes) = operation.estimate_output_size(input_size, options) {
+            needs.push((destination.clone(), bytes));
+        }
+    }
+    output::check_free_space(needs)
 }
 
 fn classify_item(path: PathBuf, accepts: &[FileKind]) -> Result<Item, OpError> {
@@ -280,7 +339,7 @@ async fn run_job(
     shared: Arc<Shared>,
     record: Arc<JobRecord>,
     operation: Arc<dyn Operation>,
-    items: Vec<Item>,
+    items: Vec<PlannedItem>,
     options: serde_json::Value,
 ) {
     let progress = Arc::new(ProgressThrottle::new(
@@ -294,7 +353,7 @@ async fn run_job(
 
     let slots = shared.slots.of(operation.resource());
     let mut runs = JoinSet::new();
-    for (index, item) in items.into_iter().enumerate() {
+    for (index, PlannedItem { item, destination }) in items.into_iter().enumerate() {
         runs.spawn(run_item(ItemRun {
             record: Arc::clone(&record),
             operation: Arc::clone(&operation),
@@ -302,6 +361,7 @@ async fn run_job(
             progress: Arc::clone(&progress),
             index,
             item,
+            destination,
             options: options.clone(),
         }));
     }
@@ -331,6 +391,7 @@ struct ItemRun {
     progress: Arc<ProgressThrottle>,
     index: usize,
     item: Item,
+    destination: PathBuf,
     options: serde_json::Value,
 }
 
@@ -358,14 +419,22 @@ async fn item_outcome(run: &ItemRun) -> ItemOutcome {
     run.progress
         .send_item_state(run.record.start_item(run.index));
 
-    let ctx = JobContext::new(run.index, cancellation.clone(), Arc::clone(&run.progress));
+    let ctx = JobContext::new(
+        run.index,
+        cancellation.clone(),
+        Arc::clone(&run.progress),
+        run.item.path.clone(),
+        run.destination.clone(),
+    );
     let operation = Arc::clone(&run.operation);
     let item = run.item.clone();
     let options = run.options.clone();
     // Its own task, so that a panic in an operation fails this item only.
     let finished = tokio::spawn(async move { operation.run(item, options, &ctx).await }).await;
     match finished {
-        Ok(Ok(outputs)) => ItemOutcome::Done(outputs),
+        // Dropping the outputs of a cancelled item deletes their partial files.
+        Ok(Ok(_)) if cancellation.is_cancelled() => ItemOutcome::Cancelled,
+        Ok(Ok(files)) => commit(run.operation.id(), files).await,
         Ok(Err(_)) if cancellation.is_cancelled() => ItemOutcome::Cancelled,
         Ok(Err(error)) => {
             tracing::debug!(
@@ -378,6 +447,25 @@ async fn item_outcome(run: &ItemRun) -> ItemOutcome {
         Err(error) => {
             tracing::error!(operation = run.operation.id(), error = %error, "operation panicked");
             ItemOutcome::Failed(OpError::new(OPERATION_PANICKED))
+        }
+    }
+}
+
+/// Flushing and renaming block: they run off the async runtime.
+async fn commit(operation_id: &'static str, files: Vec<OutputFile>) -> ItemOutcome {
+    match tokio::task::spawn_blocking(move || output::commit_all(files)).await {
+        Ok(Ok(outputs)) => ItemOutcome::Done(outputs),
+        Ok(Err(error)) => {
+            tracing::debug!(
+                operation = operation_id,
+                code = error.code,
+                "outputs not saved"
+            );
+            ItemOutcome::Failed(error)
+        }
+        Err(error) => {
+            tracing::error!(operation = operation_id, error = %error, "outputs not saved");
+            ItemOutcome::Failed(OpError::new(JOB_FAILED))
         }
     }
 }

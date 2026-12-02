@@ -90,8 +90,7 @@ export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in
 export type OpError = { code: string, args: { [key in string]: string }, };
 
 /**
- * A file an item produced. The output rules that name it and write it atomically
- * (ARCHITECTURE §5.2) come with FND-04.
+ * A file an item produced, under its final name.
  */
 export type Output = { path: string, };
 

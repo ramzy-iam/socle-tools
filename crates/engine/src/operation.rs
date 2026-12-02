@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::future::Future;
+use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::pin::Pin;
 
@@ -7,8 +9,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use ts_rs::TS;
 
-use crate::files::FileKind;
+use crate::files::{FILE_UNREADABLE, FileKind};
 use crate::job::JobContext;
+use crate::output::OutputFile;
 
 pub const OPTIONS_INVALID: &str = "options-invalid";
 
@@ -24,9 +27,16 @@ pub trait Operation: Send + Sync {
     fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError>;
     /// How the work is scheduled.
     fn resource(&self) -> Resource;
+    /// The bytes the outputs of one input file of `input_size` bytes may take, for operations
+    /// that can tell (video, archives): the queue refuses a job that does not fit in the free
+    /// space before any work. `None`, the default, skips the check.
+    fn estimate_output_size(&self, _input_size: u64, _options: &serde_json::Value) -> Option<u64> {
+        None
+    }
     /// Runs on one item of a job. Reports progress and checks cancellation between steps
     /// through `ctx`; CPU-heavy steps run in `spawn_blocking` or `rayon`, never on the async
-    /// runtime.
+    /// runtime. Outputs are created with `ctx.create_output` and returned: the queue gives them
+    /// their final names once the item has succeeded.
     fn run<'a>(
         &'a self,
         item: Item,
@@ -36,7 +46,8 @@ pub trait Operation: Send + Sync {
 }
 
 /// `run` returns a boxed future so that operations stay usable as `dyn Operation`.
-pub type RunFuture<'a> = Pin<Box<dyn Future<Output = Result<Vec<Output>, OpError>> + Send + 'a>>;
+pub type RunFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<Vec<OutputFile>, OpError>> + Send + 'a>>;
 
 /// Reads options into the operation's struct; the same call serves `check_options` and `run`.
 pub fn parse_options<T: DeserializeOwned>(options: &serde_json::Value) -> Result<T, OpError> {
@@ -56,16 +67,31 @@ pub enum Resource {
     Ai,
 }
 
-/// One input file of a job, already classified. The operation receives its path, never a
-/// handle opened for writing.
+/// One input file of a job, already classified. The operation receives its path, for reading
+/// only: it never gets a handle opened for writing, and its outputs go through
+/// `JobContext::create_output` (ARCHITECTURE §5.2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     pub path: PathBuf,
     pub kind: FileKind,
 }
 
-/// A file an item produced. The output rules that name it and write it atomically
-/// (ARCHITECTURE §5.2) come with FND-04.
+impl Item {
+    /// Opens the original read-only.
+    pub fn open(&self) -> Result<File, OpError> {
+        File::open(&self.path).map_err(|error| {
+            tracing::debug!(error = %error, "original not opened");
+            let code = match error.kind() {
+                ErrorKind::NotFound => "file-missing",
+                ErrorKind::PermissionDenied => "permission-denied",
+                _ => FILE_UNREADABLE,
+            };
+            OpError::new(code)
+        })
+    }
+}
+
+/// A file an item produced, under its final name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Output {
     pub path: PathBuf,
