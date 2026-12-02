@@ -11,7 +11,7 @@ const { ROOT, requireCargoTool, readDenyConfig, npmPackages } = require('./licen
 const OUTPUT = path.join(ROOT, 'target', 'notices', 'THIRD_PARTY_LICENSES.txt')
 const RUST_TEMPLATE = path.join(__dirname, 'third-party-licenses.hbs')
 const FONTS = path.join('app', 'ui', 'src', 'assets', 'fonts')
-// Written by FND-05 with the sidecars a release ships.
+// The sidecars, their licences and, per target, the build a release ships (FND-05).
 const SIDECARS = path.join('deps', 'sidecars.json')
 // The source of the sidecars is published with their binaries (ARCHITECTURE §8).
 const DEPS_RELEASE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/tag\/deps-\d{4}-\d{2}-\d{2}$/
@@ -53,18 +53,20 @@ function component(title, license, texts) {
   return [`--- ${title}`, `Licence: ${license}`, '', ...texts.map((text) => text.trim())].join('\n')
 }
 
+// A sidecar is bundled once deps.yml has published a build of it for at least one target.
 function sidecarNotices(root) {
   const file = path.join(root, SIDECARS)
-  if (!fs.existsSync(file)) return 'No external program is bundled with this version.'
+  const none = 'No external program is bundled with this version.'
+  if (!fs.existsSync(file)) return none
 
   const manifest = readJson(file)
+  if (!Array.isArray(manifest.sidecars)) throw new Error(`${file}: sidecars must be a list`)
+  const bundled = manifest.sidecars.filter((sidecar) => Object.keys(sidecar.targets ?? {}).length > 0)
+  if (bundled.length === 0) return none
   if (!DEPS_RELEASE.test(manifest.sourceRelease ?? '')) {
     throw new Error(`${file}: sourceRelease must be the address of a deps-<date> release on GitHub`)
   }
-  if (!Array.isArray(manifest.sidecars) || manifest.sidecars.length === 0) {
-    throw new Error(`${file}: sidecars must list the programs bundled with the app`)
-  }
-  const entries = manifest.sidecars.map((sidecar) => {
+  const entries = bundled.map((sidecar) => {
     const [name, version, license, licenseFile] = ['name', 'version', 'license', 'licenseFile'].map((field) =>
       requiredField(file, sidecar, field),
     )
@@ -140,7 +142,7 @@ function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 }
 
-module.exports = { OUTPUT, render, sidecarNotices, fontNotices, npmNotices }
+module.exports = { OUTPUT, DEPS_RELEASE, render, sidecarNotices, fontNotices, npmNotices }
 
 if (require.main === module) {
   try {

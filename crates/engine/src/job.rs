@@ -6,7 +6,7 @@ use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::operation::{OpError, Output};
-use crate::output::OutputFile;
+use crate::output::{OutputFile, ReservedOutput};
 use crate::progress::ProgressThrottle;
 
 pub const CANCELLED: &str = "cancelled";
@@ -147,6 +147,13 @@ impl JobContext {
         OutputFile::create(&self.destination, &self.original, action, extension)
     }
 
+    /// The same, for an output a sidecar writes: a fresh hidden path that does not exist yet,
+    /// given to the runner, then turned into an [`OutputFile`] with `written` once the tool has
+    /// succeeded.
+    pub fn reserve_output(&self, action: &str, extension: &str) -> Result<ReservedOutput, OpError> {
+        ReservedOutput::reserve(&self.destination, &self.original, action, extension)
+    }
+
     /// Never blocks: the queue keeps the latest value and sends it when the throttle allows.
     pub fn report(&self, progress: Progress) {
         let progress = match progress {
@@ -165,8 +172,8 @@ impl JobContext {
         Ok(())
     }
 
-    /// For work that cannot check between steps itself: the sidecar runner (FND-05) waits on it
-    /// to kill the tool with its process tree.
+    /// For work that cannot check between steps itself: the sidecar runner waits on it to kill
+    /// the tool with its process tree.
     pub fn cancellation(&self) -> &CancellationToken {
         &self.cancellation
     }

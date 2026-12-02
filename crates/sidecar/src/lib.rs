@@ -1,1 +1,13 @@
-//! Runs FFmpeg, qpdf and yt-dlp: progress parsing, cancel, process trees. The only crate that starts processes (ARCHITECTURE §6).
+mod error;
+mod guard;
+mod invocation;
+mod pins;
+mod progress;
+mod runner;
+mod tool;
+
+pub use error::SidecarError;
+pub use invocation::Invocation;
+pub use pins::Pins;
+pub use runner::Runner;
+pub use tool::Tool;

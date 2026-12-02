@@ -25,7 +25,22 @@ function sidecarManifest(sourceRelease) {
   return JSON.stringify({
     sourceRelease,
     sidecars: [
-      { name: 'FFmpeg', version: '8.0', license: 'GPL-3.0-or-later', licenseFile: 'licenses/ffmpeg.txt' },
+      {
+        name: 'FFmpeg',
+        binary: 'ffmpeg',
+        version: '8.0',
+        license: 'GPL-3.0-or-later',
+        licenseFile: 'licenses/ffmpeg.txt',
+        targets: { 'x86_64-pc-windows-msvc': { url: `${sourceRelease}/ffmpeg.exe`, sha256: '0'.repeat(64) } },
+      },
+      {
+        name: 'qpdf',
+        binary: 'qpdf',
+        version: '12.0',
+        license: 'Apache-2.0',
+        licenseFile: 'licenses/qpdf.txt',
+        targets: {},
+      },
     ],
   })
 }
@@ -94,6 +109,28 @@ test('without a sidecar manifest, the notices say no program is bundled', (t) =>
   const root = fixture(t, {})
 
   assert.equal(sidecarNotices(root), 'No external program is bundled with this version.')
+})
+
+test('a sidecar with no published build is not listed, and none at all means no program is bundled', (t) => {
+  const published = fixture(t, {
+    'deps/sidecars.json': sidecarManifest(DEPS_RELEASE),
+    'deps/licenses/ffmpeg.txt': 'GPL text',
+  })
+  const unpublished = fixture(t, {
+    'deps/sidecars.json': JSON.stringify({
+      sourceRelease: null,
+      sidecars: [
+        { name: 'FFmpeg', binary: 'ffmpeg', version: '8.0', license: 'GPL-3.0-or-later', targets: {} },
+      ],
+    }),
+  })
+
+  assert.doesNotMatch(sidecarNotices(published), /qpdf/)
+  assert.equal(sidecarNotices(unpublished), 'No external program is bundled with this version.')
+})
+
+test('the committed sidecar manifest is valid for the notices', () => {
+  assert.doesNotThrow(() => sidecarNotices(ROOT))
 })
 
 test('an npm package without a licence file is listed with its licence and says so', (t) => {

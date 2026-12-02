@@ -1,0 +1,55 @@
+use std::fmt;
+
+/// A program shipped with the app and started only through the [`Runner`](crate::Runner).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Tool {
+    Ffmpeg,
+    Qpdf,
+}
+
+impl Tool {
+    /// The file name without extension, as in `deps/sidecars.json` and Tauri's `externalBin`.
+    pub fn binary(self) -> &'static str {
+        match self {
+            Self::Ffmpeg => "ffmpeg",
+            Self::Qpdf => "qpdf",
+        }
+    }
+
+    pub(crate) fn from_binary(binary: &str) -> Option<Self> {
+        [Self::Ffmpeg, Self::Qpdf]
+            .into_iter()
+            .find(|tool| tool.binary() == binary)
+    }
+
+    /// Put before the operation's arguments. FFmpeg reads nothing from the terminal, refuses to
+    /// overwrite a file (`-n`) and writes its progress to standard output, one `key=value` per
+    /// line.
+    pub(crate) fn leading_args(self) -> &'static [&'static str] {
+        match self {
+            Self::Ffmpeg => &[
+                "-hide_banner",
+                "-nostdin",
+                "-nostats",
+                "-n",
+                "-progress",
+                "pipe:1",
+            ],
+            Self::Qpdf => &[],
+        }
+    }
+
+    /// Options that would let the tool write over an existing file (ARCHITECTURE §6.1).
+    pub(crate) fn forbidden_args(self) -> &'static [&'static str] {
+        match self {
+            Self::Ffmpeg => &["-y"],
+            Self::Qpdf => &["--replace-input"],
+        }
+    }
+}
+
+impl fmt::Display for Tool {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.binary())
+    }
+}

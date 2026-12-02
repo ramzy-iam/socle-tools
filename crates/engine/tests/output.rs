@@ -300,3 +300,54 @@ async fn two_items_wanting_the_same_name_get_different_numbers() {
     let written: BTreeSet<String> = (0..ITEMS).map(|index| format!("report {index}")).collect();
     assert_eq!(contents, written);
 }
+
+/// Stands in for an operation that runs a sidecar: the "tool" writes the reserved path itself.
+fn text_sidecar() -> Box<dyn Operation> {
+    probe("text_sidecar", Resource::Media, |item, ctx| {
+        Box::pin(async move {
+            let reserved = ctx.reserve_output("converted", "txt")?;
+            let path = reserved.path().to_path_buf();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            assert!(!path.exists(), "the reserved path does not exist yet");
+            assert!(name.starts_with(".socle-") && name.ends_with(".part"));
+            assert_eq!(path.parent(), item.path.parent());
+            fs::write(&path, "written by the tool").unwrap();
+            if item.path.to_string_lossy().contains("broken") {
+                return Err(OpError::new("file-damaged"));
+            }
+            Ok(vec![reserved.written()?])
+        })
+    })
+}
+
+#[tokio::test(start_paused = true)]
+async fn sidecar_output_is_a_fresh_hidden_path_renamed_like_any_output() {
+    let queue = queue(vec![text_sidecar()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["clip.txt".to_owned()]);
+
+    let job = run_to_end(&queue, "text_sidecar", paths, None).await;
+
+    let converted = folder.path().join("clip-converted.txt");
+    assert_eq!(job.state, JobState::Done);
+    assert_eq!(
+        fs::read_to_string(&converted).unwrap(),
+        "written by the tool"
+    );
+    assert_eq!(
+        entries(folder.path()),
+        names(&["clip.txt", "clip-converted.txt"])
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn sidecar_output_of_a_failed_item_is_removed() {
+    let queue = queue(vec![text_sidecar()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["broken.txt".to_owned()]);
+
+    let job = run_to_end(&queue, "text_sidecar", paths, None).await;
+
+    assert_eq!(job.state, JobState::Failed);
+    assert_eq!(entries(folder.path()), names(&["broken.txt"]));
+}

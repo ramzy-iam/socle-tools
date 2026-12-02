@@ -1,0 +1,137 @@
+# Builds the sidecars (docs/dev/ARCHITECTURE.md §8 and §14): FFmpeg with the reduced configuration
+# and qpdf, natively on each supported system, from the source archives pinned in deps/sources.sh.
+# Publishes them in a deps-<date> release with their SHA-256, the source archives and the build
+# scripts, then opens a pull request that pins the new builds in deps/sidecars.json.
+
+name: deps
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch and verify the source archives
+        run: bash deps/fetch-sources.sh sources
+      - name: Archive the build scripts
+        run: >-
+          git archive --format=tar.gz --prefix=socle-tools-deps/
+          --output=sources/socle-tools-deps-build-scripts.tar.gz
+          HEAD deps .github/workflows/deps.yml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sources
+          path: sources/
+          if-no-files-found: error
+
+  build:
+    needs: sources
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+          - target: aarch64-apple-darwin
+            runner: macos-15
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          # The oldest supported Ubuntu, so that the binaries run with its C library and newer.
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            container: ubuntu:22.04
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - name: Install the build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+            build-essential ca-certificates cmake file git meson nasm ninja-build pkg-config xz-utils
+      - name: Install the build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install meson nasm ninja pkgconf
+      - name: Install the build tools (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            diffutils git make xz
+            mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-meson
+            mingw-w64-x86_64-nasm mingw-w64-x86_64-ninja mingw-w64-x86_64-pkgconf
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: sources
+          path: sources
+      - name: Build FFmpeg and qpdf
+        if: runner.os != 'Windows'
+        run: |
+          bash deps/build-ffmpeg.sh "$TARGET" sources out
+          bash deps/build-qpdf.sh "$TARGET" sources out
+      - name: Build FFmpeg and qpdf (MSYS2)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          bash deps/build-ffmpeg.sh "$TARGET" sources out
+          bash deps/build-qpdf.sh "$TARGET" sources out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sidecars-${{ matrix.target }}
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          name: sources
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sidecars-*
+          path: binaries
+          merge-multiple: true
+      - name: Publish the deps-<date> release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="deps-$(date -u +%Y-%m-%d)"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          (cd binaries && sha256sum -- * > ../sidecars.sha256)
+          cp binaries/* release/
+          (cd release && sha256sum -- * > SHA256SUMS)
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "$tag" --notes \
+            "FFmpeg and qpdf for Socle Tools, built by deps.yml from $GITHUB_SHA, with the exact source archives and build scripts they come from. SHA256SUMS lists every file."
+      - name: Propose the new pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/update-sidecar-manifest.js "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" sidecars.sha256
+          branch="chore/$TAG"
+          git switch --create "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "chore(deps): pin the sidecars of $TAG"
+          git push origin "$branch"
+          gh pr create --base dev --head "$branch" --title "chore(deps): pin the sidecars of $TAG" --body \
+            "Pins the FFmpeg and qpdf builds of the $TAG release in deps/sidecars.json. Opened by deps.yml: CI does not start on its own for this pull request; close and reopen it to run the checks."

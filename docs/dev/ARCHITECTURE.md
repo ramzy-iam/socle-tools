@@ -105,10 +105,14 @@ socle-tools/
     en/main.ftl                 source language
     fr/main.ftl
   deps/                         build scripts for FFmpeg and qpdf, pinned versions and checksums
-    sidecars.json               the sidecars a release ships, their licences and their deps-<date> source release (FND-05)
+    sidecars.json               the sidecars a release ships: licences, deps-<date> source release, per target the address and SHA-256 of each binary
+    sources.sh                  the pinned source archives (address and SHA-256) the builds use
+    fetch-sources.sh, build-ffmpeg.sh, build-qpdf.sh, common.sh   run by deps.yml
+    licenses/                   licence texts of each sidecar and the libraries built into it
   fixtures/                     small sample files for tests (PDF, images, media, archives)
   scripts/
-    fetch-deps                  downloads sidecars for a target and checks their SHA-256
+    fetch-deps                  downloads sidecars for a target and checks their SHA-256 (`pnpm fetch-deps`)
+    update-sidecar-manifest     run by deps.yml: pins a new deps-<date> release in deps/sidecars.json
     check-locales               reports missing or unused translation keys
     check-licenses              cargo-deny and the npm licence check (`pnpm check-licenses`)
     third-party-licenses        writes THIRD_PARTY_LICENSES.txt for installers (`pnpm third-party-licenses`)
@@ -173,7 +177,7 @@ Applied by the engine to every operation, so no operation can break them:
 1. **Never in place.** An operation never receives a writable handle to an original: it gets the original's path and `Item::open` (read-only), and writes only to the `OutputFile` that `ctx.create_output(action, extension)` returns. The final rename never replaces a file, so not even a wrong name can overwrite an original.
 2. **Name**: `<original>-<action>.<ext>` next to the original (`report-compressed.pdf`), or in the folder chosen in Settings (`output_folder`). `start_job` reads the setting and passes it to `Queue::submit`, which refuses a folder that no longer exists (`folder-unavailable`) before anything is queued.
 3. **No overwrite**: if the name exists, a number is added (`report-compressed (2).pdf`, up to 9999). The number is chosen by the rename itself, which fails when the name exists, so two items wanting the same name at the same time get two numbers; no name is reserved in advance.
-4. **Atomic write**: output goes to a hidden temporary file in the destination folder (`.socle-XXXXXX.part`, on the same volume as the final name so the rename is atomic; the app's `temporary/` folder may be on another volume). The operation returns its `OutputFile`s; once the item has succeeded and was not cancelled, the queue flushes each one to disk and renames it with no-clobber (`tempfile::NamedTempFile::persist_noclobber`), off the async runtime. An operation cannot give a file its final name itself. A cancelled, failed or panicking item drops its files, which deletes them; if one rename of an item fails, the outputs it already renamed are removed. Only a crash of the app can leave a `.part` file behind. For a sidecar, the engine reserves a fresh hidden name that does not exist yet, the tool writes to it, and the same no-clobber rename follows (FND-05).
+4. **Atomic write**: output goes to a hidden temporary file in the destination folder (`.socle-XXXXXX.part`, on the same volume as the final name so the rename is atomic; the app's `temporary/` folder may be on another volume). The operation returns its `OutputFile`s; once the item has succeeded and was not cancelled, the queue flushes each one to disk and renames it with no-clobber (`tempfile::NamedTempFile::persist_noclobber`), off the async runtime. An operation cannot give a file its final name itself. A cancelled, failed or panicking item drops its files, which deletes them; if one rename of an item fails, the outputs it already renamed are removed. Only a crash of the app can leave a `.part` file behind. For a sidecar, `ctx.reserve_output(action, extension)` reserves a fresh hidden name that does not exist yet (FFmpeg runs with `-n` and the runner refuses an existing output); the tool writes to it, `ReservedOutput::written` turns it into an `OutputFile`, and the same no-clobber rename follows. Dropped before that, the file the tool wrote is deleted.
 5. **Free space check**: an operation that can estimate its output size (`estimate_output_size`: video, archives) has each job checked before anything is queued. The estimates are added up per destination folder and compared with that folder's free space (`fs4::available_space`); a job that does not fit is refused with `disk-full`. Write errors map to codes in one place (`output_error`): disk full, missing folder, invalid name, or `output-create-failed`.
 
 ### 5.3 Job queue
@@ -192,7 +196,7 @@ A **job** is one tool run on one or more files; each file is an **item**. Jobs f
 - **States**: queued → running → done, failed or cancelled; each item has its own state, so one broken file does not stop a batch. A job ends cancelled if any item was cancelled, otherwise done if any item is done, otherwise failed. Each item runs in its own task, so a panic fails that item only (`operation-panicked`).
 - **Progress**: items report 0–100 % (or "unknown" when a tool cannot tell); the job sends throttled events to the interface (at most 10 per second) and MCP progress notifications. One `job-progress` event carries the latest value of every item that reported since the last one; a value that arrives too early is sent at the end of the interval, and none is sent after the item's final state.
 - **Events**: `job-item-state` when an item starts and ends, then `job-done` (at least one item done) or `job-failed` (none). A cancelled job sends no job event of its own: its items send their cancelled state.
-- **Cancel**: a cancellation token per job. Items still waiting for a slot never start; Rust operations check it between steps; sidecars are killed with their whole process tree (`command-group`: job objects on Windows, process groups elsewhere).
+- **Cancel**: a cancellation token per job. Items still waiting for a slot never start; Rust operations check it between steps; sidecars are killed with their whole process tree (`process-wrap`, the maintained successor of `command-group`: job objects on Windows, process groups elsewhere).
 - **Test operation**: debug builds register `test_wait`, which waits on any file with progress, then copies it to `<name>-waited.<ext>` through the output rules, and fails a file whose name contains "fail" (`test-wait-failed`) after writing its copy, so that the queue and the output rules can be tried before real operations exist. It is compiled out of release builds.
 - **Priority**: interactive jobs run before assistant jobs when both wait for the same resource.
 - **History**: finished jobs are kept 30 days in SQLite for the "Recent" list.
@@ -269,11 +273,14 @@ The `sidecar` crate starts a tool with fixed arguments (never through a shell), 
 | yt-dlp | `--newline --progress-template` with a JSON template |
 | qpdf | No progress: shown as "working" |
 
-Every file path is passed as a separate argument. Paths that start with `-` are prefixed with `./` so a tool never reads them as options.
+An operation describes a run with `Invocation`: options with `arg`, the job's files with `input` and `output`. Every argument reaches the tool on its own (`std::process::Command`, never a shell). Every file path must be absolute, so it never starts with `-` and a tool never reads it as an option (`-input.mp4` arrives as `C:\Videos\-input.mp4`); this also keeps FFmpeg from reading a name such as `concat:a` as a protocol. A relative path is refused rather than prefixed. On Windows the tool starts without a console window.
+
+The runner reports a percentage that only grows, 100 once the tool has finished, through a callback the operation connects to `JobContext::report`. Its errors are typed (`SidecarError`); the engine turns them into codes when the first operation uses a sidecar: a missing, unpinned or altered binary is `tool-missing`.
 
 **Guard before every start.** An operation builds the argument list, but the runner checks it before starting the tool, so a mistake in one operation cannot reach an original:
 
-- The runner receives the job's inputs and outputs separately from the arguments. It refuses to start if an output path, once resolved, is the same file as an input, or is not a fresh hidden path reserved by the output rules (section 5.2).
+- The binary must match the SHA-256 that `deps/sidecars.json` pins for the target the app was built for. The manifest is embedded in the `sidecar` crate at build time and the binary is hashed before every start, so a sidecar replaced on disk is refused.
+- The runner receives the job's inputs and outputs separately from the options. It refuses to start if a path is not absolute, or if an output already exists: a fresh path reserved by the output rules (section 5.2) cannot be an original.
 - Options that write over a file are refused: `--replace-input` for qpdf; `-y` for FFmpeg (outputs are fresh paths that do not exist yet, so FFmpeg runs with `-n` and stops rather than overwrite).
 - A refusal is an internal error (`sidecar-unsafe-arguments`), logged with the operation id, and fails the job without touching any file.
 - Tests run every preset of every operation through the guard, and check the originals' SHA-256 before and after (section 15).
@@ -282,7 +289,8 @@ Every file path is passed as a separate argument. Paths that start with `-` are 
 
 - The installer ships each sidecar in the app's resources, named per target as Tauri requires (`ffmpeg-x86_64-pc-windows-msvc.exe`).
 - Updated versions go to the data folder (`components/<tool>/<version>/`). At start, the engine uses the newest **verified** version: the data folder if present, otherwise the bundled one.
-- Each sidecar's SHA-256 is checked at build time and again before every update is activated.
+- Each sidecar's SHA-256 is checked when `scripts/fetch-deps` places it, before every start (6.1), and again before every update is activated. Installer signing (DIST-03) changes the bytes of a signed binary, so the pins checked at start must then be the hashes of the signed sidecars.
+- The runner looks for `<folder>/<tool>[.exe]`: Tauri's `externalBin` copies `app/src-tauri/binaries/ffmpeg-<target>[.exe]` next to the app's executable under that name. `externalBin` is set by DIST-01, once a `deps-<date>` release exists, since `tauri build` fails without the files.
 
 ### 6.3 yt-dlp
 
@@ -344,6 +352,11 @@ Every file path is passed as a separate argument. Paths that start with `-` are 
 
 FFmpeg is built from source for each target with only what the features need. Built with `--disable-everything`, then the components below are enabled. Target size: about 25 to 35 MB per platform. GPL build, compatible with the project's GPL-3.0.
 
+- **Base flags** (`deps/build-ffmpeg.sh`): `--enable-gpl --enable-version3` (GPL-3.0-or-later), `--disable-autodetect` so that no library of the build machine slips in (it also turns threads off, so `--enable-pthreads`, or `--enable-w32threads` on Windows, turns them back on), static libraries only, no debug symbols, no documentation.
+- **Libraries**, built from pinned sources into each binary: x264, libvpx (VP9 encoder only), LAME, Opus, libogg and libvorbis, dav1d. qpdf is built with zlib and libjpeg-turbo and its own native crypto.
+- FFmpeg itself adds a few filters its command line always needs (`crop`, `hflip`, `vflip`, `rotate`, for rotated videos).
+- **Systems**: each target is built natively on its own GitHub runner (Windows with MSYS2 MinGW-w64, macOS Apple Silicon and Intel with a minimum of macOS 13, Linux in an Ubuntu 22.04 container so the binaries run on every supported distribution).
+
 | Part | Enabled |
 | --- | --- |
 | **Programs** | `ffmpeg` only (no `ffplay`, no `ffprobe`) |
@@ -375,15 +388,27 @@ The exact arguments per preset live in `crates/engine/src/media/presets.rs` and 
 
 FFmpeg is distributed as a GPL build, so every release must give access to the exact source it was built from. The same is done for qpdf and PDFium, as good practice.
 
-- `deps.yml` publishes, in the same `deps-<date>` release as the binaries: the source archive of each FFmpeg and qpdf version used (with x264 and libvpx), the build script and configure flags from `deps/`, and their SHA-256.
+- `deps.yml` publishes, in the same `deps-<date>` release as the binaries: the source archive of each FFmpeg and qpdf version used and of every library built into them (x264 as a `git archive` of its pinned commit), the build scripts and configure flags from `deps/`, and `SHA256SUMS` for every file. The archives are the ones pinned in `deps/sources.sh`, checked against their SHA-256 before any build. It then opens a pull request that pins the new binaries in `deps/sidecars.json` (`scripts/update-sidecar-manifest`).
 - The app's release notes and `THIRD_PARTY_LICENSES` link to that `deps-<date>` release, so the source matches the binaries shipped, version for version.
-- `deps/sidecars.json` says which binaries a release ships. `scripts/third-party-licenses` reads it and refuses a `sourceRelease` that is not a GitHub `deps-<date>` release; without the file, the notices say that no program is bundled:
+- `deps/sidecars.json` says which binaries a release ships. `scripts/fetch-deps` downloads the binaries of one target from it and checks them; the `sidecar` crate embeds it for the guard (6.1). `scripts/third-party-licenses` lists the sidecars that have at least one target and refuses a `sourceRelease` that is not a GitHub `deps-<date>` release; when none has a target yet (`sourceRelease` is then `null`), the notices say that no program is bundled:
 
   ```json
   {
     "sourceRelease": "https://github.com/<owner>/socle-tools/releases/tag/deps-2026-12-01",
     "sidecars": [
-      { "name": "FFmpeg", "version": "8.0", "license": "GPL-3.0-or-later", "licenseFile": "licenses/ffmpeg.txt" }
+      {
+        "name": "FFmpeg",
+        "binary": "ffmpeg",
+        "version": "8.1.4",
+        "license": "GPL-3.0-or-later",
+        "licenseFile": "licenses/ffmpeg.txt",
+        "targets": {
+          "x86_64-pc-windows-msvc": {
+            "url": "https://github.com/<owner>/socle-tools/releases/download/deps-2026-12-01/ffmpeg-x86_64-pc-windows-msvc.exe",
+            "sha256": "<64 hex digits>"
+          }
+        }
+      }
     ]
   }
   ```
@@ -562,7 +587,7 @@ The portable `.zip` version keeps all of these next to the executable.
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, MCP tests, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) |
-| `deps.yml` | Builds FFmpeg (configuration from section 8) and qpdf per target, downloads PDFium, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8) |
+| `deps.yml` | Run by hand. Builds FFmpeg (configuration from section 8) and qpdf per target, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8), and opens a pull request pinning them in `deps/sidecars.json`. PDFium is added to it by the first story that uses it |
 | `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
 | `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action` and `app/src-tauri/tauri.build.conf.json` (which generates `THIRD_PARTY_LICENSES.txt` with `pnpm third-party-licenses` and bundles it in the app), signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors with `THIRD_PARTY_LICENSES.txt`, publishes the signed manifest |
 

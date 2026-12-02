@@ -70,7 +70,8 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 
 | Task | Command |
 | --- | --- |
-| First setup after cloning | `pnpm install`, then `pnpm fetch-deps` (sidecars for this computer, from FND-05) |
+| First setup after cloning | `pnpm install`, then `pnpm fetch-deps` (sidecars for this computer, see Sidecars below) |
+| Sidecars | `pnpm fetch-deps` downloads the FFmpeg and qpdf builds that `deps/sidecars.json` pins for this computer into `app/src-tauri/binaries/`, and keeps a file only if its SHA-256 matches; `--target <triple>` fetches another target's. It fails with a clear message while no `deps-<date>` release is pinned (the `deps.yml` workflow publishes one). No test needs them: the runner's tests use a stand-in program |
 | Run the app with live reload | `pnpm tauri dev` |
 | Rust tests | `cargo test --workspace` |
 | Interface tests | `pnpm test` |

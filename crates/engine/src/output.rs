@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::fs;
+use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use tempfile::NamedTempFile;
+use tempfile::{NamedTempFile, TempPath};
 
 use crate::operation::{OpError, Output};
 
@@ -38,6 +38,19 @@ struct OutputName {
 }
 
 impl OutputName {
+    fn new(original: &Path, action: &str, extension: &str) -> Result<Self, OpError> {
+        let original_stem = original
+            .file_stem()
+            .ok_or_else(|| OpError::new(OUTPUT_NAME_INVALID))?;
+        let mut stem = original_stem.to_os_string();
+        stem.push("-");
+        stem.push(action);
+        Ok(Self {
+            stem,
+            extension: extension.to_owned(),
+        })
+    }
+
     fn numbered(&self, number: u32) -> OsString {
         let mut name = self.stem.clone();
         if number > 1 {
@@ -59,24 +72,14 @@ impl OutputFile {
         action: &str,
         extension: &str,
     ) -> Result<Self, OpError> {
-        let original_stem = original
-            .file_stem()
-            .ok_or_else(|| OpError::new(OUTPUT_NAME_INVALID))?;
-        let mut stem = original_stem.to_os_string();
-        stem.push("-");
-        stem.push(action);
-        let partial = tempfile::Builder::new()
-            .prefix(PARTIAL_PREFIX)
-            .suffix(PARTIAL_SUFFIX)
+        let name = OutputName::new(original, action, extension)?;
+        let partial = partial_name()
             .tempfile_in(folder)
             .map_err(|error| output_error(&error))?;
         Ok(Self {
             partial,
             folder: folder.to_path_buf(),
-            name: OutputName {
-                stem,
-                extension: extension.to_owned(),
-            },
+            name,
         })
     }
 
@@ -102,6 +105,68 @@ impl OutputFile {
         tracing::warn!("no free output name left");
         Err(OpError::new(OUTPUT_CREATE_FAILED))
     }
+}
+
+/// The output of a sidecar (ARCHITECTURE §5.2): a fresh hidden name in the destination folder
+/// that does not exist yet, since FFmpeg refuses to write over a file and the runner refuses an
+/// output that exists. The tool writes the file; [`written`](Self::written) then makes it an
+/// [`OutputFile`] that the queue renames like any other. Dropped before that, the file the tool
+/// may have written is deleted.
+pub struct ReservedOutput {
+    partial: TempPath,
+    folder: PathBuf,
+    name: OutputName,
+}
+
+impl ReservedOutput {
+    pub(crate) fn reserve(
+        folder: &Path,
+        original: &Path,
+        action: &str,
+        extension: &str,
+    ) -> Result<Self, OpError> {
+        let name = OutputName::new(original, action, extension)?;
+        fs::metadata(folder).map_err(|error| output_error(&error))?;
+        let partial = partial_name()
+            .make_in(folder, |path| match path.symlink_metadata() {
+                Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+                Err(error) => Err(error),
+                Ok(_) => Err(ErrorKind::AlreadyExists.into()),
+            })
+            .map_err(|error| output_error(&error))?
+            .into_temp_path();
+        Ok(Self {
+            partial,
+            folder: folder.to_path_buf(),
+            name,
+        })
+    }
+
+    /// Where the tool writes; give it to the runner as an output.
+    pub fn path(&self) -> &Path {
+        &self.partial
+    }
+
+    /// Once the tool has succeeded. Opened for writing so that the queue can flush it to disk;
+    /// this is the tool's new file, never an original.
+    pub fn written(self) -> Result<OutputFile, OpError> {
+        let file = File::options()
+            .read(true)
+            .write(true)
+            .open(&self.partial)
+            .map_err(|error| output_error(&error))?;
+        Ok(OutputFile {
+            partial: NamedTempFile::from_parts(file, self.partial),
+            folder: self.folder,
+            name: self.name,
+        })
+    }
+}
+
+fn partial_name() -> tempfile::Builder<'static, 'static> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(PARTIAL_PREFIX).suffix(PARTIAL_SUFFIX);
+    builder
 }
 
 impl Write for OutputFile {

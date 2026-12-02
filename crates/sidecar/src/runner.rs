@@ -1,0 +1,157 @@
+use std::collections::VecDeque;
+use std::io;
+use std::path::PathBuf;
+use std::process::{ExitStatus, Stdio};
+
+use process_wrap::tokio::{ChildWrapper, CommandWrap, KillOnDrop};
+use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader, Split};
+use tokio::process::Command;
+use tokio_util::sync::CancellationToken;
+
+use crate::error::SidecarError;
+use crate::guard::{check_arguments, verified_program};
+use crate::invocation::Invocation;
+use crate::pins::Pins;
+use crate::progress::FfmpegProgress;
+use crate::tool::Tool;
+
+/// The last lines of standard error kept to explain a failure in the log.
+const STDERR_TAIL: usize = 20;
+
+/// The only way to start a sidecar (ARCHITECTURE §6.1): checks the arguments and the binary
+/// before every start, reads progress, and kills the whole process tree on cancel.
+#[derive(Debug, Clone)]
+pub struct Runner {
+    folder: PathBuf,
+    pins: Pins,
+}
+
+impl Runner {
+    /// `folder` holds the binaries, named after [`Tool::binary`] with the system's executable
+    /// extension.
+    pub fn new(folder: PathBuf, pins: Pins) -> Self {
+        Self { folder, pins }
+    }
+
+    /// Runs the tool to its end. `on_progress` receives a percentage that only grows, 100 once
+    /// the tool has finished; tools that cannot tell (qpdf) report nothing. Once `cancellation`
+    /// fires, the tool and every process it started are killed.
+    pub async fn run(
+        &self,
+        invocation: Invocation,
+        cancellation: &CancellationToken,
+        mut on_progress: impl FnMut(u8) + Send,
+    ) -> Result<(), SidecarError> {
+        let tool = invocation.tool();
+        check_arguments(&invocation)?;
+        let program = verified_program(&self.folder, &self.pins, tool).await?;
+        let mut child =
+            spawn(program, &invocation).map_err(|source| SidecarError::Start { tool, source })?;
+        let io_error = |source| SidecarError::Io { tool, source };
+
+        let status = tokio::select! {
+            biased;
+            () = cancellation.cancelled() => None,
+            status = follow(child.as_mut(), tool, &mut on_progress) => Some(status.map_err(io_error)?),
+        };
+        let Some(status) = status else {
+            Box::into_pin(child.kill()).await.map_err(io_error)?;
+            return Err(SidecarError::Cancelled { tool });
+        };
+        if !status.success() {
+            return Err(SidecarError::Failed { tool, status });
+        }
+        Ok(())
+    }
+}
+
+/// Each argument is passed on its own, never through a shell. The child gets its own job object
+/// (Windows) or process group (elsewhere), so that killing it kills what it started too.
+fn spawn(program: PathBuf, invocation: &Invocation) -> io::Result<Box<dyn ChildWrapper>> {
+    let mut command = Command::new(program);
+    command
+        .args(invocation.tool().leading_args())
+        .args(invocation.args().iter().map(|arg| arg.as_os_str()))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut command = CommandWrap::from(command);
+    command.wrap(KillOnDrop);
+    #[cfg(windows)]
+    {
+        // CREATE_NO_WINDOW: the app has no console, so Windows would open one for each tool.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command
+            .wrap(process_wrap::tokio::CreationFlags(CREATE_NO_WINDOW))
+            .wrap(process_wrap::tokio::JobObject);
+    }
+    #[cfg(unix)]
+    command.wrap(process_wrap::tokio::ProcessGroup::leader());
+    command.spawn()
+}
+
+/// Reads both outputs line by line until the tool closes them, then waits for its exit. Both are
+/// always read, so that a full pipe never blocks the tool.
+async fn follow(
+    child: &mut dyn ChildWrapper,
+    tool: Tool,
+    on_progress: &mut (impl FnMut(u8) + Send),
+) -> io::Result<ExitStatus> {
+    let mut stdout = lines(child.stdout().take())?;
+    let mut stderr = lines(child.stderr().take())?;
+    let mut progress = FfmpegProgress::default();
+    let mut reported: Option<u8> = None;
+    let mut stderr_tail = VecDeque::with_capacity(STDERR_TAIL);
+    let (mut stdout_open, mut stderr_open) = (true, true);
+
+    while stdout_open || stderr_open {
+        tokio::select! {
+            line = next_line(&mut stdout), if stdout_open => match line? {
+                None => stdout_open = false,
+                Some(line) if tool == Tool::Ffmpeg => {
+                    let percent = progress.read_stdout(&line);
+                    if let Some(percent) = percent.filter(|percent| reported < Some(*percent)) {
+                        reported = Some(percent);
+                        on_progress(percent);
+                    }
+                }
+                Some(_) => {}
+            },
+            line = next_line(&mut stderr), if stderr_open => match line? {
+                None => stderr_open = false,
+                Some(line) => {
+                    progress.read_stderr(&line);
+                    if stderr_tail.len() == STDERR_TAIL {
+                        stderr_tail.pop_front();
+                    }
+                    stderr_tail.push_back(line);
+                }
+            },
+        }
+    }
+
+    let status = child.wait().await?;
+    if !status.success() {
+        // Standard error names the files, so it is logged at debug level only (ARCHITECTURE §11).
+        tracing::debug!(%tool, %status, stderr = ?stderr_tail, "sidecar failed");
+    }
+    Ok(status)
+}
+
+fn lines<R: AsyncRead + Unpin>(stream: Option<R>) -> io::Result<Split<BufReader<R>>> {
+    stream
+        .map(|stream| BufReader::new(stream).split(b'\n'))
+        .ok_or_else(|| io::Error::other("output of the sidecar not piped"))
+}
+
+/// Tools print file names and metadata that need not be valid UTF-8: such bytes are replaced
+/// rather than stopping the run.
+async fn next_line<R: AsyncRead + Unpin>(
+    lines: &mut Split<BufReader<R>>,
+) -> io::Result<Option<String>> {
+    let Some(bytes) = lines.next_segment().await? else {
+        return Ok(None);
+    };
+    let line = String::from_utf8_lossy(&bytes);
+    Ok(Some(line.trim_end_matches('\r').to_owned()))
+}
