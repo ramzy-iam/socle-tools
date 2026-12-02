@@ -1,4 +1,4 @@
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { AssistantRequestDialog } from '@/components/assistants/request-dialog'
 import { CommandPalette } from '@/components/command-palette'
@@ -36,13 +36,6 @@ export function AppShell() {
   useEffect(() => {
     visit({ href, labelKey: screenLabelKey(pathname) })
   }, [href, pathname, visit])
-
-  useEffect(() => {
-    if (!hydrated || welcomeSeen || pathname === '/welcome') {
-      return
-    }
-    void navigate({ to: '/welcome', replace: true })
-  }, [hydrated, welcomeSeen, pathname, navigate])
 
   useEffect(() => {
     const disconnectJobs = connectJobEvents()
@@ -127,6 +120,9 @@ export function AppShell() {
         store.assignToTool(targetToolId)
         return
       }
+      if (pathname === '/welcome') {
+        useSettingsStore.getState().update({ welcomeSeen: true })
+      }
       void navigate({ to: '/dropped' })
     }
 
@@ -137,6 +133,14 @@ export function AppShell() {
       window.removeEventListener('drop', onDrop)
     }
   }, [pathname, navigate])
+
+  if (!hydrated) {
+    return <div className="h-screen bg-background" />
+  }
+
+  if (!welcomeSeen && pathname !== '/welcome') {
+    return <Navigate to="/welcome" replace />
+  }
 
   function focusMain(): void {
     const main = document.getElementById('main-content')
