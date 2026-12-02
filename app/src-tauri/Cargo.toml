@@ -28,7 +28,9 @@ ts-rs.workspace = true
 unic-langid.workspace = true
 
 [dev-dependencies]
+quote.workspace = true
 schemars.workspace = true
+syn.workspace = true
 tempfile.workspace = true
 
 [lints]

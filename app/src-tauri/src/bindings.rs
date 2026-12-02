@@ -42,6 +42,18 @@ macro_rules! commands {
                 visitor.visit::<$returns>();
             )*
         }
+
+        #[cfg(test)]
+        fn declared_signatures() -> Vec<tests::DeclaredSignature> {
+            vec![$(
+                tests::DeclaredSignature {
+                    module: stringify!($module),
+                    name: stringify!($name),
+                    arguments: vec![$((stringify!($arg), stringify!($arg_type))),*],
+                    returns: stringify!($returns),
+                }
+            ),*]
+        }
     };
 }
 
@@ -201,7 +213,96 @@ fn write_if_changed(path: &Path) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use quote::ToTokens;
+
     use super::*;
+
+    pub struct DeclaredSignature {
+        pub module: &'static str,
+        pub name: &'static str,
+        pub arguments: Vec<(&'static str, &'static str)>,
+        pub returns: &'static str,
+    }
+
+    /// Arguments Tauri fills in itself: they are not sent by the interface.
+    const INJECTED: &[&str] = &["State", "AppHandle", "Window", "WebviewWindow"];
+
+    fn without_spaces(tokens: &str) -> String {
+        tokens.split_whitespace().collect()
+    }
+
+    fn command_function(module: &str, name: &str) -> syn::ItemFn {
+        let path = format!("{}/src/{module}.rs", env!("CARGO_MANIFEST_DIR"));
+        let source = syn::parse_file(&fs::read_to_string(path).unwrap()).unwrap();
+        source
+            .items
+            .into_iter()
+            .find_map(|item| match item {
+                syn::Item::Fn(function) if function.sig.ident == name => Some(function),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{module}::{name} not found"))
+    }
+
+    fn sent_arguments(function: &syn::ItemFn) -> Vec<(String, String)> {
+        function
+            .sig
+            .inputs
+            .iter()
+            .filter_map(|input| match input {
+                syn::FnArg::Typed(typed) => Some(typed),
+                syn::FnArg::Receiver(_) => None,
+            })
+            .filter(|typed| {
+                let type_text = typed.ty.to_token_stream().to_string();
+                !INJECTED
+                    .iter()
+                    .any(|injected| type_text.starts_with(injected))
+            })
+            .map(|typed| {
+                (
+                    typed.pat.to_token_stream().to_string(),
+                    without_spaces(&typed.ty.to_token_stream().to_string()),
+                )
+            })
+            .collect()
+    }
+
+    /// A command returning `Result<T, String>` succeeds with `T`; the error is its code.
+    fn success_type(function: &syn::ItemFn) -> String {
+        let returns = match &function.sig.output {
+            syn::ReturnType::Default => return "()".to_owned(),
+            syn::ReturnType::Type(_, returns) => {
+                without_spaces(&returns.to_token_stream().to_string())
+            }
+        };
+        returns
+            .strip_prefix("Result<")
+            .and_then(|rest| rest.strip_suffix(",String>"))
+            .map_or(returns.clone(), str::to_owned)
+    }
+
+    /// The command list repeats each command's types for the bindings: they must be the
+    /// function's own, or the interface would get wrong types without any other check failing.
+    #[test]
+    fn command_list_matches_the_command_functions() {
+        for declared in declared_signatures() {
+            let function = command_function(declared.module, declared.name);
+            let label = format!("{}::{}", declared.module, declared.name);
+
+            let expected: Vec<(String, String)> = declared
+                .arguments
+                .iter()
+                .map(|(name, type_text)| ((*name).to_owned(), without_spaces(type_text)))
+                .collect();
+            assert_eq!(sent_arguments(&function), expected, "{label}: arguments");
+            assert_eq!(
+                success_type(&function),
+                without_spaces(declared.returns),
+                "{label}: success type"
+            );
+        }
+    }
 
     /// Run by `pnpm bindings`.
     #[test]
