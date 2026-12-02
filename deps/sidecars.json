@@ -1,0 +1,21 @@
+{
+  "sourceRelease": null,
+  "sidecars": [
+    {
+      "name": "FFmpeg",
+      "binary": "ffmpeg",
+      "version": "8.1.4",
+      "license": "GPL-3.0-or-later",
+      "licenseFile": "licenses/ffmpeg.txt",
+      "targets": {}
+    },
+    {
+      "name": "qpdf",
+      "binary": "qpdf",
+      "version": "12.4.2",
+      "license": "Apache-2.0",
+      "licenseFile": "licenses/qpdf.txt",
+      "targets": {}
+    }
+  ]
+}

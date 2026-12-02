@@ -66,7 +66,7 @@ As a maintainer, I apply the output rules in the engine, so that no operation ca
 Refs: PLAN §2 · ARCHITECTURE §5.2
 
 ### FND-05 Sidecar runner and verified dependencies
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-03
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-03
 
 As a maintainer, I run FFmpeg, qpdf and yt-dlp through one runner from verified binaries, so that external tools are safe, cancellable and report progress.
 
