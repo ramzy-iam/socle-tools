@@ -182,7 +182,7 @@ Applied by the engine to every operation, so no operation can break them:
 
 ### 5.3 Job queue
 
-A **job** is one tool run on one or more files; each file is an **item**. Jobs from the interface and from assistants share the same queue.
+A **job** is one tool run on one or more files; each file is an **item**. Jobs from the interface and from assistants share the same queue. Each job carries its **origin** (`user` or `assistant`), set by whoever submits it, so the queue shows assistant jobs with an "Assistant" label.
 
 | Resource | Used by | Parallel items |
 | --- | --- | --- |

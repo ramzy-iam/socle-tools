@@ -28,6 +28,14 @@ impl JobState {
     }
 }
 
+/// Who started the job; assistant jobs are shown with an "Assistant" label in the queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum JobOrigin {
+    User,
+    Assistant,
+}
+
 /// The state of one item; a failed item carries its error, so one broken file does not stop a
 /// batch.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -53,6 +61,7 @@ pub enum Progress {
 pub struct Job {
     pub id: String,
     pub tool_id: &'static str,
+    pub origin: JobOrigin,
     pub state: JobState,
     pub items: Vec<JobItem>,
 }

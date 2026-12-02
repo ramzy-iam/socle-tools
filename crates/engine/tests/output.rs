@@ -15,7 +15,7 @@ use std::time::Duration;
 use common::{Probe, Recorder, probe, queue, text_files, wait_for_end};
 use serde_json::json;
 use socle_engine::files::FileKind;
-use socle_engine::job::{ItemState, Job, JobContext, JobState};
+use socle_engine::job::{ItemState, Job, JobContext, JobOrigin, JobState};
 use socle_engine::operation::{Item, OpError, Operation, Output, Resource};
 use socle_engine::output::OutputFile;
 use socle_engine::queue::Queue;
@@ -71,7 +71,7 @@ async fn run_to_end(
     output_folder: Option<PathBuf>,
 ) -> Job {
     let job_id = queue
-        .submit(tool, paths, json!({}), output_folder)
+        .submit(tool, JobOrigin::User, paths, json!({}), output_folder)
         .await
         .unwrap();
     wait_for_end(queue, &job_id).await
@@ -165,7 +165,7 @@ async fn cancelled_or_failing_job_leaves_nothing_in_the_destination_folder() {
     let cancelled = tempfile::tempdir().unwrap();
     let paths = text_files(cancelled.path(), &["long.txt".to_owned()]);
     let job_id = queue
-        .submit("text_break", paths, json!({}), None)
+        .submit("text_break", JobOrigin::User, paths, json!({}), None)
         .await
         .unwrap();
     // The partial file exists, hidden, while the item runs.
@@ -208,7 +208,13 @@ async fn job_larger_than_the_free_disk_space_is_refused_before_any_work() {
     let paths = text_files(folder.path(), &["holiday.txt".to_owned()]);
 
     let refused = queue
-        .submit("video_huge", paths.clone(), json!({}), None)
+        .submit(
+            "video_huge",
+            JobOrigin::User,
+            paths.clone(),
+            json!({}),
+            None,
+        )
         .await
         .unwrap_err();
 
@@ -245,7 +251,13 @@ async fn outputs_go_to_the_folder_chosen_in_settings() {
 
     let missing = chosen.path().join("removed");
     let refused = queue
-        .submit("text_compress", paths, json!({}), Some(missing))
+        .submit(
+            "text_compress",
+            JobOrigin::User,
+            paths,
+            json!({}),
+            Some(missing),
+        )
         .await
         .unwrap_err();
     assert_eq!(refused.code, "folder-unavailable");

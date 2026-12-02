@@ -101,7 +101,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
     await api.open_third_party_licenses()
-    await api.start_job({ toolId: 'merge-pdf', files: ['/home/you/a.pdf'], options: {} })
+    await api.start_job({ toolId: 'convert-images', files: ['/home/you/a.png'], options: {} })
     await api.cancel_job('7')
     await api.list_jobs()
     await api.clear_finished()
@@ -112,7 +112,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.set_settings).toHaveBeenCalledWith({ theme: 'dark' })
     expect(commands.open_logs_folder).toHaveBeenCalledOnce()
     expect(commands.open_third_party_licenses).toHaveBeenCalledOnce()
-    expect(commands.start_job).toHaveBeenCalledWith('merge-pdf', ['/home/you/a.pdf'], {})
+    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/a.png'], {})
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
     expect(commands.list_jobs).toHaveBeenCalledOnce()
     expect(commands.clear_finished).toHaveBeenCalledOnce()
@@ -243,24 +243,28 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       {
         id: '1',
         tool_id: 'merge-pdf',
+        origin: 'user',
         state: 'queued',
         items: [{ path: '/a.pdf', state: { state: 'queued' }, outputs: [] }],
       },
       {
         id: '2',
         tool_id: 'convert-video',
+        origin: 'user',
         state: 'running',
         items: [{ path: '/b.mov', state: { state: 'running' }, outputs: [] }],
       },
       {
         id: '3',
         tool_id: 'download-video',
+        origin: 'user',
         state: 'done',
         items: [{ path: '/c.mp4', state: { state: 'done' }, outputs: [] }],
       },
       {
         id: '4',
         tool_id: 'test_wait',
+        origin: 'assistant',
         state: 'failed',
         items: [
           {
@@ -292,6 +296,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       {
         id: '8',
         tool_id: 'compress-pdf',
+        origin: 'user',
         state: 'done',
         items: [
           {
@@ -357,7 +362,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
 
   it('criterion 4: given a batch of 10 files where one fails, then 9 are done and 1 is failed with its code', async () => {
     useJobsStore.getState().setJobs([])
-    const paths = Array.from({ length: 10 }, (_, index) => `/file-${index}.pdf`)
+    const paths = Array.from({ length: 10 }, (_, index) => `/photo-${index}.jpg`)
     const items = paths.map((path, index): EngineJob['items'][number] => ({
       path,
       state:
@@ -366,7 +371,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     }))
     commands.start_job.mockResolvedValue('12')
     commands.list_jobs.mockResolvedValue([
-      { id: '12', tool_id: 'test_wait', state: 'done', items },
+      { id: '12', tool_id: 'image_convert', origin: 'user', state: 'done', items },
     ] satisfies EngineJob[])
     const itemListeners: ((payload: EngineJobItemState) => void)[] = []
     const doneListeners: ((payload: EngineJobDone) => void)[] = []
@@ -383,7 +388,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     const api = createTauriApi(createMockApi())
     const disconnect = connectJobEvents(api)
 
-    useJobsStore.getState().addJob(await api.start_job({ toolId: 'test_wait', files: paths }))
+    useJobsStore.getState().addJob(await api.start_job({ toolId: 'convert-images', files: paths }))
     paths.forEach((_, index) => {
       itemListeners[0]?.({
         job_id: '12',
@@ -414,23 +419,23 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
   it('hands the queue a queued job as soon as start_job returns its id', async () => {
     commands.start_job.mockResolvedValue('7')
     const started = await createTauriApi(createMockApi()).start_job({
-      toolId: 'download-video',
-      files: ['https://example.com/watch'],
-      options: { quality: '1080' },
+      toolId: 'convert-images',
+      files: ['/home/you/photo.png'],
+      options: { quality: 80 },
     })
 
-    expect(commands.start_job).toHaveBeenCalledWith('download-video', ['https://example.com/watch'], {
-      quality: '1080',
+    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/photo.png'], {
+      quality: 80,
     })
-    expect(started).toMatchObject({ id: '7', toolId: 'download-video', state: 'queued', origin: 'user' })
+    expect(started).toMatchObject({ id: '7', toolId: 'convert-images', state: 'queued', origin: 'user' })
     expect(started.items.map((item) => item.state)).toEqual(['queued'])
   })
 
   it('turns a rejected start_job into a failed job the tool screen and the queue can show', async () => {
     commands.start_job.mockRejectedValue('options-invalid')
     const invalid = await createTauriApi(createMockApi()).start_job({
-      toolId: 'compress-pdf',
-      files: ['/home/you/report.pdf'],
+      toolId: 'convert-images',
+      files: ['/home/you/photo.png'],
     })
 
     expect(invalid.state).toBe('failed')
@@ -439,7 +444,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
 
     commands.start_job.mockRejectedValue('file-kind-not-accepted')
     const wrongKind = await createTauriApi(createMockApi()).start_job({
-      toolId: 'merge-pdf',
+      toolId: 'convert-images',
       files: ['/home/you/photo.heic'],
     })
 
@@ -452,8 +457,8 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
 
     commands.start_job.mockRejectedValue('unknown-tool')
     const unknown = await createTauriApi(createMockApi()).start_job({
-      toolId: 'merge-pdf',
-      files: ['/home/you/report.pdf'],
+      toolId: 'convert-images',
+      files: ['/home/you/photo.png'],
     })
 
     expect(unknown.state).toBe('failed')
@@ -462,7 +467,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
 
   it('keeps the createdAt of a job the adapter did not start stable across list_jobs', async () => {
     commands.list_jobs.mockResolvedValue([
-      { id: '5', tool_id: 'merge-pdf', state: 'queued', items: [] },
+      { id: '5', tool_id: 'merge-pdf', origin: 'user', state: 'queued', items: [] },
     ] satisfies EngineJob[])
     const api = createTauriApi(createMockApi())
 
@@ -500,6 +505,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       {
         id: '7',
         tool_id: 'compress-pdf',
+        origin: 'user',
         state: 'done',
         items: [{ path: '/home/you/report.pdf', state: { state: 'done' }, outputs: [] }],
       },
@@ -556,6 +562,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       {
         id: '3',
         tool_id: 'merge-pdf',
+        origin: 'user',
         state: 'failed',
         items: [{ path: '/scan.pdf', state: failedState, outputs: [] }],
       },
@@ -606,6 +613,59 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       expect(consoleError).toHaveBeenCalledWith('job-done: listener not attached', expect.any(Error))
     })
     consoleError.mockRestore()
+  })
+})
+
+describe('JOB-01: the engine operations and origins drive the queue', () => {
+  it('start_job sends the engine operation id of the tool', async () => {
+    commands.start_job.mockResolvedValue('9')
+
+    const started = await createTauriApi(createMockApi()).start_job({
+      toolId: 'convert-images',
+      files: ['/home/you/photo.png'],
+      options: { format: 'jpg' },
+    })
+
+    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/photo.png'], {
+      format: 'jpg',
+    })
+    expect(started).toMatchObject({ id: '9', toolId: 'convert-images', origin: 'user' })
+  })
+
+  it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
+    const refused = await createTauriApi(createMockApi()).start_job({
+      toolId: 'merge-pdf',
+      files: ['/home/you/report.pdf'],
+    })
+
+    expect(commands.start_job).not.toHaveBeenCalled()
+    expect(refused.state).toBe('failed')
+    expect(refused.error?.code).toBe('unknown-tool')
+    expect(refused.items.map((item) => item.state)).toEqual(['failed'])
+  })
+
+  it('listed jobs take their origin from Rust and their screen id from the catalog', async () => {
+    commands.list_jobs.mockResolvedValue([
+      {
+        id: '10',
+        tool_id: 'image_convert',
+        origin: 'assistant',
+        state: 'running',
+        items: [{ path: '/home/you/photo.png', state: { state: 'running' }, outputs: [] }],
+      },
+      {
+        id: '11',
+        tool_id: 'test_wait',
+        origin: 'user',
+        state: 'queued',
+        items: [{ path: '/home/you/report.pdf', state: { state: 'queued' }, outputs: [] }],
+      },
+    ] satisfies EngineJob[])
+
+    const listed = await createTauriApi(createMockApi()).list_jobs()
+
+    expect(listed.map((job) => job.toolId)).toEqual(['convert-images', 'test_wait'])
+    expect(listed.map((job) => job.origin)).toEqual(['assistant', 'user'])
   })
 })
 

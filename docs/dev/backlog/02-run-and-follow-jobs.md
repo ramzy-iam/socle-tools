@@ -18,7 +18,7 @@ Goal: every task runs in a visible queue, can be cancelled, never touches origin
 ---
 
 ### JOB-01 Follow my jobs in the queue
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-03, FND-06
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-03, FND-06
 
 As a user, I see every running and waiting job with its progress, so that I know what is happening and can keep working.
 

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use socle_engine::job::{EventSink, Job, JobEvent};
+use socle_engine::job::{EventSink, Job, JobEvent, JobOrigin};
 use socle_engine::queue::Queue;
 use socle_engine::registry::Registry;
 use tauri::{App, AppHandle, Manager, State};
@@ -53,7 +53,7 @@ async fn submit(
     output_folder: Option<PathBuf>,
 ) -> Result<String, String> {
     queue
-        .submit(tool, files, options, output_folder)
+        .submit(tool, JobOrigin::User, files, options, output_folder)
         .await
         .map_err(|error| {
             tracing::warn!(tool = %tool, code = error.code, "job refused");
@@ -155,6 +155,32 @@ mod tests {
 
         let listed: Vec<String> = queue.list().into_iter().map(|job| job.id).collect();
         assert_eq!(listed, std::slice::from_ref(&job_id));
+        assert_eq!(cancel(&queue, &job_id), Ok(()));
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn start_job_lists_the_job_as_started_by_the_user() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("notes.txt");
+        std::fs::write(&file, "plain text").unwrap();
+        let queue = queue();
+
+        let job_id = tauri::async_runtime::block_on(submit(
+            &queue,
+            "test_wait",
+            vec![file],
+            json!({ "seconds": 1 }),
+            None,
+        ))
+        .unwrap();
+
+        let job = queue
+            .list()
+            .into_iter()
+            .find(|job| job.id == job_id)
+            .unwrap();
+        assert_eq!(job.origin, JobOrigin::User);
         assert_eq!(cancel(&queue, &job_id), Ok(()));
     }
 
