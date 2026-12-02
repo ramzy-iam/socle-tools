@@ -11,6 +11,7 @@ import type {
   ToolInfo,
 } from '../bindings'
 import { commands, events } from '../bindings'
+import { findToolByOperation, operationOf } from '../catalog'
 import { fileName } from '../file-drop'
 import type {
   AppApi,
@@ -23,7 +24,6 @@ import type {
   JobDoneEvent,
   JobFailedEvent,
   JobItemStateEvent,
-  JobOrigin,
   JobProgressEvent,
   JobState,
   Settings,
@@ -60,25 +60,24 @@ export function mediaKindOf(kind: EngineFileKind | null): FileKind {
 
 interface TrackedJob {
   createdAt: string
-  origin: JobOrigin
   finished: boolean
 }
 
 // Inside Tauri the job commands and events come from the Rust core; the fallback
 // keeps answering the commands the backend does not have yet.
 export function createTauriApi(fallback: AppApi): AppApi {
-  // Keeps createdAt and origin stable while a job is in the queue, and remembers which
-  // jobs have finished so `clear_finished` can forget them.
+  // Keeps createdAt stable while a job is in the queue, and remembers which jobs have
+  // finished so `clear_finished` can forget them.
   const tracked = new Map<string, TrackedJob>()
   let failedStarts = 0
 
-  function remember(id: string, origin: JobOrigin, finished: boolean): TrackedJob {
+  function remember(id: string, finished: boolean): TrackedJob {
     const meta = tracked.get(id)
     if (meta) {
       meta.finished = finished
       return meta
     }
-    const created = { createdAt: new Date().toISOString(), origin, finished }
+    const created = { createdAt: new Date().toISOString(), finished }
     tracked.set(id, created)
     return created
   }
@@ -91,16 +90,42 @@ export function createTauriApi(fallback: AppApi): AppApi {
   }
 
   function toJob(job: EngineJob): Job {
-    const meta = remember(job.id, 'user', isFinished(job.state))
+    const meta = remember(job.id, isFinished(job.state))
     const items = job.items.map(toJobItem)
     return {
       id: job.id,
-      toolId: job.tool_id,
+      toolId: findToolByOperation(job.tool_id)?.tool.id ?? job.tool_id,
       state: job.state,
-      origin: meta.origin,
+      origin: job.origin,
       items,
       createdAt: meta.createdAt,
       error: job.state === 'failed' ? firstItemError(items) : null,
+    }
+  }
+
+  // The tool screens only know their screen id; the engine only knows its operations.
+  // A tool whose story has not registered one is refused before Rust sees it.
+  function failedStart(input: StartJobInput, rejection: unknown): Job {
+    failedStarts += 1
+    const error = rejectedStartError(rejection, input.files[0])
+    return {
+      id: `start-failed-${failedStarts}`,
+      toolId: input.toolId,
+      state: 'failed',
+      origin: 'user',
+      items: input.files.map((path) => ({
+        path,
+        state: 'failed',
+        progress: null,
+        output: null,
+        keptOriginal: false,
+        largerThanOriginal: false,
+        inputSize: null,
+        outputSize: null,
+        error,
+      })),
+      createdAt: new Date().toISOString(),
+      error,
     }
   }
 
@@ -118,15 +143,18 @@ export function createTauriApi(fallback: AppApi): AppApi {
     },
 
     async start_job(input: StartJobInput): Promise<Job> {
-      const origin = input.origin ?? 'user'
+      const operation = operationOf(input.toolId)
+      if (operation === undefined) {
+        return failedStart(input, 'unknown-tool')
+      }
       try {
-        const id = await commands.start_job(input.toolId, input.files, toOptions(input.options))
-        const meta = remember(id, origin, false)
+        const id = await commands.start_job(operation, input.files, toOptions(input.options))
+        const meta = remember(id, false)
         return {
           id,
           toolId: input.toolId,
           state: 'queued',
-          origin: meta.origin,
+          origin: 'user',
           items: input.files.map((path) => ({
             path,
             state: 'queued',
@@ -144,27 +172,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
       } catch (rejection) {
         // The command rejects with a bare code, and the tool pages do not surface a
         // thrown error: hand them a failed job so the queue shows the message.
-        failedStarts += 1
-        const error = rejectedStartError(rejection, input.files[0])
-        return {
-          id: `start-failed-${failedStarts}`,
-          toolId: input.toolId,
-          state: 'failed',
-          origin,
-          items: input.files.map((path) => ({
-            path,
-            state: 'failed',
-            progress: null,
-            output: null,
-            keptOriginal: false,
-            largerThanOriginal: false,
-            inputSize: null,
-            outputSize: null,
-            error,
-          })),
-          createdAt: new Date().toISOString(),
-          error,
-        }
+        return failedStart(input, rejection)
       }
     },
 

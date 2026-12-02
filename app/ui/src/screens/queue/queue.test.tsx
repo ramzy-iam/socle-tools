@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, type Job, type JobItem } from '@/lib/api/api'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { renderApp, resetStores } from '@/test/render-app'
+import { addImages } from '@/test/tool-helpers'
 
 const MEGABYTE = 1024 * 1024
 
@@ -48,13 +49,18 @@ afterEach(() => {
 })
 
 describe('criterion JOB-01: follow every job in the queue', () => {
-  it('shows the tool, the file, the progress and the time left', async () => {
+  it('JOB-01 criterion 1: a running job shows its tool, files, progress and time left, or "working" when unknown', async () => {
     await showQueue([
       job({
         id: 'running',
         toolId: 'compress-video',
         createdAt: new Date(Date.now() - 30_000).toISOString(),
         items: [item({ path: '/home/me/holiday-video.mov', state: 'running', progress: 42 })],
+      }),
+      job({
+        id: 'unknown',
+        toolId: 'download-video',
+        items: [item({ path: '/videos/lecture.mp4', state: 'running', progress: null })],
       }),
     ])
 
@@ -64,20 +70,64 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('42')
     expect(screen.getByText('42 %')).toBeTruthy()
     expect(screen.getByText('about 1 minute left')).toBeTruthy()
+
+    expect(screen.getAllByText('Working').length).toBeGreaterThan(0)
+    const unknownBar = screen.getByRole('progressbar', { name: 'Download video progress' })
+    expect(unknownBar.getAttribute('aria-valuenow')).toBeNull()
   })
 
-  it('says Working when the tool cannot tell how far it is', async () => {
+  it('JOB-01 criterion 2: two jobs started from two tools both appear in the queue', async () => {
+    resetStores()
+    const { router } = renderApp('/tools/images/convert-images')
+    await screen.findByRole('heading', { name: 'Convert images' })
+    await addImages()
+    fireEvent.click(screen.getByRole('button', { name: /^Convert \d+ images$/ }))
+    await waitFor(() => {
+      expect(useJobsStore.getState().jobs).toHaveLength(1)
+    })
+
+    await act(async () => {
+      await router.navigate({
+        to: '/tools/$categoryId/$toolId',
+        params: { categoryId: 'images', toolId: 'compress-images' },
+      })
+    })
+    await screen.findByRole('heading', { name: 'Compress images' })
+    await addImages()
+    fireEvent.click(screen.getByRole('button', { name: /^Compress \d+ images$/ }))
+    await waitFor(() => {
+      expect(useJobsStore.getState().jobs).toHaveLength(2)
+    })
+
+    await act(async () => {
+      await router.navigate({ to: '/queue' })
+    })
+    await screen.findByRole('heading', { name: 'Queue' })
+
+    expect(screen.getByText('Convert images')).toBeTruthy()
+    expect(screen.getByText('Compress images')).toBeTruthy()
+
+    // The mock keeps running its jobs in the background; stop and forget them so the
+    // next test does not find them in the queue.
+    await act(async () => {
+      for (const started of useJobsStore.getState().jobs) {
+        await api.cancel_job(started.id)
+      }
+      await api.clear_finished()
+    })
+  })
+
+  it('JOB-01 criterion 3: a job started by an assistant shows the Assistant label', async () => {
     await showQueue([
       job({
-        id: 'unknown',
+        id: 'assistant',
         toolId: 'download-video',
+        origin: 'assistant',
         items: [item({ path: '/videos/lecture.mp4', state: 'running', progress: null })],
       }),
     ])
 
-    expect(screen.getAllByText('Working').length).toBeGreaterThan(0)
-    const bar = screen.getByRole('progressbar', { name: 'Download video progress' })
-    expect(bar.getAttribute('aria-valuenow')).toBeNull()
+    expect(screen.getByText('Assistant')).toBeTruthy()
   })
 
   it('shows a running job and a queued job together', async () => {
@@ -99,19 +149,6 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(screen.getByText('IMG_0001.HEIC')).toBeTruthy()
     expect(screen.getByText('Convert images')).toBeTruthy()
     expect(screen.getByText('Queued')).toBeTruthy()
-  })
-
-  it('labels a job started by an assistant', async () => {
-    await showQueue([
-      job({
-        id: 'assistant',
-        toolId: 'download-video',
-        origin: 'assistant',
-        items: [item({ path: '/videos/lecture.mp4', state: 'running', progress: null })],
-      }),
-    ])
-
-    expect(screen.getByText('Assistant')).toBeTruthy()
   })
 })
 

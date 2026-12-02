@@ -20,6 +20,8 @@ export interface ToolDefinition {
   readonly descriptionKey: string
   readonly icon: LucideIcon
   readonly accepts: readonly FileKind[]
+  /** The engine operation this tool runs, when it exists. */
+  readonly operation?: string
   /** The tool works on one file only, so a drop or a pick keeps the first. */
   readonly single?: boolean
 }
@@ -91,6 +93,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-convert-images-description',
         icon: ArrowLeftRight,
         accepts: ['image'],
+        operation: 'image_convert',
       },
       {
         id: 'compress-images',
@@ -176,6 +179,16 @@ export function findCategory(id: string): CategoryDefinition | undefined {
 
 export function findTool(id: string): ToolEntry | undefined {
   return TOOLS.find((entry) => entry.tool.id === id)
+}
+
+/** The engine operation a screen runs, or undefined when its story has not registered one yet. */
+export function operationOf(toolId: string): string | undefined {
+  const entry = findTool(toolId)
+  return entry && 'operation' in entry.tool ? entry.tool.operation : undefined
+}
+
+export function findToolByOperation(operation: string): ToolEntry | undefined {
+  return TOOLS.find((entry) => 'operation' in entry.tool && entry.tool.operation === operation)
 }
 
 export function toolAccepts(tool: CatalogTool, kind: FileKind): boolean {
