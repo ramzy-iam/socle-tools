@@ -137,8 +137,7 @@ test('fails on a literal JSX string', (t) => {
   const root = fixture({
     'locales/en/main.ftl': 'hello = Hello\n',
     'locales/fr/main.ftl': 'hello = Bonjour\n',
-    'app/ui/src/components/banner.tsx':
-      'export function Banner() {\n  return <span>Hello world</span>\n}\n',
+    'app/ui/src/components/banner.tsx': 'export function Banner() {\n  return <span>Hello world</span>\n}\n',
   })
   withCleanup(t, root)
 

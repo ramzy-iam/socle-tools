@@ -55,7 +55,9 @@ describe('criterion DL-01: download a video from a link', () => {
 
     submitLink('https://example.com/watch?v=8hP9D6kZseM')
     expect(
-      await screen.findByText('This link cannot be downloaded. Copy the address of the video page and try again.'),
+      await screen.findByText(
+        'This link cannot be downloaded. Copy the address of the video page and try again.',
+      ),
     ).toBeTruthy()
 
     submitLink('https://www.youtube.com/watch?v=private')

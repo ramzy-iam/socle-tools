@@ -186,9 +186,7 @@ describe('criterion JOB-03: find the result of a job', () => {
     ])
 
     expect(screen.getByText('optimal-compressed.png')).toBeTruthy()
-    expect(
-      screen.getByText('Original kept — it was already as small as it can be.'),
-    ).toBeTruthy()
+    expect(screen.getByText('Original kept — it was already as small as it can be.')).toBeTruthy()
   })
 })
 

@@ -40,9 +40,7 @@ export function ConvertImagesPage() {
             files={tool.files}
             empty={t('files-empty-image')}
             addLabel={t('add-images')}
-            unsupportedMessage={(file) =>
-              isSupportedInput(file.format) ? null : t('file-unsupported-yet')
-            }
+            unsupportedMessage={(file) => (isSupportedInput(file.format) ? null : t('file-unsupported-yet'))}
             onAdd={() => {
               void tool.addFiles()
             }}

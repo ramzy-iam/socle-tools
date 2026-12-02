@@ -65,12 +65,7 @@ export function OutputFolderSetting() {
             <span className="min-w-0 flex-1 truncate font-mono text-xs" title={outputFolder}>
               {outputFolder}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={picking}
-              onClick={() => void chooseFolder()}
-            >
+            <Button variant="ghost" size="sm" disabled={picking} onClick={() => void chooseFolder()}>
               {picking ? t('output-folder-choosing') : t('output-folder-change')}
             </Button>
           </div>

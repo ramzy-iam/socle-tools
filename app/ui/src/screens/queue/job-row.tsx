@@ -141,9 +141,7 @@ export function JobRow({ job, busy, onCancel, onRetry, onReveal }: JobRowProps) 
         </ul>
       ) : null}
 
-      {job.state === 'done' && outputs.length > 0 ? (
-        <OutputList items={outputs} />
-      ) : null}
+      {job.state === 'done' && outputs.length > 0 ? <OutputList items={outputs} /> : null}
 
       {job.state === 'failed' && job.error ? (
         <div className="ms-11 text-[13px]">
@@ -178,9 +176,7 @@ function OutputList({ items }: { items: (JobItem & { output: string })[] }) {
             <span className="text-xs text-muted-foreground">{t('queue-item-kept-original')}</span>
           ) : null}
           {item.largerThanOriginal ? (
-            <span className="text-xs text-muted-foreground">
-              {t('queue-item-larger-than-original')}
-            </span>
+            <span className="text-xs text-muted-foreground">{t('queue-item-larger-than-original')}</span>
           ) : null}
         </li>
       ))}

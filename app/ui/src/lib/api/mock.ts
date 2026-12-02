@@ -72,7 +72,13 @@ const MOCK_SAMPLES: Omit<ClassifiedFile, 'error' | 'format'>[] = [
   { path: '/home/you/Pictures/page-1.jpg', kind: 'image', width: 2480, height: 3508, bytes: 1_200_000 },
   { path: '/home/you/Pictures/page-2.jpg', kind: 'image', width: 2480, height: 3508, bytes: 1_100_000 },
   { path: '/home/you/Videos/clip.mov', kind: 'video', width: 1920, height: 1080, bytes: 21_000_000 },
-  { path: '/home/you/Videos/holiday-video.mov', kind: 'video', width: 1920, height: 1080, bytes: 1_400_000_000 },
+  {
+    path: '/home/you/Videos/holiday-video.mov',
+    kind: 'video',
+    width: 1920,
+    height: 1080,
+    bytes: 1_400_000_000,
+  },
   { path: '/home/you/Videos/interview.mp4', kind: 'video', width: 1280, height: 720, bytes: 24_000_000 },
   { path: '/home/you/Videos/episode.mp3', kind: 'audio', bytes: 5_000_000 },
 ]
@@ -656,9 +662,9 @@ function analyzeMockLink(url: string): LinkAnalysis {
       durationSeconds: 222,
       // The webview never loads remote content (ARCHITECTURE §12); the engine will send a data URL.
       thumbnail: null,
-      qualities: MOCK_QUALITIES.filter((quality) => !url.includes('audio-only') || quality.height === null).map(
-        (quality) => ({ ...quality }),
-      ),
+      qualities: MOCK_QUALITIES.filter(
+        (quality) => !url.includes('audio-only') || quality.height === null,
+      ).map((quality) => ({ ...quality })),
     },
   }
 }

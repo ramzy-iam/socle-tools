@@ -37,9 +37,7 @@ export function CompressImagesPage() {
             files={tool.files}
             empty={t('files-empty-image')}
             addLabel={t('add-images')}
-            unsupportedMessage={(file) =>
-              isSupportedInput(file.format) ? null : t('file-unsupported-yet')
-            }
+            unsupportedMessage={(file) => (isSupportedInput(file.format) ? null : t('file-unsupported-yet'))}
             onAdd={() => {
               void tool.addFiles()
             }}
@@ -71,9 +69,7 @@ export function CompressImagesPage() {
               void tool.start({ level, lossy_png: lossyPng, keep_metadata: false })
             }}
           >
-            {supported > 0
-              ? t('compress-images-cta', { count: supported })
-              : t('compress-images-cta-plain')}
+            {supported > 0 ? t('compress-images-cta', { count: supported }) : t('compress-images-cta-plain')}
           </Button>
         </Panel>
       </ToolLayout>

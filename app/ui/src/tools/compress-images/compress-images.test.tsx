@@ -72,19 +72,14 @@ describe('IMG-02 compress images', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add images' }))
     await screen.findByText('photo.heic')
 
-    expect(
-      screen.getAllByText('Not supported yet. This format comes in a later version.'),
-    ).toHaveLength(3)
+    expect(screen.getAllByText('Not supported yet. This format comes in a later version.')).toHaveLength(3)
     const start = mockStartJob('done')
     fireEvent.click(screen.getByRole('button', { name: 'Compress 2 images' }))
 
     await waitFor(() => {
       expect(start).toHaveBeenCalled()
     })
-    expect(startInput(start).files).toEqual([
-      '/home/you/Pictures/beach.jpg',
-      '/home/you/Pictures/logo.png',
-    ])
+    expect(startInput(start).files).toEqual(['/home/you/Pictures/beach.jpg', '/home/you/Pictures/logo.png'])
   })
 
   it('notes that the original was kept when the result would not be smaller', async () => {

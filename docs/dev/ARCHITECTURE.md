@@ -77,10 +77,9 @@ socle-tools/
     DEVELOPMENT.md              setup, commands, conventions, workflow
     backlog/                    user stories; releases/0.1.md is the ordered list
     prototype.html              clickable prototype of the screens
-  design/                       tokens, fonts
-  brand/                        Socle logos, product lockups, welcome animation
-  icons/                        app icons for Tauri
-  Cargo.toml                    Rust workspace
+  Cargo.toml                    Rust workspace (edition 2024, shared lints)
+  rust-toolchain.toml           pinned Rust version
+  package.json                  pnpm workspace root: Tauri CLI, Prettier, `pnpm check`
   crates/
     engine/                     operations, job queue, file types, output rules (no Tauri)
     sidecar/                    runs FFmpeg, qpdf, yt-dlp: progress parsing, cancel, process trees
@@ -90,9 +89,13 @@ socle-tools/
   app/
     src-tauri/                  Tauri app: commands, events, windows, tray, updater, bridge mode
       binaries/                 sidecars, fetched and verified by scripts/fetch-deps (not committed)
+      icons/                    app icons for Tauri
       resources/                bundled models (from 0.4)
     ui/                         React interface
       src/
+        assets/brand/           Socle logos, product lockups, welcome animation
+        assets/fonts/           Hanken Grotesk, JetBrains Mono and their licences
+        styles/                 design tokens
         components/ui/          shadcn/ui components, owned and themed for Socle
         lib/                    stores, hooks, generated bindings
         tools/                  one folder per tool screen

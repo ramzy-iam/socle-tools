@@ -1,0 +1,11 @@
+[package]
+name = "socle-store"
+description = "Settings file and SQLite database: history, MCP log, download state (ARCHITECTURE §11)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

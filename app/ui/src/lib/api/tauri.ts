@@ -143,11 +143,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
     async start_job(input: StartJobInput): Promise<Job> {
       const origin = input.origin ?? 'user'
       try {
-        const id = await commands.start_job(
-          operationId(input.toolId),
-          input.files,
-          toOptions(input.options),
-        )
+        const id = await commands.start_job(operationId(input.toolId), input.files, toOptions(input.options))
         const meta = remember(id, origin, false)
         return {
           id,

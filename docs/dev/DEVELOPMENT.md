@@ -60,16 +60,19 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 
 | Task | Command |
 | --- | --- |
-| First setup after cloning | `pnpm install`, then `pnpm fetch-deps` (sidecars for this computer) |
+| First setup after cloning | `pnpm install`, then `pnpm fetch-deps` (sidecars for this computer, from FND-05) |
 | Run the app with live reload | `pnpm tauri dev` |
 | Rust tests | `cargo test --workspace` |
 | Interface tests | `pnpm test` |
-| Everything CI checks, locally | `pnpm check` (fmt, clippy, cargo test, type check, lint, interface tests, locale check) |
+| Everything CI checks, locally | `pnpm check` (`cargo fmt --check`, clippy with warnings as errors, cargo test, Prettier, type check, lint, interface tests, locale check and its tests); it stops at the first failure |
+| Locale check alone | `pnpm check-locales` |
 | Format | `cargo fmt` and `pnpm format` |
-| Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise |
+| Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise (from FND-06) |
 | Build an installer for this computer | `pnpm tauri build` |
 
-FND-01 creates these scripts; this table is their contract. A change to a command updates this table in the same pull request.
+FND-01 creates these scripts, except `fetch-deps` (FND-05) and `bindings` (FND-06); this table is their contract. A change to a command updates this table in the same pull request.
+
+The repository root is a pnpm workspace (`pnpm-workspace.yaml`) whose only package is `app/ui`; run every command from the root. Prettier leaves the design tokens, brand assets, Markdown and generated bindings untouched (`.prettierignore`).
 
 The repository starts with the resources the app needs already at their final paths: app icons in `app/src-tauri/icons/`, brand SVGs and fonts in `app/ui/src/assets/`, tokens in `app/ui/src/styles/`. FND-01 creates the Tauri and Vite project around them without overwriting them (Tauri's templates bring their own icons). The main stylesheet imports `tailwindcss`, then `styles/socle.tailwind.css` and `assets/fonts/fonts.css`.
 

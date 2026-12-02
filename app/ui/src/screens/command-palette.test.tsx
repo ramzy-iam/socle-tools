@@ -106,7 +106,9 @@ describe('START-03 criterion 5: a tool from a later version is not shown', () =>
     const paletteInput = within(dialog).getByRole('combobox', { name: 'Command palette' })
     fireEvent.change(paletteInput, { target: { value: 'archive' } })
     expect(
-      await within(dialog).findByText('No tool or action for that yet. Try “compress”, “convert” or “merge”.'),
+      await within(dialog).findByText(
+        'No tool or action for that yet. Try “compress”, “convert” or “merge”.',
+      ),
     ).toBeTruthy()
     expect(within(dialog).queryAllByRole('option')).toHaveLength(0)
 

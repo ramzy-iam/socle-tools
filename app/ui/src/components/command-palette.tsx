@@ -59,7 +59,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       </div>
 
       <Command.List label={t('palette-title')} className="max-h-[340px] overflow-auto p-1.5">
-        <Command.Empty className="px-2.5 py-3 text-sm text-muted-foreground">{t('palette-empty')}</Command.Empty>
+        <Command.Empty className="px-2.5 py-3 text-sm text-muted-foreground">
+          {t('palette-empty')}
+        </Command.Empty>
 
         {tools.length > 0 ? (
           <Command.Group heading={t('palette-tools')} className={groupClass}>

@@ -136,9 +136,7 @@ describe('the Tauri api translates what the engine sends', () => {
     ]
     commands.classify_files.mockResolvedValue(files)
 
-    const classified = await createTauriApi(createMockApi()).classify_files(
-      files.map((file) => file.path),
-    )
+    const classified = await createTauriApi(createMockApi()).classify_files(files.map((file) => file.path))
 
     expect(classified.map((file) => file.kind)).toEqual(['pdf', 'image', 'video', 'audio', 'other'])
     expect(classified.map((file) => file.format)).toEqual(['pdf', 'heic', 'mov', 'wav', 'zip'])
@@ -381,9 +379,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     const items = paths.map((path, index) => ({
       path,
       state:
-        index === 4
-          ? ({ state: 'failed', code: 'test-wait-failed' } as const)
-          : ({ state: 'done' } as const),
+        index === 4 ? ({ state: 'failed', code: 'test-wait-failed' } as const) : ({ state: 'done' } as const),
       outputs: [],
     }))
     commands.start_job.mockResolvedValue('12')
@@ -411,10 +407,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         payload: {
           job_id: '12',
           item: index,
-          state:
-            index === 4
-              ? { state: 'failed', code: 'test-wait-failed' }
-              : { state: 'done' },
+          state: index === 4 ? { state: 'failed', code: 'test-wait-failed' } : { state: 'done' },
         },
       })
     })
@@ -443,11 +436,9 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       options: { quality: '1080' },
     })
 
-    expect(commands.start_job).toHaveBeenCalledWith(
-      'download-video',
-      ['https://example.com/watch'],
-      { quality: '1080' },
-    )
+    expect(commands.start_job).toHaveBeenCalledWith('download-video', ['https://example.com/watch'], {
+      quality: '1080',
+    })
     expect(started).toMatchObject({ id: '7', toolId: 'download-video', state: 'queued', origin: 'user' })
     expect(started.items.map((item) => item.state)).toEqual(['queued'])
   })
@@ -559,11 +550,12 @@ describe('IMG-01: the convert screen starts the real operation inside the app', 
       options: { format: 'jpg', quality: 85, background: '#ffffff', keep_metadata: false },
     })
 
-    expect(commands.start_job).toHaveBeenCalledWith(
-      'image_convert',
-      ['/home/you/photo.jpg'],
-      { format: 'jpg', quality: 85, background: '#ffffff', keep_metadata: false },
-    )
+    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/photo.jpg'], {
+      format: 'jpg',
+      quality: 85,
+      background: '#ffffff',
+      keep_metadata: false,
+    })
     expect(started.toolId).toBe('convert-images')
   })
 
@@ -592,16 +584,15 @@ describe('IMG-01: the convert screen starts the real operation inside the app', 
       options: { mode: 'longest-side', value: 1920 },
     })
 
-    expect(commands.start_job).toHaveBeenCalledWith(
-      'image_compress',
-      ['/home/you/photo.jpg'],
-      { level: 'recommended', lossy_png: false, keep_metadata: false },
-    )
-    expect(commands.start_job).toHaveBeenCalledWith(
-      'image_resize',
-      ['/home/you/photo.jpg'],
-      { mode: 'longest-side', value: 1920 },
-    )
+    expect(commands.start_job).toHaveBeenCalledWith('image_compress', ['/home/you/photo.jpg'], {
+      level: 'recommended',
+      lossy_png: false,
+      keep_metadata: false,
+    })
+    expect(commands.start_job).toHaveBeenCalledWith('image_resize', ['/home/you/photo.jpg'], {
+      mode: 'longest-side',
+      value: 1920,
+    })
     expect([compress.toolId, resize.toolId]).toEqual(['compress-images', 'resize-images'])
   })
 

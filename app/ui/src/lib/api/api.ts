@@ -116,12 +116,7 @@ export interface SettingsChanges {
 }
 
 export type StorageCategoryId =
-  | 'components'
-  | 'temporary'
-  | 'logs'
-  | 'job-history'
-  | 'assistant-activity'
-  | 'essential'
+  'components' | 'temporary' | 'logs' | 'job-history' | 'assistant-activity' | 'essential'
 
 export interface StorageCategory {
   id: StorageCategoryId

@@ -31,10 +31,7 @@ export function AllowedFoldersPanel() {
           <p className="text-sm text-muted-foreground">{t('assistants-folders-empty')}</p>
         ) : (
           folders.map((folder) => (
-            <div
-              key={folder}
-              className="flex items-center gap-2.5 rounded-md bg-surface-sunken px-3 py-2.5"
-            >
+            <div key={folder} className="flex items-center gap-2.5 rounded-md bg-surface-sunken px-3 py-2.5">
               <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-mono text-xs">{folder}</span>
               <Button

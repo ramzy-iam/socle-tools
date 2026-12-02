@@ -97,11 +97,13 @@ describe('criterion 3: light and dark meet WCAG 2.1 AA, and reduced motion remov
       renderApp('/queue')
       await screen.findByRole('heading', { name: 'Queue' })
       act(() => {
-        useJobsStore.getState().setJobs([
-          job('running-job', 'compress-video', 'running', 42),
-          job('done-job', 'compress-pdf', 'done', 100),
-          job('failed-job', 'merge-pdf', 'failed', null),
-        ])
+        useJobsStore
+          .getState()
+          .setJobs([
+            job('running-job', 'compress-video', 'running', 42),
+            job('done-job', 'compress-pdf', 'done', 100),
+            job('failed-job', 'merge-pdf', 'failed', null),
+          ])
       })
       expect(document.documentElement.dataset.theme).toBe(theme)
       expect(await violationsIn(document.body)).toEqual([])
@@ -109,7 +111,8 @@ describe('criterion 3: light and dark meet WCAG 2.1 AA, and reduced motion remov
   })
 
   it('removes every transition and animation when reduced motion is on', () => {
-    const reduced = /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?animation: none !important;[\s\S]*?transition: none !important;/
+    const reduced =
+      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?animation: none !important;[\s\S]*?transition: none !important;/
     expect(styles).toMatch(reduced)
   })
 
@@ -132,17 +135,11 @@ async function violationsIn(target: Element): Promise<string[]> {
     rules: { 'color-contrast': { enabled: false } },
   })
   return results.violations.map(
-    (violation) =>
-      `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
+    (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
   )
 }
 
-function job(
-  id: string,
-  toolId: string,
-  state: Job['state'],
-  progress: number | null,
-): Job {
+function job(id: string, toolId: string, state: Job['state'], progress: number | null): Job {
   return {
     id,
     toolId,

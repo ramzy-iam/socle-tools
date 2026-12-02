@@ -83,6 +83,7 @@ export function PermissionsDialog({ assistant, kinds, onClose }: PermissionsDial
             </div>
           </div>
 
+          {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving focus: the selected card inside the group is the tab stop. */}
           <div
             ref={cards}
             role="radiogroup"

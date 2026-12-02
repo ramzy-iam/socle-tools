@@ -53,9 +53,7 @@ export function ActivityPanel() {
         </div>
 
         {activity.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t('assistants-activity-empty')}
-          </p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('assistants-activity-empty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
@@ -85,9 +83,7 @@ export function ActivityPanel() {
                     <td className="whitespace-nowrap py-2.5 pe-2 align-top font-mono text-xs">
                       {timeFormat.format(new Date(entry.at))}
                     </td>
-                    <td className="py-2.5 pe-2 align-top">
-                      {t(assistantShortNameKey(entry.assistantId))}
-                    </td>
+                    <td className="py-2.5 pe-2 align-top">{t(assistantShortNameKey(entry.assistantId))}</td>
                     <td className="py-2.5 pe-2 align-top">{actionLabel(entry, translator)}</td>
                     <td
                       className={cn(

@@ -60,6 +60,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   }
 
   return (
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving focus: the selected radio inside the group is the tab stop.
     <div
       role="radiogroup"
       aria-label={label}
