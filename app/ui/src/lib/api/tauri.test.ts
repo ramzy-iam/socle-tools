@@ -35,6 +35,7 @@ const { commands, events } = vi.hoisted(() => ({
     cancel_job: vi.fn(),
     list_jobs: vi.fn(),
     clear_finished: vi.fn(),
+    reveal_in_folder: vi.fn(),
   },
   events: {
     job_progress: vi.fn(),
@@ -60,6 +61,7 @@ const USED_COMMANDS = [
   'cancel_job',
   'list_jobs',
   'clear_finished',
+  'reveal_in_folder',
 ] as const
 
 beforeEach(() => {
@@ -93,6 +95,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     commands.cancel_job.mockResolvedValue(null)
     commands.list_jobs.mockResolvedValue([])
     commands.clear_finished.mockResolvedValue(null)
+    commands.reveal_in_folder.mockResolvedValue(null)
     const api = createTauriApi(createMockApi())
 
     await api.list_tools()
@@ -105,6 +108,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.cancel_job('7')
     await api.list_jobs()
     await api.clear_finished()
+    await api.reveal_in_folder('/home/you/a.pdf')
 
     expect(commands.list_tools).toHaveBeenCalledOnce()
     expect(commands.classify_files).toHaveBeenCalledWith(['/home/you/a.pdf'])
@@ -116,6 +120,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
     expect(commands.list_jobs).toHaveBeenCalledOnce()
     expect(commands.clear_finished).toHaveBeenCalledOnce()
+    expect(commands.reveal_in_folder).toHaveBeenCalledWith('/home/you/a.pdf')
   })
 })
 
@@ -245,21 +250,21 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'merge-pdf',
         origin: 'user',
         state: 'queued',
-        items: [{ path: '/a.pdf', state: { state: 'queued' }, outputs: [] }],
+        items: [{ path: '/a.pdf', size: 1_000, state: { state: 'queued' }, outputs: [] }],
       },
       {
         id: '2',
         tool_id: 'convert-video',
         origin: 'user',
         state: 'running',
-        items: [{ path: '/b.mov', state: { state: 'running' }, outputs: [] }],
+        items: [{ path: '/b.mov', size: 2_000, state: { state: 'running' }, outputs: [] }],
       },
       {
         id: '3',
         tool_id: 'download-video',
         origin: 'user',
         state: 'done',
-        items: [{ path: '/c.mp4', state: { state: 'done' }, outputs: [] }],
+        items: [{ path: '/c.mp4', size: 3_000, state: { state: 'done' }, outputs: [] }],
       },
       {
         id: '4',
@@ -269,6 +274,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         items: [
           {
             path: '/fail.pdf',
+            size: 4_000,
             state: { state: 'failed', error: { code: 'test-wait-failed', args: {} } },
             outputs: [],
           },
@@ -291,7 +297,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     expect(listed[3]?.error?.code).toBe('test-wait-failed')
   })
 
-  it('takes each output path from list_jobs', async () => {
+  it('job items take their input and output sizes from Rust', async () => {
     commands.list_jobs.mockResolvedValue([
       {
         id: '8',
@@ -301,8 +307,18 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         items: [
           {
             path: '/home/you/report.pdf',
+            size: 4_900_000,
             state: { state: 'done' },
-            outputs: [{ path: '/home/you/report-result.pdf' }],
+            outputs: [
+              { path: '/home/you/report-result.pdf', size: 1_000_000 },
+              { path: '/home/you/report-pages.pdf', size: 200_000 },
+            ],
+          },
+          {
+            path: '/home/you/notes.pdf',
+            size: 300_000,
+            state: { state: 'queued' },
+            outputs: [],
           },
         ],
       },
@@ -312,7 +328,12 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
 
     expect(job?.items[0]).toMatchObject({
       output: '/home/you/report-result.pdf',
-      inputSize: null,
+      inputSize: 4_900_000,
+      outputSize: 1_200_000,
+    })
+    expect(job?.items[1]).toMatchObject({
+      output: null,
+      inputSize: 300_000,
       outputSize: null,
     })
   })
@@ -365,6 +386,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     const paths = Array.from({ length: 10 }, (_, index) => `/photo-${index}.jpg`)
     const items = paths.map((path, index): EngineJob['items'][number] => ({
       path,
+      size: 1_000,
       state:
         index === 4 ? { state: 'failed', error: { code: 'test-wait-failed', args: {} } } : { state: 'done' },
       outputs: [],
@@ -412,6 +434,8 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       expect(job?.items.filter((item) => item.state === 'done')).toHaveLength(9)
       expect(job?.items.filter((item) => item.state === 'failed')).toHaveLength(1)
       expect(job?.items[4]?.error?.code).toBe('test-wait-failed')
+      // list_jobs came back on job-done with the sizes the events do not carry.
+      expect(job?.items[0]?.inputSize).toBe(1_000)
     })
     disconnect()
   })
@@ -507,7 +531,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'compress-pdf',
         origin: 'user',
         state: 'done',
-        items: [{ path: '/home/you/report.pdf', state: { state: 'done' }, outputs: [] }],
+        items: [{ path: '/home/you/report.pdf', size: 4_900_000, state: { state: 'done' }, outputs: [] }],
       },
     ] satisfies EngineJob[])
 
@@ -564,7 +588,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'merge-pdf',
         origin: 'user',
         state: 'failed',
-        items: [{ path: '/scan.pdf', state: failedState, outputs: [] }],
+        items: [{ path: '/scan.pdf', size: 1_000, state: failedState, outputs: [] }],
       },
     ] satisfies EngineJob[])
 
@@ -651,14 +675,14 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
         tool_id: 'image_convert',
         origin: 'assistant',
         state: 'running',
-        items: [{ path: '/home/you/photo.png', state: { state: 'running' }, outputs: [] }],
+        items: [{ path: '/home/you/photo.png', size: 1_000, state: { state: 'running' }, outputs: [] }],
       },
       {
         id: '11',
         tool_id: 'test_wait',
         origin: 'user',
         state: 'queued',
-        items: [{ path: '/home/you/report.pdf', state: { state: 'queued' }, outputs: [] }],
+        items: [{ path: '/home/you/report.pdf', size: 1_000, state: { state: 'queued' }, outputs: [] }],
       },
     ] satisfies EngineJob[])
 
@@ -697,6 +721,16 @@ describe('START-04: file drags come from the native drag-and-drop event', () => 
     await vi.waitFor(() => {
       expect(unlisten).toHaveBeenCalledOnce()
     })
+  })
+})
+
+describe('JOB-03: a finished job opens its result inside Tauri', () => {
+  it('reveal_in_folder calls the Rust command', async () => {
+    commands.reveal_in_folder.mockResolvedValue(null)
+
+    await createTauriApi(createMockApi()).reveal_in_folder('/home/you/report-result.pdf')
+
+    expect(commands.reveal_in_folder).toHaveBeenCalledWith('/home/you/report-result.pdf')
   })
 })
 

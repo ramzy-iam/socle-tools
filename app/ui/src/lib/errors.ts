@@ -9,6 +9,8 @@ export const ERROR_CODES = [
   'operation-duplicate',
   'output-create-failed',
   'output-name-invalid',
+  'path-not-allowed',
+  'output-missing',
   'folder-unavailable',
   'pdf-encrypted',
   'file-damaged',

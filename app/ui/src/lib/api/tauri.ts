@@ -218,6 +218,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
       await commands.open_third_party_licenses()
     },
 
+    async reveal_in_folder(path: string): Promise<void> {
+      await commands.reveal_in_folder(path)
+    },
+
     subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void {
       switch (event) {
         case 'job-progress': {
@@ -331,8 +335,9 @@ function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
     output: item.outputs[0]?.path ?? null,
     keptOriginal: false,
     largerThanOriginal: false,
-    inputSize: null,
-    outputSize: null,
+    inputSize: item.size,
+    outputSize:
+      item.outputs.length > 0 ? item.outputs.reduce((total, output) => total + output.size, 0) : null,
     error,
   }
 }
