@@ -835,9 +835,10 @@ S.home={nav:'home',label:'Home',note:'<b>Home.</b> One place to start: drop file
  </div>
  <span class="browse">Looking for something else? <button data-go="cat-pdf">Browse all tools</button></span>
 </div>`};
-S.dropped={nav:'home',label:'Files dropped',note:'<b>Files dropped.</b> Three PDFs and two photos were dropped on Home: the app suggests the tools that fit each kind (START-04).',html:()=>`<div class="page">
+S.dropped={nav:'home',label:'Files dropped',note:'<b>Files dropped.</b> Three PDFs and two photos were dropped on Home: the app suggests the tools that fit each kind. A folder dropped with them is named as unreadable; files of a kind no tool handles are listed the same way (START-04).',html:()=>`<div class="page">
  <div class="ph"><h1>What do you want to do?</h1><span class="spacer"></span><button class="btn btn-ghost" data-go="home">Cancel</button></div>
  <div class="drop active"><div class="d-ico">${ic('upload','lg')}</div><div><b>5 files ready</b><span>3 PDFs · 2 images (HEIC)</span></div></div>
+ <div class="alert warn">${ic('alert')}<div><span>Socle Tools could not open Scans. Drop files rather than folders, and check that each file still opens.</span></div></div>
  <div class="section-label">For the 3 PDFs</div><div class="tools">${[TOOLS.pdf[0],TOOLS.pdf[2],TOOLS.pdf[1]].map(card).join('')}</div>
  <div class="section-label">For the 2 images</div><div class="tools">${TOOLS.images.map(card).join('')}</div></div>`};
 const catPage=(k,label,i,nav)=>({nav,label,note:`<b>${label}.</b> The category page from the sidebar.`,html:()=>`<div class="page"><div class="ph"><h1>${label}</h1></div><div class="tools">${TOOLS[k].map(card).join('')}</div></div>`});
