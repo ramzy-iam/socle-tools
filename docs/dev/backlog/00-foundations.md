@@ -99,7 +99,7 @@ As a maintainer, I store settings in a versioned JSON file and history and logs 
 Refs: ARCHITECTURE §11
 
 ### FND-08 Translations in English and French
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-06
+Release: 0.1 · Persona: maintainer · Status: in progress · Depends on: FND-06
 
 As a maintainer, I have every text in Fluent files, English and French complete, so that adding a language never requires code changes.
 
