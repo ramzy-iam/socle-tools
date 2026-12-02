@@ -88,7 +88,7 @@ As a maintainer, I generate TypeScript bindings for every command, event and opt
 Refs: ARCHITECTURE §2, §7.3
 
 ### FND-07 Settings file and local database
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01
 
 As a maintainer, I store settings in a versioned JSON file and history and logs in SQLite, in the system's standard folders, so that data survives restarts and updates.
 

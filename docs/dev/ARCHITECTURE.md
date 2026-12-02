@@ -476,6 +476,12 @@ Folders come from the operating system's standard locations (Tauri path API):
 
 The portable `.zip` version keeps all of these next to the executable.
 
+**Versions and migrations.**
+
+- `settings.json` carries `schema_version`. Every field has a default, so a file from an older version keeps its choices and gains the new fields; it is then rewritten with the current version. A file from a newer version is read but never written, and changes are refused (`settings-newer-version`). A file that cannot be read is moved to `settings.broken.json` and the defaults are used. Every write goes to a temporary file in the same folder, then is renamed over `settings.json`.
+- The database's schema is a list of steps in the `store` crate, only ever appended. SQLite's `user_version` counts the steps applied, so each runs once, in its own transaction with its version number. A database with more steps than the app knows, written by a newer version, is never changed: it is kept aside as `socle-tools.newer.db` with its companion files, and a new database is created.
+- The cache folder is emptied at each start without following links. A failure there is logged and does not stop the app.
+
 **Storage screen.** Settings → Storage measures each folder above by category (cache, job history, assistant activity, logs, downloaded components) and clears one or all of them. The app, the bundled sidecars and `settings.json` are listed as essential and are never removed; user files and outputs are outside these folders and are never touched.
 
 ---
