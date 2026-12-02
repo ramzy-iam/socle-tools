@@ -9,6 +9,10 @@ async function openPalette(): Promise<HTMLElement> {
   return screen.findByRole('dialog', { name: 'Command palette' })
 }
 
+function optionName(option: HTMLElement): string {
+  return option.querySelector('.font-semibold')?.textContent ?? ''
+}
+
 describe('START-03 criterion 3: Ctrl/Cmd+K opens a palette that finds tools and actions', () => {
   it('opens anywhere with Ctrl+K and finds tools and actions the same way', async () => {
     resetStores()
@@ -50,6 +54,44 @@ describe('START-03 criterion 3: Ctrl/Cmd+K opens a palette that finds tools and 
     expect(await within(dialog).findByRole('option', { name: /Report a problem/ })).toBeTruthy()
   })
 
+  it('finds the same first tool as the Home field for everyday words', async () => {
+    for (const word of ['smaller', 'heic', 'iphone', 'whatsapp']) {
+      resetStores()
+      const { unmount } = renderApp('/')
+      const field = await screen.findByRole('combobox', { name: 'What do you want to do?' })
+      fireEvent.change(field, { target: { value: word } })
+
+      const [homeFirst] = await screen.findAllByRole('option')
+      const dialog = await openPalette()
+      const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
+      fireEvent.change(input, { target: { value: word } })
+
+      const [paletteFirst] = await within(dialog).findAllByRole('option')
+      expect(optionName(paletteFirst)).toBe(optionName(homeFirst))
+      unmount()
+    }
+  })
+
+  it('marks the selected tool with one Enter key box', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('combobox', { name: 'What do you want to do?' })
+    const dialog = await openPalette()
+    const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
+
+    fireEvent.change(input, { target: { value: 'comp' } })
+
+    const options = await within(dialog).findAllByRole('option')
+    const [selected] = options.filter((option) => option.getAttribute('data-selected') === 'true')
+    const keys = selected.querySelectorAll('kbd')
+    const [unselected] = options.filter((option) => option.getAttribute('data-selected') !== 'true')
+
+    expect(keys).toHaveLength(1)
+    expect(keys[0].textContent).toBe('↵')
+    expect(keys[0].parentElement?.className).toContain('group-data-[selected=true]:flex')
+    expect(unselected.querySelector('kbd')?.parentElement?.className).toContain('hidden')
+  })
+
   it('closes with Escape and gives focus back to where it was', async () => {
     resetStores()
     renderApp('/')
@@ -85,6 +127,23 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
     fireEvent.click(back)
 
     expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
+  })
+
+  it('names the category when the palette was opened on a category page', async () => {
+    resetStores()
+    renderApp('/tools/images')
+    await screen.findByRole('heading', { name: 'Images' })
+
+    const dialog = await openPalette()
+    const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
+    fireEvent.change(input, { target: { value: 'resize' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(await screen.findByRole('heading', { name: 'Resize images' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Images' }))
+
+    expect(await screen.findByRole('heading', { name: 'Images' })).toBeTruthy()
   })
 })
 

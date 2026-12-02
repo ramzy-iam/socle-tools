@@ -21,6 +21,20 @@ describe('START-03 criterion 1: Home is one place to start', () => {
     expect(within(tasks).getAllByRole('link')).toHaveLength(4)
     expect(screen.getByRole('link', { name: 'Browse all tools' })).toBeTruthy()
   })
+
+  it('lists every category of this version in the sidebar', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    const mainNav = screen.getByRole('navigation', { name: 'Main' })
+    const categories = within(mainNav)
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/tools/'))
+      .map((link) => link.textContent)
+
+    expect(categories).toEqual(['PDF', 'Images', 'Video and audio', 'Download'])
+  })
 })
 
 describe('START-03 criterion 2: typing everyday words finds the right tool', () => {
@@ -62,5 +76,73 @@ describe('START-03 criterion 2: typing everyday words finds the right tool', () 
     fireEvent.keyDown(input, { key: 'Enter' })
 
     expect(await screen.findByRole('heading', { name: 'Compress images' })).toBeTruthy()
+  })
+
+  it('finds tools with everyday French words', async () => {
+    resetStores({ language: 'fr' })
+    renderApp('/')
+    const input = await screen.findByRole('combobox', { name: 'Que voulez-vous faire ?' })
+
+    const cases: [string, string][] = [
+      ['reduire', 'Compresser un PDF'],
+      ['whatsapp', 'Compresser une vidéo'],
+    ]
+
+    for (const [word, tool] of cases) {
+      fireEvent.change(input, { target: { value: word } })
+
+      const options = await screen.findAllByRole('option')
+      expect(options[0].textContent).toContain(tool)
+      expect(options.map((option) => option.textContent).join(' ')).toContain(tool)
+    }
+  })
+
+  it('marks the active result with one Enter key box', async () => {
+    resetStores()
+    renderApp('/')
+    const input = await homeField()
+
+    fireEvent.change(input, { target: { value: 'smaller' } })
+
+    const options = await screen.findAllByRole('option')
+    const [active] = options.filter((option) => option.getAttribute('aria-selected') === 'true')
+    const keys = active.querySelectorAll('kbd')
+
+    expect(keys).toHaveLength(1)
+    expect(keys[0].textContent).toBe('↵')
+    for (const option of options.filter((option) => option !== active)) {
+      expect(option.querySelectorAll('kbd')).toHaveLength(0)
+    }
+  })
+})
+
+describe('START-03 criterion 4: Back returns where a tool was opened from', () => {
+  it('names Home when the tool came from the Home field', async () => {
+    resetStores()
+    renderApp('/')
+    const input = await homeField()
+
+    fireEvent.change(input, { target: { value: 'merge' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(await screen.findByRole('heading', { name: 'Merge PDF' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
+
+    expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
+  })
+
+  it('names Home when the tool came from a shortcut', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    fireEvent.click(screen.getByRole('link', { name: 'Make a PDF smaller' }))
+
+    expect(await screen.findByRole('heading', { name: 'Compress PDF' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
+
+    expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
   })
 })
