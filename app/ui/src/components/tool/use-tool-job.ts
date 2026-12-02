@@ -33,9 +33,7 @@ export function useToolJob(
   const addFiles = useCallback(
     async (options: AddFilesOptions = {}) => {
       const classified = await api.classify_files(await api.pick_files())
-      const accepted = classified
-        .filter((file) => kinds.includes(file.kind))
-        .map(toToolFile)
+      const accepted = classified.filter((file) => kinds.includes(file.kind)).map(toToolFile)
       setFiles((current) => {
         const next = options.replace ? [] : [...current]
         for (const file of accepted) {

@@ -45,9 +45,7 @@ export function MergePdfPage() {
               void tool.start({ bookmarks })
             }}
           >
-            {tool.files.length > 1
-              ? t('merge-cta', { count: tool.files.length })
-              : t('merge-cta-plain')}
+            {tool.files.length > 1 ? t('merge-cta', { count: tool.files.length }) : t('merge-cta-plain')}
           </Button>
         </Panel>
       </ToolLayout>

@@ -133,6 +133,7 @@ export function LanguageMenu({ compact = false, align = 'start', variant = 'outl
             {LOCALE_CODES.map((code, index) => {
               const selected = code === locale
               return (
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- focus stays on the listbox (aria-activedescendant), which handles the keyboard.
                 <div
                   key={code}
                   id={`${listId}-${code}`}

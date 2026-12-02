@@ -69,11 +69,7 @@ export function AssistantMenu({ assistant }: { assistant: Assistant }) {
       </DropdownMenu.Root>
 
       {permissionsOpen ? (
-        <PermissionsDialog
-          assistant={assistant}
-          kinds={kinds}
-          onClose={() => setPermissionsOpen(false)}
-        />
+        <PermissionsDialog assistant={assistant} kinds={kinds} onClose={() => setPermissionsOpen(false)} />
       ) : null}
     </>
   )

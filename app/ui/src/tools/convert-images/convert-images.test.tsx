@@ -45,9 +45,7 @@ describe('IMG-01 convert images', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add images' }))
     await screen.findByText('photo.heic')
 
-    expect(
-      screen.getAllByText('Not supported yet. This format comes in a later version.'),
-    ).toHaveLength(2)
+    expect(screen.getAllByText('Not supported yet. This format comes in a later version.')).toHaveLength(2)
     const start = mockStartJob('done')
     fireEvent.click(screen.getByRole('button', { name: 'Convert 1 image' }))
 
@@ -80,9 +78,7 @@ describe('IMG-01 convert images', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'WEBP' }))
     expect(screen.queryByRole('slider', { name: /Quality/ })).toBeNull()
-    expect(
-      screen.getByText('WEBP is lossless in this version, so quality does not apply.'),
-    ).toBeTruthy()
+    expect(screen.getByText('WEBP is lossless in this version, so quality does not apply.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('radio', { name: 'AVIF' }))
     expect(screen.getByRole('slider', { name: /Quality/ })).toBeTruthy()

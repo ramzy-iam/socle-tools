@@ -2,7 +2,7 @@
    Import once in the app's main stylesheet:  @import "tailwindcss"; @import "./socle.tailwind.css";
    Token names that Tailwind also uses (--font-sans, --font-mono, --radius-*, --shadow-*, --text-*) are defined
    in socle.css, outside Tailwind's layer, so Socle's values win and utilities such as rounded-md use them. */
-@import "./socle.css";
+@import './socle.css';
 
 /* Dark mode follows data-theme="dark" on <html>, set by the app from the system or the user's choice */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -53,16 +53,33 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-border: var(--sidebar-border);
-  --color-pine-50: var(--pine-50); --color-pine-100: var(--pine-100); --color-pine-200: var(--pine-200);
-  --color-pine-300: var(--pine-300); --color-pine-400: var(--pine-400); --color-pine-500: var(--pine-500);
-  --color-pine-600: var(--pine-600); --color-pine-700: var(--pine-700); --color-pine-800: var(--pine-800);
-  --color-pine-900: var(--pine-900); --color-pine-950: var(--pine-950);
-  --color-pink-50: var(--pink-50); --color-pink-100: var(--pink-100); --color-pink-200: var(--pink-200);
-  --color-pink-300: var(--pink-300); --color-pink-400: var(--pink-400); --color-pink-500: var(--pink-500);
-  --color-pink-600: var(--pink-600); --color-pink-700: var(--pink-700);
+  --color-pine-50: var(--pine-50);
+  --color-pine-100: var(--pine-100);
+  --color-pine-200: var(--pine-200);
+  --color-pine-300: var(--pine-300);
+  --color-pine-400: var(--pine-400);
+  --color-pine-500: var(--pine-500);
+  --color-pine-600: var(--pine-600);
+  --color-pine-700: var(--pine-700);
+  --color-pine-800: var(--pine-800);
+  --color-pine-900: var(--pine-900);
+  --color-pine-950: var(--pine-950);
+  --color-pink-50: var(--pink-50);
+  --color-pink-100: var(--pink-100);
+  --color-pink-200: var(--pink-200);
+  --color-pink-300: var(--pink-300);
+  --color-pink-400: var(--pink-400);
+  --color-pink-500: var(--pink-500);
+  --color-pink-600: var(--pink-600);
+  --color-pink-700: var(--pink-700);
 }
 
 @layer base {
-  * { @apply border-border; }
-  body { @apply bg-background text-foreground; font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans); }
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans);
+  }
 }

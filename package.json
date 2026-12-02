@@ -1,0 +1,21 @@
+{
+  "name": "socle-tools",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "tauri": "tauri",
+    "test": "pnpm --filter socle-tools-ui test",
+    "format": "prettier --write .",
+    "check-locales": "node scripts/check-locales.js",
+    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && prettier --check . && pnpm --filter socle-tools-ui typecheck && pnpm --filter socle-tools-ui lint && pnpm --filter socle-tools-ui test && node --test scripts/check-locales.test.js && node scripts/check-locales.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "prettier": "3.10.1"
+  }
+}

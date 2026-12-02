@@ -50,7 +50,12 @@ function accessibleName(element: HTMLElement): string {
       .join(' ')
       .trim()
   }
-  return (element.getAttribute('aria-label') ?? element.textContent ?? element.getAttribute('title') ?? '').trim()
+  return (
+    element.getAttribute('aria-label') ??
+    element.textContent ??
+    element.getAttribute('title') ??
+    ''
+  ).trim()
 }
 
 afterEach(() => {

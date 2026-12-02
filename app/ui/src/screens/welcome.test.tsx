@@ -46,15 +46,10 @@ describe('criterion 2: the language menu sits in the top-right corner before any
 
     const trigger = await screen.findByRole('button', { name: 'Language: English' })
     const heading = screen.getByRole('heading', { name: HEADLINE })
-    expect(
-      trigger.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(trigger.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     fireEvent.click(trigger)
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'English',
-      'Français',
-    ])
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English', 'Français'])
     expect(screen.getByText('More languages are added as translations are ready.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('option', { name: 'Français' }))
@@ -82,9 +77,7 @@ describe('criterion 2: a light/dark toggle next to the language menu starts on t
     expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeTruthy()
     expect(toggle.querySelector('svg')?.getAttribute('class')).toContain('lucide-sun')
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(screen.getByRole('img', { name: ANIMATION }).getAttribute('src')).toContain(
-      'animated-on-dark',
-    )
+    expect(screen.getByRole('img', { name: ANIMATION }).getAttribute('src')).toContain('animated-on-dark')
     await waitFor(async () => {
       expect((await api.get_settings()).theme).toBe('dark')
     })
@@ -179,9 +172,7 @@ describe('criterion 4: dark mode uses the dark panel and the dark animation', ()
 
   it('draws the dark animation without a solid background behind the mark', () => {
     const rects = motionDarkSource.match(/<rect\b[^>]*>/g) ?? []
-    const backgroundRects = rects.filter(
-      (rect) => /width="456"/.test(rect) && /height="336"/.test(rect),
-    )
+    const backgroundRects = rects.filter((rect) => /width="456"/.test(rect) && /height="336"/.test(rect))
 
     expect(backgroundRects).toEqual([])
     expect(motionDarkSource).not.toContain('fill="#0B4F4A"')

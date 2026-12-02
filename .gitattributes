@@ -1,0 +1,9 @@
+# One line ending everywhere, whatever the system's Git settings, so that
+# formatters and checks agree on Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.ico binary
+*.icns binary
+*.woff2 binary

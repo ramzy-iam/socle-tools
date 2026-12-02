@@ -55,8 +55,6 @@ describe('PDF-02 split a PDF or extract pages', () => {
     fireEvent.change(screen.getByLabelText('Pages to extract'), { target: { value: '25' } })
 
     expect(screen.getByText('This PDF has 20 pages. Page 25 does not exist.')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Extract pages' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
+    expect((screen.getByRole('button', { name: 'Extract pages' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

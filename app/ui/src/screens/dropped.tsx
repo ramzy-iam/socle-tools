@@ -48,7 +48,9 @@ export function DroppedScreen() {
             <Upload className="size-5" aria-hidden />
           </span>
           <span className="min-w-0">
-            <b className="block text-[15px] font-semibold">{t('dropped-files-ready', { count: files.length })}</b>
+            <b className="block text-[15px] font-semibold">
+              {t('dropped-files-ready', { count: files.length })}
+            </b>
             <span className="text-muted-foreground">{summary}</span>
           </span>
         </div>

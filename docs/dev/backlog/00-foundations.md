@@ -20,7 +20,7 @@ Goal: the base every feature stands on: workspace, engine, queue, output rules, 
 ---
 
 ### FND-01 Workspace and local quality gates
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: —
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: —
 
 As a maintainer, I have a Rust workspace and a Tauri + React app that build and pass every check on my Windows computer with one command, so that each change is verified before it is merged.
 

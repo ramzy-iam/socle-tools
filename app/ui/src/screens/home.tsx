@@ -44,13 +44,24 @@ export function HomeScreen() {
         <HomeSearch />
       </section>
 
-      <div role="group" aria-label={t('home-common-tasks')} className="flex max-w-[760px] flex-wrap justify-center gap-2">
+      <div
+        role="group"
+        aria-label={t('home-common-tasks')}
+        className="flex max-w-[760px] flex-wrap justify-center gap-2"
+      >
         {SHORTCUTS.map((shortcut) => {
           const entry = findTool(shortcut.toolId)
           if (!entry) {
             return null
           }
-          return <ShortcutChip key={shortcut.toolId} entry={entry} labelKey={shortcut.labelKey} icon={shortcut.icon} />
+          return (
+            <ShortcutChip
+              key={shortcut.toolId}
+              entry={entry}
+              labelKey={shortcut.labelKey}
+              icon={shortcut.icon}
+            />
+          )
         })}
       </div>
 

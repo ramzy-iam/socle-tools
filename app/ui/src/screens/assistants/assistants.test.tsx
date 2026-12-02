@@ -72,9 +72,7 @@ describe('criterion MCP-02: connect an assistant in one click', () => {
     expect(screen.getByText('Cursor')).toBeTruthy()
     expect(screen.getAllByText('Not connected')).toHaveLength(2)
     expect(screen.getByText('Not installed on this computer')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Connect Cursor' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
+    expect((screen.getByRole('button', { name: 'Connect Cursor' }) as HTMLButtonElement).disabled).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Connect VS Code' }))
     const dialog = await screen.findByRole('dialog', { name: 'Connect VS Code' })
@@ -105,9 +103,7 @@ describe('criterion MCP-03: choose the folders an assistant can use', () => {
   it('adds and removes an allowed folder', async () => {
     await openAssistants()
 
-    expect(
-      screen.getByText('No folder yet. Add one so assistants can work on your files.'),
-    ).toBeTruthy()
+    expect(screen.getByText('No folder yet. Add one so assistants can work on your files.')).toBeTruthy()
 
     vi.spyOn(api, 'pick_folder').mockResolvedValue('~/Documents/Work')
     fireEvent.click(screen.getByRole('button', { name: 'Add a folder' }))
@@ -219,9 +215,7 @@ describe('criterion MCP-07: see what assistants did', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
 
-    expect(
-      await screen.findByText('Nothing yet. Every action an assistant takes appears here.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('Nothing yet. Every action an assistant takes appears here.')).toBeTruthy()
     expect(screen.queryByText('Refused · folder not allowed')).toBeNull()
     expect(details?.querySelector('summary')?.textContent).toContain('last 30 days · 0 actions')
   })
@@ -257,9 +251,7 @@ describe('criterion MCP-09: choose what each assistant may do without asking', (
     await openPermissions()
 
     expect(screen.getByRole('radio', { name: /^Ask first/ }).getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByRole('radio', { name: /^Full access/ }).getAttribute('aria-checked')).toBe(
-      'false',
-    )
+    expect(screen.getByRole('radio', { name: /^Full access/ }).getAttribute('aria-checked')).toBe('false')
     const files = screen.getByRole('switch', { name: 'Work on files in allowed folders' })
     const downloads = screen.getByRole('switch', { name: 'Download from the internet' })
     expect(files.getAttribute('aria-checked')).toBe('true')
@@ -267,9 +259,7 @@ describe('criterion MCP-09: choose what each assistant may do without asking', (
 
     fireEvent.click(downloads)
     expect(downloads.getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByRole('radio', { name: /^Full access/ }).getAttribute('aria-checked')).toBe(
-      'true',
-    )
+    expect(screen.getByRole('radio', { name: /^Full access/ }).getAttribute('aria-checked')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(await screen.findByText('Full access')).toBeTruthy()
@@ -306,11 +296,7 @@ describe('criterion MCP-09: choose what each assistant may do without asking', (
 
   it('shows a kind added by a later version, asking first by default', async () => {
     resetStores()
-    vi.spyOn(api, 'list_permission_kinds').mockResolvedValue([
-      'process-files',
-      'download',
-      'install-module',
-    ])
+    vi.spyOn(api, 'list_permission_kinds').mockResolvedValue(['process-files', 'download', 'install-module'])
     renderApp('/assistants')
     await screen.findByRole('heading', { name: 'AI assistants' })
     fireEvent.click(screen.getByRole('switch', { name: 'Allow AI assistants' }))

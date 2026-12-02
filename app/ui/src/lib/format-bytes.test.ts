@@ -4,7 +4,7 @@ import { createTranslator } from './i18n/messages'
 
 const flat = (value: string): string => value.replace(/\s/g, ' ')
 
-describe('criterion 2: a size reads in the user\'s language', () => {
+describe("criterion 2: a size reads in the user's language", () => {
   it('shows 1 536 000 000 bytes as 1,5 Go in French and 1.5 GB in English', () => {
     expect(flat(formatBytes(1_536_000_000, createTranslator('fr')))).toBe('1,5 Go')
     expect(formatBytes(1_536_000_000, createTranslator('en'))).toBe('1.5 GB')

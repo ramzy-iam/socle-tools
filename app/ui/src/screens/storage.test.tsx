@@ -31,9 +31,7 @@ function stubbedStorage() {
     return Promise.resolve(snapshot(current.categories))
   })
   vi.spyOn(api, 'free_up_space').mockImplementation(() => {
-    current = snapshot(
-      current.categories.map((entry) => (entry.removable ? { ...entry, bytes: 0 } : entry)),
-    )
+    current = snapshot(current.categories.map((entry) => (entry.removable ? { ...entry, bytes: 0 } : entry)))
     return Promise.resolve(snapshot(current.categories))
   })
 }
@@ -156,13 +154,13 @@ describe('criterion 4: files and results are never deleted', () => {
     resetStores()
     renderApp('/settings/storage')
 
-    expect(await screen.findByText(/Your files and results are not counted and are never touched/)).toBeTruthy()
+    expect(
+      await screen.findByText(/Your files and results are not counted and are never touched/),
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Free up 143 MB' }))
     fireEvent.click(screen.getByRole('button', { name: 'Free up' }))
 
-    expect(
-      await screen.findByText(/Your files and results were not touched/),
-    ).toBeTruthy()
+    expect(await screen.findByText(/Your files and results were not touched/)).toBeTruthy()
     expect(pickFiles).not.toHaveBeenCalled()
     expect(reveal).not.toHaveBeenCalled()
   })

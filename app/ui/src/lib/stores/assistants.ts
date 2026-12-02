@@ -86,10 +86,13 @@ export const useAssistantsStore = create<AssistantsState>((set, get) => ({
     set({ pending: [...get().pending.filter((item) => item.id !== request.id), request] })
 
     const remaining = new Date(request.expiresAt).getTime() - Date.now()
-    const timer = setTimeout(() => {
-      expiryTimers.delete(request.id)
-      void get().answer(request.id, false, false)
-    }, Math.max(0, remaining))
+    const timer = setTimeout(
+      () => {
+        expiryTimers.delete(request.id)
+        void get().answer(request.id, false, false)
+      },
+      Math.max(0, remaining),
+    )
     expiryTimers.set(request.id, timer)
   },
 
@@ -97,10 +100,7 @@ export const useAssistantsStore = create<AssistantsState>((set, get) => ({
     clearExpiry(requestId)
     set({ pending: get().pending.filter((request) => request.id !== requestId) })
     await api.answer_confirmation(requestId, allow, alwaysAllow)
-    const [assistants, activity] = await Promise.all([
-      api.list_assistants(),
-      api.list_assistant_activity(),
-    ])
+    const [assistants, activity] = await Promise.all([api.list_assistants(), api.list_assistant_activity()])
     set({ assistants, activity: recentActivity(activity) })
   },
 

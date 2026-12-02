@@ -25,7 +25,8 @@ export default defineConfig({
     },
   },
   build: {
-    target: process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari13',
+    // The oldest supported webviews (ARCHITECTURE §14): WebView2 and WebKitGTK are newer than these.
+    target: ['chrome111', 'safari16.4'],
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
   },

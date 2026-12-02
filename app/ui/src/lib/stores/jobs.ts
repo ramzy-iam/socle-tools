@@ -26,7 +26,12 @@ export const useJobsStore = create<JobsState>((set, get) => ({
   mergeJobs(jobs) {
     const current = get().jobs
     set({
-      jobs: jobs.map((job) => mergeJob(job, current.find((existing) => existing.id === job.id))),
+      jobs: jobs.map((job) =>
+        mergeJob(
+          job,
+          current.find((existing) => existing.id === job.id),
+        ),
+      ),
     })
   },
   addJob(job) {
@@ -42,9 +47,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
           ...job,
           state: 'running',
           items: job.items.map((item, itemIndex) =>
-            itemIndex === index && isActive(item.state)
-              ? { ...item, state: 'running', progress }
-              : item,
+            itemIndex === index && isActive(item.state) ? { ...item, state: 'running', progress } : item,
           ),
         }
       }),
@@ -63,7 +66,12 @@ export const useJobsStore = create<JobsState>((set, get) => ({
               ? {
                   ...item,
                   state,
-                  progress: state === 'done' ? 100 : state === 'failed' || state === 'cancelled' ? null : item.progress,
+                  progress:
+                    state === 'done'
+                      ? 100
+                      : state === 'failed' || state === 'cancelled'
+                        ? null
+                        : item.progress,
                   error,
                 }
               : item,
@@ -90,9 +98,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
   applyFailed(jobId, error) {
     set({
       jobs: get().jobs.map((job) =>
-        job.id === jobId
-          ? { ...job, state: 'failed', error: error ?? firstItemError(job) }
-          : job,
+        job.id === jobId ? { ...job, state: 'failed', error: error ?? firstItemError(job) } : job,
       ),
     })
   },
@@ -143,8 +149,7 @@ function mergeItem(loaded: JobItem, previous: JobItem | undefined): JobItem {
     ...loaded,
     output: loaded.output ?? previous.output,
     keptOriginal: loaded.output === null ? previous.keptOriginal : loaded.keptOriginal,
-    largerThanOriginal:
-      loaded.output === null ? previous.largerThanOriginal : loaded.largerThanOriginal,
+    largerThanOriginal: loaded.output === null ? previous.largerThanOriginal : loaded.largerThanOriginal,
     inputSize: loaded.inputSize ?? previous.inputSize,
     outputSize: loaded.outputSize ?? previous.outputSize,
     error: mergeError(loaded.error, previous.error),

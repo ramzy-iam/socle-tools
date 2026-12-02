@@ -16,7 +16,6 @@ import { useNavigationStore } from '@/lib/stores/navigation'
 import { useSettingsStore } from '@/lib/stores/settings'
 import { useApplyTheme } from '@/lib/theme'
 import { Sidebar } from './sidebar'
-import { Titlebar } from './titlebar'
 
 export function AppShell() {
   useApplyTheme()
@@ -157,7 +156,6 @@ export function AppShell() {
         >
           {t('skip-to-content')}
         </a>
-        <Titlebar />
         <div className="shell-body min-h-0 flex-1" data-collapsed={collapsed}>
           <Sidebar inert={pathname === '/welcome'} />
           <main

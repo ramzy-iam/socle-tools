@@ -60,18 +60,38 @@ body {
   z-index: -2;
   background: linear-gradient(180deg, var(--pine-50), var(--pine-100));
   background:
-    radial-gradient(120% 90% at 12% 0%, color-mix(in srgb, var(--pine-200) 70%, transparent), transparent 60%),
-    radial-gradient(90% 80% at 92% 10%, color-mix(in srgb, var(--pink-200) 75%, transparent), transparent 55%),
-    radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--pine-400) 55%, transparent), transparent 60%),
+    radial-gradient(
+      120% 90% at 12% 0%,
+      color-mix(in srgb, var(--pine-200) 70%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 92% 10%,
+      color-mix(in srgb, var(--pink-200) 75%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      120% 120% at 50% 120%,
+      color-mix(in srgb, var(--pine-400) 55%, transparent),
+      transparent 60%
+    ),
     linear-gradient(180deg, var(--pine-50), var(--pine-100));
 }
 
 [data-theme='dark'] .welcome-stage::before {
   background: linear-gradient(180deg, var(--pine-800), var(--pine-950));
   background:
-    radial-gradient(110% 90% at 10% 0%, color-mix(in srgb, var(--pine-500) 55%, transparent), transparent 60%),
+    radial-gradient(
+      110% 90% at 10% 0%,
+      color-mix(in srgb, var(--pine-500) 55%, transparent),
+      transparent 60%
+    ),
     radial-gradient(80% 70% at 95% 8%, color-mix(in srgb, var(--pink-400) 30%, transparent), transparent 55%),
-    radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--pine-400) 40%, transparent), transparent 60%),
+    radial-gradient(
+      120% 120% at 50% 120%,
+      color-mix(in srgb, var(--pine-400) 40%, transparent),
+      transparent 60%
+    ),
     linear-gradient(180deg, var(--pine-800), var(--pine-950));
 }
 

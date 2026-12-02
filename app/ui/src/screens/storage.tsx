@@ -207,10 +207,7 @@ export function StorageScreen() {
           </Button>
         </div>
 
-        <div
-          className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-secondary"
-          aria-hidden="true"
-        >
+        <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
           {usage.categories.map((category) => (
             <span
               key={category.id}
@@ -263,10 +260,7 @@ export function StorageScreen() {
                 aria-busy={clearing}
                 className="flex items-center gap-3.5 border-t border-border py-3.5 first:border-t-0"
               >
-                <span
-                  className={cn('size-2.5 shrink-0 rounded-[3px]', copy.swatch)}
-                  aria-hidden="true"
-                />
+                <span className={cn('size-2.5 shrink-0 rounded-[3px]', copy.swatch)} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{name}</p>
                   <p className="text-sm text-muted-foreground">{t(copy.description)}</p>
@@ -279,9 +273,7 @@ export function StorageScreen() {
                   size="sm"
                   disabled={busy || cleared}
                   aria-label={t(
-                    category.id === 'components'
-                      ? 'storage-remove-category'
-                      : 'storage-clear-category',
+                    category.id === 'components' ? 'storage-remove-category' : 'storage-clear-category',
                     { name },
                   )}
                   onClick={() => void clearCategory(category.id)}
@@ -327,9 +319,7 @@ export function StorageScreen() {
             <DialogTitle>
               {t('storage-confirm-title', { size: formatBytes(reclaimable, translator) })}
             </DialogTitle>
-            <DialogDescription className="mt-1.5">
-              {t('storage-confirm-body')}
-            </DialogDescription>
+            <DialogDescription className="mt-1.5">{t('storage-confirm-body')}</DialogDescription>
           </div>
           <div className="flex justify-end gap-2 border-t border-border bg-surface-sunken px-5 py-3.5">
             <Button

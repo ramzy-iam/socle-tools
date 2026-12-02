@@ -98,9 +98,7 @@ describe('IMG-03 resize images', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add images' }))
     await screen.findByText('photo.heic')
 
-    expect(
-      screen.getAllByText('Not supported yet. This format comes in a later version.'),
-    ).toHaveLength(2)
+    expect(screen.getAllByText('Not supported yet. This format comes in a later version.')).toHaveLength(2)
     const start = mockStartJob('done')
     fireEvent.click(screen.getByRole('button', { name: 'Resize 3 images' }))
 

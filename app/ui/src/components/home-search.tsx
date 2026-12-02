@@ -32,6 +32,7 @@ export function HomeSearch() {
 
   return (
     <div className="relative w-full max-w-[520px] text-start">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a mouse convenience that focuses the input; the keyboard reaches the input directly. */}
       <div
         className="flex h-12 cursor-text items-center gap-2 rounded-[14px] border border-input bg-surface px-3.5 text-muted-foreground shadow-[var(--shadow-md)] transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20"
         onClick={() => inputRef.current?.focus()}

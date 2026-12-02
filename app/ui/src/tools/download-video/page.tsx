@@ -19,12 +19,7 @@ import { useFluent } from '@/lib/i18n/context'
 import type { Translator } from '@/lib/i18n/messages'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTimestamp } from './format'
-import {
-  qualityLabelKey,
-  recommendedQualityId,
-  smallestVideoQualityId,
-  sortQualities,
-} from './qualities'
+import { qualityLabelKey, recommendedQualityId, smallestVideoQualityId, sortQualities } from './qualities'
 import { useDownloadJob } from './use-download-job'
 
 function qualityTitle(quality: DownloadQuality, translator: Translator): string {
@@ -39,7 +34,10 @@ function qualityDetail(quality: DownloadQuality, translator: Translator): string
   if (quality.height === null) {
     return translator.t('download-quality-audio-detail')
   }
-  return translator.t('download-quality-resolution', { height: String(quality.height), format: quality.format })
+  return translator.t('download-quality-resolution', {
+    height: String(quality.height),
+    format: quality.format,
+  })
 }
 
 function actionLabel(quality: DownloadQuality | null, translator: Translator): string {
@@ -209,7 +207,9 @@ export function DownloadVideoPage() {
                     </span>
                     <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
                       <b className="font-semibold">{qualityTitle(quality, translator)}</b>
-                      <span className="text-[13px] text-muted-foreground">{qualityDetail(quality, translator)}</span>
+                      <span className="text-[13px] text-muted-foreground">
+                        {qualityDetail(quality, translator)}
+                      </span>
                     </span>
                     {quality.id === recommendedId ? (
                       <span className="inline-flex h-[22px] items-center rounded-full bg-primary-soft px-2 text-sm font-semibold text-primary-soft-foreground">

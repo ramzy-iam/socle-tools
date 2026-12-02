@@ -1,0 +1,10 @@
+# Generated, vendored or owned elsewhere: never reformatted.
+pnpm-lock.yaml
+app/ui/src/lib/bindings.ts
+app/src-tauri/gen/
+docs/
+.agents/
+.claude/
+.opencode/
+*.md
+app/ui/src/assets/
