@@ -52,6 +52,14 @@ describe('criterion 3: an engine error code is shown with its Fluent message', (
       'folder-unavailable',
       'operation-panicked',
       'cancelled',
+      'options-invalid',
+      'file-kind-not-accepted',
+      'unknown-tool',
+      'job-no-files',
+      'job-unknown',
+      'job-failed',
+      'too-many-paths',
+      'classify-failed',
     ]
 
     for (const code of engineCodes) {

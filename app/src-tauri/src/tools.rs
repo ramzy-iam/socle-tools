@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use anyhow::Context;
 use serde::Serialize;
 use socle_engine::files::FileKind;
@@ -29,12 +31,13 @@ impl ToolInfo {
 /// A duplicate operation id stops the start-up: the id is also the MCP tool name.
 pub fn start(app: &App) -> anyhow::Result<()> {
     let registry = Registry::builtin().context("cannot list the operations")?;
-    app.manage(registry);
+    // Shared with the job queue (`jobs::start`).
+    app.manage(Arc::new(registry));
     Ok(())
 }
 
 #[tauri::command]
-pub fn list_tools(registry: State<'_, Registry>) -> Vec<ToolInfo> {
+pub fn list_tools(registry: State<'_, Arc<Registry>>) -> Vec<ToolInfo> {
     tool_infos(&registry)
 }
 
@@ -45,6 +48,8 @@ fn tool_infos(registry: &Registry) -> Vec<ToolInfo> {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
+    use socle_engine::job::JobContext;
+    use socle_engine::operation::{Item, OpError, RunFuture};
 
     use super::*;
 
@@ -66,8 +71,21 @@ mod tests {
             })
         }
 
+        fn check_options(&self, _options: &serde_json::Value) -> Result<(), OpError> {
+            Ok(())
+        }
+
         fn resource(&self) -> Resource {
             Resource::Cpu
+        }
+
+        fn run<'a>(
+            &'a self,
+            _item: Item,
+            _options: serde_json::Value,
+            _ctx: &'a JobContext,
+        ) -> RunFuture<'a> {
+            Box::pin(async { Ok(Vec::new()) })
         }
     }
 

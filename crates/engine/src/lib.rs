@@ -1,6 +1,19 @@
 //! Operations, job queue, file types and output rules. Knows nothing of Tauri or the interface (ARCHITECTURE §5).
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 pub mod files;
 pub mod image_convert;
+pub mod job;
 pub mod operation;
+mod progress;
+pub mod queue;
 pub mod registry;
+#[cfg(debug_assertions)]
+pub mod test_wait;
+
+/// The engine never panics while it holds one of its locks, so a poisoned lock still holds
+/// consistent data: it is used rather than turned into a second failure.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}

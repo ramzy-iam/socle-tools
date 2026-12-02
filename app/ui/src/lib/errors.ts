@@ -39,6 +39,8 @@ export const ERROR_CODES = [
   'options-invalid',
   'file-kind-not-accepted',
   'unknown-tool',
+  'job-no-files',
+  'job-unknown',
   'too-many-paths',
   'classify-failed',
   'test-wait-failed',

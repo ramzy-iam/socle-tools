@@ -73,8 +73,9 @@ fn format(
 mod tests {
     use std::io;
 
-    use socle_engine::files::FileError;
+    use socle_engine::files::{CLASSIFY_FAILED, FileError, TOO_MANY_PATHS};
     use socle_engine::registry::RegistryError;
+    use socle_engine::{job, operation, queue};
     use socle_store::settings::SettingsError;
 
     use super::*;
@@ -124,7 +125,7 @@ mod tests {
     /// in its `ERROR_CODES`, and `check-locales` fails on an `error-` message missing there, so a
     /// message found here is also one the interface shows.
     fn codes_sent_to_the_interface() -> Vec<&'static str> {
-        vec![
+        let mut codes = vec![
             FileError::NotAbsolute.code(),
             FileError::NotLocal.code(),
             FileError::NotRegular.code(),
@@ -134,10 +135,21 @@ mod tests {
             SettingsError::OutputFolderInvalid.code(),
             SettingsError::NewerVersion(99).code(),
             SettingsError::Read(io::Error::other("test")).code(),
-            crate::files::TOO_MANY_PATHS,
-            crate::files::CLASSIFY_FAILED,
+            TOO_MANY_PATHS,
+            CLASSIFY_FAILED,
             crate::logs::FOLDER_UNAVAILABLE,
-        ]
+            operation::OPTIONS_INVALID,
+            job::CANCELLED,
+            queue::UNKNOWN_TOOL,
+            queue::FILE_KIND_NOT_ACCEPTED,
+            queue::JOB_NO_FILES,
+            queue::JOB_UNKNOWN,
+            queue::JOB_FAILED,
+            queue::OPERATION_PANICKED,
+        ];
+        #[cfg(debug_assertions)]
+        codes.push(socle_engine::test_wait::TEST_WAIT_FAILED);
+        codes
     }
 
     #[test]

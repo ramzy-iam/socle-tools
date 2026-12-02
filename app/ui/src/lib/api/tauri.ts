@@ -1,12 +1,33 @@
 import type {
   ClassifiedFile as ClassifiedFileBinding,
   FileKind as EngineFileKind,
+  ItemState as EngineItemState,
+  Job as EngineJob,
+  JobItemState as EngineJobItemState,
+  JsonValue,
   SettingsChanges as SettingsChangesBinding,
   SettingsView as SettingsViewBinding,
   ToolInfo,
 } from '../bindings'
-import { commands } from '../bindings'
-import type { AppApi, ClassifiedFile, FileKind, Settings, SettingsChanges, ToolDescriptor } from './api'
+import { commands, events } from '../bindings'
+import type {
+  AppApi,
+  AppEvents,
+  ClassifiedFile,
+  EngineError,
+  FileKind,
+  Job,
+  JobDoneEvent,
+  JobFailedEvent,
+  JobItemStateEvent,
+  JobOrigin,
+  JobProgressEvent,
+  JobState,
+  Settings,
+  SettingsChanges,
+  StartJobInput,
+  ToolDescriptor,
+} from './api'
 
 // The engine names the concrete format; the screens group by medium.
 const MEDIA_KIND: Record<EngineFileKind, FileKind> = {
@@ -34,9 +55,52 @@ export function mediaKindOf(kind: EngineFileKind | null): FileKind {
   return kind ? MEDIA_KIND[kind] : 'other'
 }
 
-// Inside Tauri the commands the Rust core has go to the generated bindings; the
-// fallback keeps answering everything the backend does not have yet.
+interface TrackedJob {
+  createdAt: string
+  origin: JobOrigin
+  finished: boolean
+}
+
+// Inside Tauri the job commands and events come from the Rust core; the fallback
+// keeps answering the commands the backend does not have yet.
 export function createTauriApi(fallback: AppApi): AppApi {
+  // Keeps createdAt and origin stable while a job is in the queue, and remembers which
+  // jobs have finished so `clear_finished` can forget them.
+  const tracked = new Map<string, TrackedJob>()
+  let failedStarts = 0
+
+  function remember(id: string, origin: JobOrigin, finished: boolean): TrackedJob {
+    const meta = tracked.get(id)
+    if (meta) {
+      meta.finished = finished
+      return meta
+    }
+    const created = { createdAt: new Date().toISOString(), origin, finished }
+    tracked.set(id, created)
+    return created
+  }
+
+  function markFinished(jobId: string): void {
+    const meta = tracked.get(jobId)
+    if (meta) {
+      meta.finished = true
+    }
+  }
+
+  function toJob(job: EngineJob): Job {
+    const meta = remember(job.id, 'user', isFinished(job.state))
+    const items = job.items.map(toJobItem)
+    return {
+      id: job.id,
+      toolId: job.tool_id,
+      state: job.state,
+      origin: meta.origin,
+      items,
+      createdAt: meta.createdAt,
+      error: job.state === 'failed' ? firstItemError(items) : null,
+    }
+  }
+
   return {
     ...fallback,
 
@@ -48,6 +112,83 @@ export function createTauriApi(fallback: AppApi): AppApi {
     async classify_files(paths: string[]): Promise<ClassifiedFile[]> {
       const files = await commands.classify_files(paths)
       return files.map(toClassifiedFile)
+    },
+
+    async start_job(input: StartJobInput): Promise<Job> {
+      const origin = input.origin ?? 'user'
+      try {
+        const id = await commands.start_job(input.toolId, input.files, toOptions(input.options))
+        const meta = remember(id, origin, false)
+        return {
+          id,
+          toolId: input.toolId,
+          state: 'queued',
+          origin: meta.origin,
+          items: input.files.map((path) => ({
+            path,
+            state: 'queued',
+            progress: null,
+            output: null,
+            keptOriginal: false,
+            largerThanOriginal: false,
+            inputSize: null,
+            outputSize: null,
+            error: null,
+          })),
+          createdAt: meta.createdAt,
+          error: null,
+        }
+      } catch (rejection) {
+        // The command rejects with a bare code, and the tool pages do not surface a
+        // thrown error: hand them a failed job so the queue shows the message.
+        failedStarts += 1
+        const error = rejectedStartError(rejection, input.files[0])
+        return {
+          id: `start-failed-${failedStarts}`,
+          toolId: input.toolId,
+          state: 'failed',
+          origin,
+          items: input.files.map((path) => ({
+            path,
+            state: 'failed',
+            progress: null,
+            output: null,
+            keptOriginal: false,
+            largerThanOriginal: false,
+            inputSize: null,
+            outputSize: null,
+            error,
+          })),
+          createdAt: new Date().toISOString(),
+          error,
+        }
+      }
+    },
+
+    async cancel_job(jobId: string): Promise<void> {
+      await commands.cancel_job(jobId)
+      markFinished(jobId)
+    },
+
+    async list_jobs(): Promise<Job[]> {
+      const jobs = await commands.list_jobs()
+      const listed = new Set(jobs.map((job) => job.id))
+      for (const id of [...tracked.keys()]) {
+        if (!listed.has(id)) {
+          tracked.delete(id)
+        }
+      }
+      return jobs.map(toJob)
+    },
+
+    async clear_finished(): Promise<void> {
+      // Rust now forgets the finished jobs; the tracked map forgets them too.
+      await commands.clear_finished()
+      for (const id of [...tracked.keys()]) {
+        if (tracked.get(id)?.finished) {
+          tracked.delete(id)
+        }
+      }
     },
 
     async get_settings(): Promise<Settings> {
@@ -65,7 +206,118 @@ export function createTauriApi(fallback: AppApi): AppApi {
     async open_third_party_licenses(): Promise<void> {
       await commands.open_third_party_licenses()
     },
+
+    subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void {
+      switch (event) {
+        case 'job-progress': {
+          const onProgress = handler as (event: JobProgressEvent) => void
+          return attach(() =>
+            events.job_progress((payload) => {
+              for (const entry of payload.items) {
+                onProgress({
+                  jobId: payload.job_id,
+                  item: entry.item,
+                  progress: entry.progress.type === 'percent' ? entry.progress.value : null,
+                })
+              }
+            }),
+          )
+        }
+        case 'job-item-state': {
+          const onItemState = handler as (event: JobItemStateEvent) => void
+          return attach(() => events.job_item_state((payload) => onItemState(toItemStateEvent(payload))))
+        }
+        case 'job-done': {
+          const onDone = handler as (event: JobDoneEvent) => void
+          return attach(() =>
+            events.job_done((payload) => {
+              markFinished(payload.job_id)
+              onDone({ jobId: payload.job_id })
+            }),
+          )
+        }
+        case 'job-failed': {
+          const onFailed = handler as (event: JobFailedEvent) => void
+          return attach(() =>
+            events.job_failed((payload) => {
+              markFinished(payload.job_id)
+              onFailed({ jobId: payload.job_id, error: null })
+            }),
+          )
+        }
+        default:
+          return fallback.subscribe(event, handler)
+      }
+    },
   }
+}
+
+function attach(start: () => Promise<() => void>): () => void {
+  let active = true
+  let unlisten: (() => void) | null = null
+  void start()
+    .then((stop) => {
+      if (active) {
+        unlisten = stop
+        return
+      }
+      stop()
+    })
+    .catch((error: unknown) => {
+      console.error('job events: listener not attached', error)
+    })
+  return () => {
+    active = false
+    unlisten?.()
+    unlisten = null
+  }
+}
+
+function toItemStateEvent(payload: EngineJobItemState): JobItemStateEvent {
+  const { state, error } = toItemState(payload.state)
+  return { jobId: payload.job_id, item: payload.item, state, error }
+}
+
+function toItemState(state: EngineItemState): { state: JobState; error: EngineError | null } {
+  if (state.state === 'failed') {
+    return { state: 'failed', error: { code: state.error.code, args: { ...state.error.args } } }
+  }
+  return { state: state.state, error: null }
+}
+
+function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
+  const { state, error } = toItemState(item.state)
+  return {
+    path: item.path,
+    state,
+    progress: state === 'done' ? 100 : null,
+    output: item.outputs[0]?.path ?? null,
+    keptOriginal: false,
+    largerThanOriginal: false,
+    inputSize: null,
+    outputSize: null,
+    error,
+  }
+}
+
+function firstItemError(items: Job['items']): EngineError {
+  return items.find((item) => item.error)?.error ?? { code: 'job-failed', args: {} }
+}
+
+function isFinished(state: JobState): boolean {
+  return state === 'done' || state === 'failed' || state === 'cancelled'
+}
+
+// The engine rejects a start with a bare code; the first file is the only name at hand
+// for the messages that take one.
+function rejectedStartError(rejection: unknown, firstFile: string | undefined): EngineError {
+  const code = typeof rejection === 'string' ? rejection : 'job-failed'
+  return { code, args: firstFile ? { name: fileName(firstFile) } : {} }
+}
+
+function fileName(path: string): string {
+  const parts = path.split(/[\\/]/)
+  return parts[parts.length - 1] ?? path
 }
 
 function toSettings(view: SettingsViewBinding): Settings {
@@ -89,6 +341,11 @@ function toSettingsChanges(changes: SettingsChanges): SettingsChangesBinding {
   if (changes.welcomeSeen !== undefined) result.welcome_seen = changes.welcomeSeen
   if (changes.sidebarCollapsed !== undefined) result.sidebar_collapsed = changes.sidebarCollapsed
   return result
+}
+
+// The tool screens only pass JSON values.
+function toOptions(options: Record<string, unknown> | undefined): JsonValue {
+  return (options ?? {}) as JsonValue
 }
 
 function toToolDescriptor(tool: ToolInfo): ToolDescriptor {

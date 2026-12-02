@@ -3,6 +3,7 @@
 
 mod bindings;
 mod files;
+mod jobs;
 mod licenses;
 mod locales;
 mod logs;
@@ -19,6 +20,7 @@ fn main() -> tauri::Result<()> {
                 .and_then(|()| bindings::start())
                 .and_then(|()| storage::start(app))
                 .and_then(|()| tools::start(app))
+                .map(|()| jobs::start(app))
             {
                 startup_failure::report(app, &error);
                 // Returning the error would make Tauri panic; the user has already been told.

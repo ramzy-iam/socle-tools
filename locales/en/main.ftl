@@ -661,3 +661,5 @@ error-unknown-tool = This tool is not available in this version of the app. Upda
 error-too-many-paths = Too many files were chosen at once. Choose fewer files, then try again.
 error-classify-failed = Socle Tools could not check the chosen files. Try again.
 error-test-wait-failed = This test file failed on purpose, to check how the queue shows a failure.
+error-job-no-files = No file was chosen. Add at least one file, then try again.
+error-job-unknown = This job is no longer in the queue.

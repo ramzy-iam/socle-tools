@@ -145,12 +145,16 @@ pub trait Operation: Send + Sync {
     fn accepts(&self) -> &'static [FileKind];
     /// JSON Schema of the options, generated with `schemars` from a Rust struct.
     fn options_schema(&self) -> schemars::Schema;
+    /// Refuses options that do not match the struct (`options-invalid`), before the job is queued.
+    fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError>;
     /// How the work is scheduled (see 5.3).
     fn resource(&self) -> Resource;
     /// Runs on one batch item; reports progress and checks cancellation through `ctx`.
-    async fn run(&self, item: Item, options: serde_json::Value, ctx: &JobContext) -> Result<Vec<Output>, OpError>;
+    fn run<'a>(&'a self, item: Item, options: serde_json::Value, ctx: &'a JobContext) -> RunFuture<'a>;
 }
 ```
+
+- **Running**: `run` returns a boxed future (`RunFuture`, a pinned `Box<dyn Future<Output = Result<Vec<Output>, OpError>> + Send>`), so that operations stay usable as `dyn Operation`. CPU-heavy steps go to `spawn_blocking` or `rayon`, never on the async runtime. `JobContext` gives `report(progress)`, `check_cancelled()` between steps, and the job's cancellation token for the sidecar runner. `parse_options` reads the options into the operation's struct for both `check_options` and `run`.
 
 - **Options** are plain Rust structs with defaults (`#[derive(Deserialize, JsonSchema, ts_rs::TS)]`). The same struct gives the MCP input schema and the TypeScript type of the tool screen.
 - **File kinds** are detected from the first bytes of the file (`infer`), so a mislabelled `.jpg` that is really a HEIC is still handled.
@@ -180,9 +184,13 @@ A **job** is one tool run on one or more files; each file is an **item**. Jobs f
 | `Network` | Video downloads | 2 |
 | `Ai` | Background removal, OCR, transcription | 1 |
 
-- **States**: queued → running → done, failed or cancelled; each item has its own state, so one broken file does not stop a batch.
-- **Progress**: items report 0–100 % (or "unknown" when a tool cannot tell); the job sends throttled events to the interface (at most 10 per second) and MCP progress notifications.
-- **Cancel**: a cancellation token per job. Rust operations check it between steps; sidecars are killed with their whole process tree (`command-group`: job objects on Windows, process groups elsewhere).
+- **Limits**: one semaphore per resource kind, shared by every job; an item waits for a slot of its operation's kind before it runs.
+- **Start**: `Queue::submit` checks the tool (`unknown-tool`), the number of files (`job-no-files`, at most 1000: `too-many-paths`), the options (`check_options`) and each file (`classify`, then `file-kind-not-accepted`) before anything is queued, and returns the job id at once.
+- **States**: queued → running → done, failed or cancelled; each item has its own state, so one broken file does not stop a batch. A job ends cancelled if any item was cancelled, otherwise done if any item is done, otherwise failed. Each item runs in its own task, so a panic fails that item only (`operation-panicked`).
+- **Progress**: items report 0–100 % (or "unknown" when a tool cannot tell); the job sends throttled events to the interface (at most 10 per second) and MCP progress notifications. One `job-progress` event carries the latest value of every item that reported since the last one; a value that arrives too early is sent at the end of the interval, and none is sent after the item's final state.
+- **Events**: `job-item-state` when an item starts and ends, then `job-done` (at least one item done) or `job-failed` (none). A cancelled job sends no job event of its own: its items send their cancelled state.
+- **Cancel**: a cancellation token per job. Items still waiting for a slot never start; Rust operations check it between steps; sidecars are killed with their whole process tree (`command-group`: job objects on Windows, process groups elsewhere).
+- **Test operation**: debug builds register `test_wait`, which waits on any file with progress and fails a file whose name contains "fail" (`test-wait-failed`), so that the queue can be tried before real operations exist. It is compiled out of release builds.
 - **Priority**: interactive jobs run before assistant jobs when both wait for the same resource.
 - **History**: finished jobs are kept 30 days in SQLite for the "Recent" list.
 
@@ -320,8 +328,8 @@ Every file path is passed as a separate argument. Paths that start with `-` are 
 
 | Commands (interface → Rust) | Events (Rust → interface) |
 | --- | --- |
-| `list_tools`, `classify_files` | `job-progress`, `job-done`, `job-failed` |
-| `start_job`, `cancel_job`, `list_jobs` | `files-opened` (files opened with the app) |
+| `list_tools`, `classify_files` | `job-progress`, `job-item-state`, `job-done`, `job-failed` |
+| `start_job`, `cancel_job`, `list_jobs`, `clear_finished` | `files-opened` (files opened with the app) |
 | `get_settings`, `set_settings` | `update-available`, `download-progress` |
 | `pick_files`, `pick_folder`, `reveal_in_folder` | `mcp-request-confirmation` |
 | `install_module`, `remove_module`, `check_updates`, `apply_update` | `module-ready` |
