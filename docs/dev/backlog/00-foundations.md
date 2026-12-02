@@ -42,7 +42,7 @@ As a maintainer, I declare each feature once as an operation, so that the interf
 Refs: ARCHITECTURE §5.1
 
 ### FND-03 Job queue with progress and cancel
-Release: 0.1 · Persona: maintainer · Status: in progress · Depends on: FND-02
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-02
 
 As a maintainer, I run every job through one queue with resource limits, progress and cancel, so that the app stays responsive and every feature behaves the same.
 
