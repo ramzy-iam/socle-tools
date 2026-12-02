@@ -1,13 +1,17 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use socle_engine::job::{EventSink, Job, JobEvent, JobOrigin};
 use socle_engine::queue::Queue;
 use socle_engine::registry::Registry;
 use tauri::{App, AppHandle, Manager, State};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::bindings;
 use crate::settings::SettingsState;
+
+const PATH_NOT_ALLOWED: &str = "path-not-allowed";
+const OUTPUT_MISSING: &str = "output-missing";
 
 /// One queue for the whole app, over the registry `tools::start` manages; its events go to the
 /// interface.
@@ -73,6 +77,34 @@ fn cancel(queue: &Queue, job_id: &str) -> Result<(), String> {
 #[tauri::command]
 pub fn list_jobs(queue: State<'_, Queue>) -> Vec<Job> {
     queue.list()
+}
+
+/// Opens the file manager with the output selected. The path comes from the interface, so only a
+/// file a job still in the queue produced is accepted (ARCHITECTURE §12).
+#[tauri::command]
+pub fn reveal_in_folder(
+    app: AppHandle,
+    queue: State<'_, Queue>,
+    path: PathBuf,
+) -> Result<(), String> {
+    check_revealable(&queue, &path)?;
+    app.opener().reveal_item_in_dir(&path).map_err(|error| {
+        // The opener's message can name the file, so it stays at debug level.
+        tracing::debug!(error = %error, "output not revealed");
+        tracing::warn!("output not revealed");
+        OUTPUT_MISSING.to_owned()
+    })
+}
+
+fn check_revealable(queue: &Queue, path: &Path) -> Result<(), String> {
+    if !queue.is_output(path) {
+        tracing::warn!("reveal refused: not an output of a job in the queue");
+        return Err(PATH_NOT_ALLOWED.to_owned());
+    }
+    if !path.is_file() {
+        return Err(OUTPUT_MISSING.to_owned());
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -182,6 +214,69 @@ mod tests {
             .unwrap();
         assert_eq!(job.origin, JobOrigin::User);
         assert_eq!(cancel(&queue, &job_id), Ok(()));
+    }
+
+    #[cfg(debug_assertions)]
+    fn finished_test_job(queue: &Queue, folder: &Path) -> PathBuf {
+        let file = folder.join("notes.txt");
+        std::fs::write(&file, "plain text").unwrap();
+        let job_id = tauri::async_runtime::block_on(submit(
+            queue,
+            "test_wait",
+            vec![file],
+            json!({ "seconds": 1 }),
+            None,
+        ))
+        .unwrap();
+        loop {
+            let job = queue
+                .list()
+                .into_iter()
+                .find(|job| job.id == job_id)
+                .unwrap();
+            if job.state.is_finished() {
+                return job.items[0].outputs[0].path.clone();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn show_in_folder_accepts_the_output_of_a_finished_job() {
+        let folder = tempfile::tempdir().unwrap();
+        let queue = queue();
+        let output = finished_test_job(&queue, folder.path());
+
+        assert_eq!(check_revealable(&queue, &output), Ok(()));
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn show_in_folder_refuses_a_path_no_job_produced() {
+        let folder = tempfile::tempdir().unwrap();
+        let queue = queue();
+        finished_test_job(&queue, folder.path());
+
+        let original = folder.path().join("notes.txt");
+        assert_eq!(
+            check_revealable(&queue, &original).unwrap_err(),
+            "path-not-allowed"
+        );
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn show_in_folder_says_when_the_output_was_deleted() {
+        let folder = tempfile::tempdir().unwrap();
+        let queue = queue();
+        let output = finished_test_job(&queue, folder.path());
+        std::fs::remove_file(&output).unwrap();
+
+        assert_eq!(
+            check_revealable(&queue, &output).unwrap_err(),
+            "output-missing"
+        );
     }
 
     #[test]

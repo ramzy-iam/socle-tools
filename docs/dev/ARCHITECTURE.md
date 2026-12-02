@@ -349,6 +349,8 @@ The runner reports a percentage that only grows, 100 once the tool has finished,
 | `install_module`, `remove_module`, `check_updates`, `apply_update` | `module-ready` |
 | `mcp_connect_client`, `mcp_log` | |
 
+`reveal_in_folder` opens the file manager with a result selected (`tauri-plugin-opener`, called from Rust). It accepts only a file that a job still in the queue produced (`path-not-allowed` otherwise, `output-missing` when it was moved or deleted since). Each item carries the size of its original and each output its size once written, so the queue shows what a job saved without reading the files again.
+
 ---
 
 ## 8. FFmpeg reduced build

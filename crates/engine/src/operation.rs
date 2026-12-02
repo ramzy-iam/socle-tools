@@ -74,6 +74,8 @@ pub enum Resource {
 pub struct Item {
     pub path: PathBuf,
     pub kind: FileKind,
+    /// In bytes, read when the job was submitted.
+    pub size: u64,
 }
 
 impl Item {
@@ -95,6 +97,9 @@ impl Item {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Output {
     pub path: PathBuf,
+    /// In bytes, once written to disk.
+    #[ts(type = "number")]
+    pub size: u64,
 }
 
 /// An error code with its arguments, never a sentence: the interface translates it with Fluent,

@@ -408,3 +408,23 @@ async fn cancelled_batch_keeps_finished_files_and_leaves_no_partial_file() {
         names(&["quick.txt", "long.txt", "quick-compressed.txt"])
     );
 }
+
+#[tokio::test(start_paused = true)]
+async fn finished_job_lists_output_names_and_sizes_and_the_original_size() {
+    let queue = queue(vec![text_compress()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["notes.txt".to_owned()]);
+
+    let job = run_to_end(&queue, "text_compress", paths, None).await;
+
+    assert_eq!(job.items[0].size, 10);
+    assert_eq!(
+        job.items[0].outputs,
+        [Output {
+            path: folder.path().join("notes-compressed.txt"),
+            size: 10
+        }]
+    );
+    assert!(queue.is_output(&folder.path().join("notes-compressed.txt")));
+    assert!(!queue.is_output(&folder.path().join("notes.txt")));
+}

@@ -91,11 +91,17 @@ impl OutputFile {
             .as_file()
             .sync_all()
             .map_err(|error| output_error(&error))?;
+        let size = self
+            .partial
+            .as_file()
+            .metadata()
+            .map_err(|error| output_error(&error))?
+            .len();
         let mut partial = self.partial;
         for number in 1..=MAX_NUMBER {
             let path = self.folder.join(self.name.numbered(number));
             match partial.persist_noclobber(&path) {
-                Ok(_) => return Ok(Output { path }),
+                Ok(_) => return Ok(Output { path, size }),
                 Err(error) if error.error.kind() == ErrorKind::AlreadyExists => {
                     partial = error.file;
                 }

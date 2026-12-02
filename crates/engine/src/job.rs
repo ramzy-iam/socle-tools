@@ -69,6 +69,9 @@ pub struct Job {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct JobItem {
     pub path: PathBuf,
+    /// The size of the original in bytes, so the interface can show what a job saved.
+    #[ts(type = "number")]
+    pub size: u64,
     pub state: ItemState,
     pub outputs: Vec<Output>,
 }
