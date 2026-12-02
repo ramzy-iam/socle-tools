@@ -328,6 +328,7 @@ The runner reports a percentage that only grows, 100 once the tool has finished,
 - **Welcome**: shown once (a flag in the settings); plays the brand animation (`brand/motion/`, light or dark version) and offers the language menu.
 - **Back navigation**: the router keeps a short history; the Back button above a tool returns to the previous screen and shows its name.
 - **Language menu**: languages listed by their own name, from the folders present in `locales/`; no codes, no translated names.
+- **Theme**: the interface sets `data-theme` on the page from the saved choice (System follows `prefers-color-scheme`). Rust applies the same choice to the window at start and on each save (`AppHandle::set_theme`, `None` for System), so the title bar matches; on Windows the webview's `prefers-color-scheme` follows the window theme.
 - **Tool screen**: the inputs, the options from the tool's struct (with defaults), the output folder, one action button. Advanced options are folded.
 - **Queue**: a panel that can stay open while the user works elsewhere; "Show in folder" when a job is done.
 - **Sidebar**: Pine, collapsible to icons only (button at the top, Ctrl/Cmd+B); the state is remembered in the settings. Collapsed, each item shows its name in a tooltip.
