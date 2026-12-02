@@ -508,9 +508,9 @@ The portable `.zip` version keeps all of these next to the executable.
 
 ## 13. Translations
 
-- `locales/<lang>/main.ftl`, English as source. The interface loads the user's language and English as fallback (`@fluent/bundle`); Rust uses `fluent-bundle` for native texts (tray menu, system notifications, dialogs).
+- `locales/<lang>/main.ftl`, English as source. The interface loads the user's language and English as fallback (`@fluent/bundle`); Rust uses `fluent-bundle` for native texts (tray menu, system notifications, dialogs), in the language saved in Settings, else the system language, with the same English fallback. The start-up failure dialog uses the system language when the failure comes before the settings are loaded.
 - Error codes from the engine map to Fluent messages: `error-pdf-encrypted = This PDF is protected by a password.`
-- Sizes, numbers and dates are formatted with `Intl` in the interface and `icu` in Rust.
+- Sizes, numbers and dates are formatted with `Intl` in the interface, and with `icu` in Rust once a native text shows one (none does yet).
 - `scripts/check-locales` fails CI on a key missing from English and reports keys missing elsewhere.
 - Weblate opens pull requests for community translations (from 0.6).
 
