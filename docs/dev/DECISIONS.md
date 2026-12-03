@@ -294,7 +294,7 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Existing error codes reused**: a resize failure maps to `image-encode-failed` ("The new picture could not be prepared"), and out-of-range options to `options-invalid`; no new locale key was added. Where: `image_resize.rs`.
 - **Dependencies are optimised in development builds** (`[profile.dev.package."*"] opt-level = 3`): unoptimised, the image libraries need minutes for one phone photo, which made both the tests and `pnpm tauri dev` unusable on real pictures. The app's own crates stay unoptimised, quick to rebuild and to debug; the first build after a clean takes longer. Where: workspace `Cargo.toml`.
 
-### PDF-01 Merge PDFs
+### PDF-01 Merge PDFs (#32)
 
 - **Combining operations are a flag and a second run method on `Operation`** (`combines_inputs`, `run_combined`), rather than a second trait or a `run` that takes a list: per-item operations and their tests stay unchanged, and PDF-05 (images to PDF) reuses it. Where: `operation.rs`, ARCHITECTURE §5.1.
 - **A combining job is one run in the queue, and its items share one state**: all done with the output on the first item, all failed with the same error, or all cancelled. The `Job` and `JobItem` shapes do not change, so the queue screen lists the one output as it does for any job; `JobContext` now covers a range of items and reports progress for each. Where: `queue.rs`, `job.rs`, ARCHITECTURE §5.3.
