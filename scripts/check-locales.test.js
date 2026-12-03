@@ -282,3 +282,53 @@ test('key present in English and missing in French is printed by the CLI, which 
   assert.equal(result.status, 0)
   assert.match(result.stdout, /fr: key "nav-home" is missing \(falls back to English\)/)
 })
+
+test('JOB-05 criterion 4: fails on an error code sent by Rust that has no message', (t) => {
+  const root = fixture({
+    'locales/en/main.ftl': 'error-disk-full = The disk is full.\n',
+    'locales/fr/main.ftl': 'error-disk-full = Le disque est plein.\n',
+    'app/ui/src/lib/errors.ts': errorsTs(['disk-full']),
+    'crates/engine/src/output.rs': 'pub const DISK_FULL: &str = "disk-full";\nconst SOURCE_LANGUAGE: &str = "en";\n',
+    'crates/engine/src/pdf.rs': 'fn run() -> Result<(), OpError> {\n    Err(OpError::new("pdf-encrypted"))\n}\n',
+    'crates/store/src/settings.rs': [
+      'impl SettingsError {',
+      '    pub fn code(&self) -> &str {',
+      '        match self {',
+      '            Self::NewerVersion(_) => "settings-newer-version",',
+      '        }',
+      '    }',
+      '}',
+      'impl Tool {',
+      '    pub fn binary(self) -> &str {',
+      '        match self {',
+      '            Self::Qpdf => "qpdf",',
+      '        }',
+      '    }',
+      '}',
+      '',
+    ].join('\n'),
+    'crates/engine/tests/queue.rs': 'OpError::new("only-in-a-test")\n',
+  })
+  withCleanup(t, root)
+
+  const report = check(root)
+  assert.equal(report.ok, false)
+  const unknown = report.errors.filter((m) => m.includes('is not in ERROR_CODES'))
+  assert.equal(unknown.length, 2)
+  assert.ok(unknown.some((m) => m.includes('"pdf-encrypted"')))
+  assert.ok(unknown.some((m) => m.includes('"settings-newer-version"')))
+})
+
+test('JOB-05 criterion 4: fails when a message names an internal tool', (t) => {
+  const root = fixture({
+    'locales/en/main.ftl': '# FFmpeg is fine in a comment.\nerror-tool-missing = FFmpeg is missing.\n',
+    'locales/fr/main.ftl': 'error-tool-missing = Une partie de l’app manque.\n',
+    'app/ui/src/lib/errors.ts': errorsTs(['tool-missing']),
+  })
+  withCleanup(t, root)
+
+  const report = check(root)
+  assert.equal(report.ok, false)
+  const named = report.errors.filter((m) => m.includes('names the internal tool'))
+  assert.deepEqual(named, ['locales/en/main.ftl line 2: names the internal tool "FFmpeg"'])
+})

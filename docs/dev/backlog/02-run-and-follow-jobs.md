@@ -59,7 +59,7 @@ As a user, I choose whether results go next to the originals or in a folder of m
 Refs: PLAN §5 · ARCHITECTURE §5.2
 
 ### JOB-05 Understand an error and what to do
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-08
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-08
 
 As a user, I read errors in plain words with what to do next, so that I can fix the problem myself.
 

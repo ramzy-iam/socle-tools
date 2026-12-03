@@ -200,3 +200,10 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **A folder chosen on a tool screen applies to that job only**: `start_job` takes an optional `output_folder`; when it is null, Rust uses the Settings folder, else writes next to each original. Settings is not changed from a tool screen. Where: `app/src-tauri/src/jobs.rs`, `app/ui/src/components/tool/use-tool-job.ts`.
 - **The output row shows where results will go**: the folder chosen on the screen, else the Settings folder ("Saved in …, never overwritten"), else "Saved next to the originals". Where: `OutputRow` in `app/ui/src/components/tool/tool-page.tsx`, prototype `outRow`.
 - **The output folder is not yet checked against the paths the user picked**; that is FND-12.
+
+### JOB-05 Understand an error and what to do (#22)
+
+- **`check-locales` reads the error codes in the Rust sources** (string constants, `OpError::new("…")`, and the arms of `fn code` and `let code = match` blocks) and fails when one is not in `ERROR_CODES`, which in turn must have a message in every locale. A hand-kept list could miss a new code; the existing Rust test `engine_error_code_is_shown_with_its_message_in_every_language` stays as a second check. Where: `scripts/check-locales.js`.
+- **`check-locales` fails on a message that names an internal tool** (FFmpeg, ffprobe, yt-dlp, qpdf, Deno, pdfium); comments in `.ftl` files may. Where: `scripts/check-locales.js`.
+- **No interface change**: the plain messages, the folded "Details" with the code, and "Report this problem" on a failed job were already built with FND-03 and FND-08 and have tests. The button opens the report screen; filling the GitHub issue is FEED-04.
+- **The protected-PDF case is tested at the message level**; the end-to-end test with a real protected PDF belongs to PDF-01, whose criteria already say so.
