@@ -53,11 +53,32 @@ describe('START-04 criterion 2: a mix of images and videos suggests tools for ea
     dropFiles('sea.jpg', 'logo.png', 'phone.heic', 'clip.mp4', 'holiday.mov')
 
     expect(await screen.findByRole('heading', { name: 'What do you want to do?' })).toBeTruthy()
-    expect(screen.getByText('3 images · 2 videos')).toBeTruthy()
+    expect(screen.getByText('3 images (JPG, PNG, HEIC) · 2 videos (MP4, MOV)')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'For the 3 images' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'For the 2 videos' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Convert images/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Compress video/ })).toBeTruthy()
+  })
+})
+
+describe('dropped summary names the formats', () => {
+  it('names one format, and lists mixed formats in the order they appear', async () => {
+    resetStores()
+    const single = renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    dropFiles('IMG_4012.HEIC', 'IMG_4013.HEIC')
+
+    expect(await screen.findByText('2 images (HEIC)')).toBeTruthy()
+    single.unmount()
+
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    dropFiles('sea.jpg', 'logo.png', 'phone.heic')
+
+    expect(await screen.findByText('3 images (JPG, PNG, HEIC)')).toBeTruthy()
   })
 })
 

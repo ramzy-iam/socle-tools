@@ -37,9 +37,7 @@ category-pdf-description = Merge, split, compress and convert PDFs.
 category-images-name = Images
 category-images-description = Convert, compress and resize photos.
 category-video-name = Video and audio
-category-video-description = Convert, compress a video and extract its sound.
-category-download-name = Download
-category-download-description = Save a video or its sound from a link.
+category-video-description = Convert, compress or save a video from a link, and extract its sound.
 
 ## Tools of 0.1
 
@@ -291,9 +289,12 @@ error-image-encode-failed = The new picture could not be prepared. Try again, an
 error-image-write-failed = The new picture could not be saved. Check that the folder can be written to, then try again.
 error-image-resize-failed = { $name } could not be resized. Try again, and report the problem if it keeps happening.
 
+format-pdf = PDF
 format-jpg = JPG
 format-png = PNG
 format-webp = WEBP
+format-heic = HEIC
+format-gif = GIF
 format-avif = AVIF
 format-tiff = TIFF
 format-bmp = BMP
@@ -478,6 +479,7 @@ dropped-kind-audio = { $count ->
     [one] 1 audio file
    *[other] { $count } audio files
   }
+dropped-summary-formats = { $summary } ({ $formats })
 dropped-for-kind = For the { $kind }
 dropped-unsupported = These files are not supported yet: { $names }. Socle Tools opens PDFs, images, video and audio.
 dropped-unreadable = Socle Tools could not open { $names }. Drop files rather than folders, and check that each file still opens.

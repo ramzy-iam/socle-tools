@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES, COMPRESSING_TOOL_IDS, isCompressingTool, TOOLS } from './catalog'
+import { CATEGORIES, COMPRESSING_TOOL_IDS, findCategory, findTool, isCompressingTool, TOOLS } from './catalog'
 
 const tools = TOOLS.map((entry) => entry.tool)
 
@@ -22,8 +22,7 @@ describe('criterion 3: the compressing tools are listed once', () => {
 const EXPECTED_TOOLS: [string, readonly string[]][] = [
   ['pdf', ['merge-pdf', 'split-pdf', 'compress-pdf', 'pdf-images', 'images-pdf']],
   ['images', ['convert-images', 'compress-images', 'resize-images']],
-  ['video', ['convert-video', 'compress-video', 'extract-audio']],
-  ['download', ['download-video']],
+  ['video', ['convert-video', 'compress-video', 'extract-audio', 'download-video']],
 ]
 
 describe('START-03 criterion 5: a tool from a later version is not shown', () => {
@@ -53,6 +52,16 @@ describe('START-03 criterion 5: a tool from a later version is not shown', () =>
     }
 
     expect(missing).toEqual([])
+  })
+})
+
+describe('Download video is a tool of the Video category and there is no Download category', () => {
+  it('lists Download video with the video tools and has no Download category', () => {
+    const entry = findTool('download-video')
+
+    expect(entry?.category.id).toBe('video')
+    expect(findCategory('download')).toBeUndefined()
+    expect(CATEGORIES.map((category) => category.id)).not.toContain('download')
   })
 })
 

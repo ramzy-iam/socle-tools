@@ -2,14 +2,26 @@ import { useNavigate } from '@tanstack/react-router'
 import { Upload, X } from 'lucide-react'
 import { ToolCard } from '@/components/tool-card'
 import { Button } from '@/components/ui/button'
-import type { FileKind } from '@/lib/api/api'
+import type { ClassifiedFile, FileKind } from '@/lib/api/api'
 import { TOOLS, toolAccepts } from '@/lib/catalog'
 import { errorMessageKey } from '@/lib/errors'
 import { fileName } from '@/lib/file-drop'
+import { formatName } from '@/lib/format-name'
 import { useFluent } from '@/lib/i18n/context'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 
 const KIND_ORDER: readonly FileKind[] = ['pdf', 'image', 'video', 'audio']
+
+/** The detected formats of a group, once each, in the order the files appear. */
+function formatsOf(files: ClassifiedFile[]): string[] {
+  const formats: string[] = []
+  for (const file of files) {
+    if (file.format !== null && !formats.includes(file.format)) {
+      formats.push(file.format)
+    }
+  }
+  return formats
+}
 
 export function DroppedScreen() {
   const { t } = useFluent()
@@ -19,14 +31,23 @@ export function DroppedScreen() {
   const assignToTool = useDroppedFilesStore((state) => state.assignToTool)
   const clear = useDroppedFilesStore((state) => state.clear)
 
-  const groups = KIND_ORDER.map((kind) => ({
-    kind,
-    files: files.filter((file) => file.kind === kind),
-  })).filter((group) => group.files.length > 0)
+  const groups = KIND_ORDER.map((kind) => {
+    const kindFiles = files.filter((file) => file.kind === kind)
+    return { kind, files: kindFiles, formats: formatsOf(kindFiles) }
+  }).filter((group) => group.files.length > 0)
   const unreadable = files.filter((file) => file.error !== null)
   const unsupported = files.filter((file) => file.kind === 'other' && file.error === null)
   const summary = groups
-    .map((group) => t(`dropped-kind-${group.kind}`, { count: group.files.length }))
+    .map((group) => {
+      const label = t(`dropped-kind-${group.kind}`, { count: group.files.length })
+      if (group.formats.length === 0) {
+        return label
+      }
+      return t('dropped-summary-formats', {
+        summary: label,
+        formats: group.formats.map((format) => formatName(format, t)).join(', '),
+      })
+    })
     .join(' · ')
 
   function cancel(): void {

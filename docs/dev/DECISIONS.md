@@ -4,8 +4,6 @@ Decisions taken while building, story by story, with why. Product decisions agre
 
 ## Open points for the maintainer
 
-- Sidebar "Download": decided, the app opens the Download video tool directly as the prototype does (a category page with one tool is a wasted click); interface change pending. (#14, #25)
-- Dropped screen summary: decided, the app shows the format as the prototype does ("2 images (HEIC)"); interface change pending. (#15, #25)
 - A brief system-theme flash before the saved theme applies at start, and a light flash before settings load for a forced-dark user, are left as is. (#12, #13)
 - Panics are not written to the logs; the maintainer chose to leave it out. (#4)
 - Sidecar licences are not checked against the allow list; FFmpeg is GPL by design and no story owns that list yet. (#8)
@@ -246,3 +244,8 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Reordering with the keyboard announces the new position** ("moved to position 2 of 3") through a polite live region, and the arrow keys are described to screen readers.
 - **Messages that appear after an action are announced**: files that could not be read, a refused Retry or Show in folder, and the search with no result use `role="status"` or `role="alert"`.
 - **The output row's destination is read with its Change button** (`aria-describedby`), so a screen reader user knows what Change changes.
+
+### Settled interface points (#28)
+
+- **Download has no category of its own**: the maintainer decided there is no Download category; Download video is a Video tool, even though it also saves audio. The tool keeps its id and screen, and every link opens it under Video.
+- **The dropped summary names the formats**: the maintainer decided the "Files dropped" screen shows the format as the prototype does ("2 images (HEIC)"), and lists mixed formats in the order they appear ("3 images (JPG, PNG)").

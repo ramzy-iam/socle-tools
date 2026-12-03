@@ -410,7 +410,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
           }
           return {
             path,
-            kind: KIND_BY_EXTENSION[extensionOf(path).slice(1)] ?? 'other',
+            kind: KIND_BY_EXTENSION[extensionOf(path).slice(1).toLowerCase()] ?? 'other',
             format,
             error: null,
           }
