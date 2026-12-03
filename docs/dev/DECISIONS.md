@@ -207,3 +207,10 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **`check-locales` fails on a message that names an internal tool** (FFmpeg, ffprobe, yt-dlp, qpdf, Deno, pdfium); comments in `.ftl` files may. Where: `scripts/check-locales.js`.
 - **No interface change**: the plain messages, the folded "Details" with the code, and "Report this problem" on a failed job were already built with FND-03 and FND-08 and have tests. The button opens the report screen; filling the GitHub issue is FEED-04.
 - **The protected-PDF case is tested at the message level**; the end-to-end test with a real protected PDF belongs to PDF-01, whose criteria already say so.
+
+### JOB-06 Process a batch where some files fail (#23)
+
+- **Retry is a new job, not a restart of the old one**: `Queue::retry` runs the chosen failed items again with the same tool, options and output folder, which the job record now keeps. The finished job stays as it was, so its results and history do not change. Where: `crates/engine/src/queue.rs`.
+- **Only items that failed in that job are retried**: the paths the interface sends are matched against the job's failed items, never used as new inputs; none left gives `nothing-to-retry`. Where: `Queue::retry`, ARCHITECTURE §12.
+- **A retry started from the queue is marked as started by the user**, even when an assistant started the first job, since the person clicked Retry.
+- **A refused Retry shows its message in the job row**, in the same place as a refused "Show in folder"; it was silently ignored before.
