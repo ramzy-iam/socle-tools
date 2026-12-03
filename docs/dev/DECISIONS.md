@@ -268,7 +268,7 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **The C libraries' licences are listed from `deps/libraries.json`**, a new section "Libraries built into the app" in `THIRD_PARTY_LICENSES.txt`, with `deps/licenses/libheif.txt` assembled from the vcpkg copyright files (libheif and libde265 LGPL-3.0-or-later, dav1d BSD-2-Clause with its x86inc.asm ISC notice). cargo-about only sees Rust crates. Where: ARCHITECTURE §8, `scripts/third-party-licenses.js`.
 - **`Format` is re-exported from `image_convert`**, so the module that reads and writes pictures (`picture`) stays private to the engine. Where: `image_convert.rs`.
 
-### IMG-02 Compress images
+### IMG-02 Compress images (#30)
 
 - **A compressed picture keeps its format, and only JPG and PNG are accepted in 0.1**, as the screen already shows; other formats are converted first (IMG-01). Where: `image_compress.rs`.
 - **JPG is decoded and re-encoded with mozjpeg at quality 80 (Recommended) or 65 (Strong)**, with mozjpeg's defaults (progressive, trellis quantisation, optimised Huffman tables). At 80 mozjpeg is visually the same as the original at normal size; 65 softens fine detail slightly, for when size matters more. Grey pictures stay grey. Where: `image_compress.rs`, ARCHITECTURE §5.4.
