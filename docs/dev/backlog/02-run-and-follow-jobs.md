@@ -39,7 +39,7 @@ As a user, I cancel a job that I started by mistake or that takes too long, so t
 Refs: ARCHITECTURE §5.2, §5.3
 
 ### JOB-03 Find the result of a job
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-01
 
 As a user, I open the result of a finished job in one click, so that I can use it right away.
 

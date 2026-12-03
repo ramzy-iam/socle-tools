@@ -186,3 +186,10 @@ Decisions taken while building, story by story, with why. Product decisions agre
 
 - **No new code: cancel was already built by FND-03, FND-04 and FND-05**; this story adds the tests for its two promises. The two-second limit is tested on the real clock, for an operation that checks between steps and for a sidecar killed with its process tree. Where: `crates/engine/tests/queue.rs`, `crates/sidecar/tests/runner.rs`.
 - **A cancelled batch keeps the files of items already done**: outputs are committed item by item, so only the running items lose their partial file. Where: ARCHITECTURE §5.2.
+
+### JOB-03 Find the result of a job (#20)
+
+- **`reveal_in_folder` only opens a file a job still in the queue produced**; any other path is refused with `path-not-allowed`, and a result moved or deleted since gives `output-missing`. The interface cannot ask Rust to reveal an arbitrary path. Where: ARCHITECTURE §7.3, `app/src-tauri/src/jobs.rs`.
+- **The opener plugin is called from Rust, not from the interface**, so the check above cannot be bypassed. Where: `app/src-tauri/src/jobs.rs`.
+- **Sizes come from Rust**: `JobItem.size` is read when the job is submitted, `Output.size` when the output is committed. The interface sums the outputs of an item for the "4.2 MB → 1.1 MB" line. Where: `crates/engine/src/queue.rs`, `crates/engine/src/output.rs`.
+- **A refused "Show in folder" shows its message in the job row**, in the row's existing error style; the prototype is unchanged.
