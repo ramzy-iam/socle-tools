@@ -7,7 +7,13 @@ interface JobsState {
   mergeJobs(jobs: Job[]): void
   addJob(job: Job): void
   applyProgress(jobId: string, item: number, progress: number | null): void
-  applyItemState(jobId: string, item: number, state: JobState, error: EngineError | null): void
+  applyItemState(
+    jobId: string,
+    item: number,
+    state: JobState,
+    error: EngineError | null,
+    notice: EngineError | null,
+  ): void
   applyDone(jobId: string): void
   applyFailed(jobId: string, error: EngineError | null): void
   cancelJob(jobId: string): void
@@ -53,7 +59,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
       }),
     })
   },
-  applyItemState(jobId, index, state, error) {
+  applyItemState(jobId, index, state, error, notice) {
     set({
       jobs: get().jobs.map((job) => {
         if (job.id !== jobId) {
@@ -72,6 +78,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
                       : state === 'failed' || state === 'cancelled'
                         ? null
                         : item.progress,
+                  notice,
                   error,
                 }
               : item,
@@ -153,6 +160,7 @@ function mergeItem(loaded: JobItem, previous: JobItem | undefined): JobItem {
     largerThanOriginal: loaded.output === null ? previous.largerThanOriginal : loaded.largerThanOriginal,
     inputSize: loaded.inputSize ?? previous.inputSize,
     outputSize: loaded.outputSize ?? previous.outputSize,
+    notice: loaded.notice ?? previous.notice,
     error: mergeError(loaded.error, previous.error),
   }
 }

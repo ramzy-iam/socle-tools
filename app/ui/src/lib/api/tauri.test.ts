@@ -221,6 +221,31 @@ describe('the Tauri api translates what the engine sends', () => {
     expect(file.error).toBe('file-unreadable')
   })
 
+  it('carries the notice of a done item that kept no output', async () => {
+    commands.list_jobs.mockResolvedValue([
+      {
+        id: '9',
+        tool_id: 'pdf_compress',
+        origin: 'user',
+        state: 'done',
+        items: [
+          {
+            path: '/docs/scan.pdf',
+            size: 18_400_000,
+            state: { state: 'done', notice: { code: 'not-smaller', args: { name: 'scan.pdf' } } },
+            outputs: [],
+          },
+        ],
+      },
+    ] satisfies EngineJob[])
+
+    const [job] = await createTauriApi(createMockApi()).list_jobs()
+
+    expect(job?.toolId).toBe('compress-pdf')
+    expect(job?.items[0]?.notice).toEqual({ code: 'not-smaller', args: { name: 'scan.pdf' } })
+    expect(job?.items[0]?.output).toBeNull()
+  })
+
   it('maps the kinds a tool accepts to the groups the screens use, without duplicates', async () => {
     const tools: ToolInfo[] = [
       { id: 'images-pdf', accepts: ['jpeg', 'png', 'jpeg'], options_schema: {}, resource: 'cpu' },
@@ -463,7 +488,9 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     listeners[0]?.({ job_id: '7', item: 0, state: { state: 'cancelled' } })
 
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
-    expect(received).toEqual([{ jobId: '7', item: 0, state: 'cancelled', error: null }])
+    expect(received).toEqual([
+      { jobId: '7', item: 0, state: 'cancelled', error: null, notice: null },
+    ])
   })
 
   it('criterion 4: given a batch of 10 files where one fails, then 9 are done and 1 is failed with its code', async () => {
@@ -607,6 +634,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
             largerThanOriginal: false,
             inputSize: 4_900_000,
             outputSize: 1_200_000,
+            notice: null,
             error: null,
           },
         ],
@@ -765,10 +793,27 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
     )
   })
 
+  it('PDF-03: start_job sends pdf_compress and the chosen level', async () => {
+    commands.start_job.mockResolvedValue('15')
+
+    await createTauriApi(createMockApi()).start_job({
+      toolId: 'compress-pdf',
+      files: ['/home/you/scan.pdf'],
+      options: { level: 'strong' },
+    })
+
+    expect(commands.start_job).toHaveBeenCalledWith(
+      'pdf_compress',
+      ['/home/you/scan.pdf'],
+      { level: 'strong' },
+      null,
+    )
+  })
+
   it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
     const refused = await createTauriApi(createMockApi()).start_job({
-      toolId: 'compress-pdf',
-      files: ['/home/you/report.pdf'],
+      toolId: 'convert-video',
+      files: ['/home/you/holiday.mov'],
     })
 
     expect(commands.start_job).not.toHaveBeenCalled()

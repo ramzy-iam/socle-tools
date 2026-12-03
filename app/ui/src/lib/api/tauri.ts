@@ -134,6 +134,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
         largerThanOriginal: false,
         inputSize: null,
         outputSize: null,
+        notice: null,
         error,
       })),
       createdAt: new Date().toISOString(),
@@ -160,6 +161,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
         largerThanOriginal: false,
         inputSize: null,
         outputSize: null,
+        notice: null,
         error: null,
       })),
       createdAt: meta.createdAt,
@@ -372,19 +374,34 @@ function attach(name: string, start: () => Promise<() => void>): () => void {
 }
 
 function toItemStateEvent(payload: EngineJobItemState): JobItemStateEvent {
-  const { state, error } = toItemState(payload.state)
-  return { jobId: payload.job_id, item: payload.item, state, error }
+  const { state, error, notice } = toItemState(payload.state)
+  return { jobId: payload.job_id, item: payload.item, state, error, notice }
 }
 
-function toItemState(state: EngineItemState): { state: JobState; error: EngineError | null } {
+function toItemState(state: EngineItemState): {
+  state: JobState
+  error: EngineError | null
+  notice: EngineError | null
+} {
   if (state.state === 'failed') {
-    return { state: 'failed', error: { code: state.error.code, args: { ...state.error.args } } }
+    return {
+      state: 'failed',
+      error: { code: state.error.code, args: { ...state.error.args } },
+      notice: null,
+    }
   }
-  return { state: state.state, error: null }
+  if (state.state === 'done') {
+    return {
+      state: 'done',
+      error: null,
+      notice: state.notice ? { code: state.notice.code, args: { ...state.notice.args } } : null,
+    }
+  }
+  return { state: state.state, error: null, notice: null }
 }
 
 function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
-  const { state, error } = toItemState(item.state)
+  const { state, error, notice } = toItemState(item.state)
   const outputs = item.outputs.map((output) => ({
     path: output.path,
     size: output.size,
@@ -401,6 +418,7 @@ function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
     inputSize: item.size,
     outputSize:
       item.outputs.length > 0 ? item.outputs.reduce((total, output) => total + output.size, 0) : null,
+    notice,
     error,
   }
 }

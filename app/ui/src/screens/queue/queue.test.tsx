@@ -17,6 +17,7 @@ function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
     largerThanOriginal: false,
     inputSize: 1 * MEGABYTE,
     outputSize: null,
+    notice: null,
     error: null,
     ...patch,
   }
@@ -268,6 +269,35 @@ describe('criterion JOB-03: find the result of a job', () => {
     await waitFor(() => {
       expect(reveal).toHaveBeenCalledWith('/docs/report/report-page-01.pdf')
     })
+  })
+
+  it('PDF-03 criterion 3: a result not smaller shows the note and no output', async () => {
+    await showQueue([
+      job({
+        id: 'not-smaller',
+        toolId: 'compress-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/scan-contract.pdf',
+            state: 'done',
+            progress: 100,
+            inputSize: 18_400_000,
+            outputSize: null,
+            output: null,
+            notice: { code: 'not-smaller', args: { name: 'scan-contract.pdf' } },
+          }),
+        ],
+      }),
+    ])
+
+    expect(
+      screen.getByText(
+        'scan-contract.pdf is already as small as it can be, so the original was kept.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Show in folder' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()
   })
 
   it('IMG-02 criterion 3: a result not smaller keeps the original and the queue says so', async () => {

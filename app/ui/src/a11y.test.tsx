@@ -210,6 +210,7 @@ function job(id: string, toolId: string, state: Job['state'], progress: number |
         largerThanOriginal: false,
         inputSize: 4_200_000,
         outputSize: state === 'done' ? 1_100_000 : null,
+        notice: null,
         error: null,
       },
     ],

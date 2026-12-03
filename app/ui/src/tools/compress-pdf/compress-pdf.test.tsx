@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { operationOf } from '@/lib/catalog'
 import { addPdfs, mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 afterEach(() => {
@@ -7,7 +8,7 @@ afterEach(() => {
 })
 
 describe('PDF-03 compress a PDF', () => {
-  it('makes a PDF much smaller with the Recommended level by default', async () => {
+  it('PDF-03 criterion 1: Recommended is the default and is sent with pdf_compress', async () => {
     openTool('pdf', 'compress-pdf')
     await addPdfs()
 
@@ -19,38 +20,31 @@ describe('PDF-03 compress a PDF', () => {
     await waitFor(() => {
       expect(start).toHaveBeenCalled()
     })
+    expect(operationOf('compress-pdf')).toBe('pdf_compress')
+    expect(startInput(start).toolId).toBe('compress-pdf')
     expect(startInput(start).options).toMatchObject({ level: 'recommended' })
   })
 
-  it('offers Light, Recommended and Strong levels', async () => {
+  it('PDF-03 criterion 2: Light, Recommended and Strong send their level', async () => {
     openTool('pdf', 'compress-pdf')
     await addPdfs()
 
-    for (const name of [/^Light/, /^Recommended/, /^Strong/]) {
-      expect(screen.getByRole('radio', { name })).toBeTruthy()
-    }
-
-    fireEvent.click(screen.getByRole('radio', { name: /^Light/ }))
     const start = mockStartJob('done')
-    fireEvent.click(screen.getByRole('button', { name: 'Compress 3 PDFs' }))
+    const levels = [
+      { label: 'Light', level: 'light' },
+      { label: 'Recommended', level: 'recommended' },
+      { label: 'Strong', level: 'strong' },
+    ] as const
 
-    await waitFor(() => {
-      expect(start).toHaveBeenCalled()
-    })
-    expect(startInput(start).options).toMatchObject({ level: 'light' })
-  })
+    for (const [index, { label, level }] of levels.entries()) {
+      expect(screen.getByRole('radio', { name: new RegExp(`^${label}`) })).toBeTruthy()
+      fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${label}`) }))
+      fireEvent.click(screen.getByRole('button', { name: 'Compress 3 PDFs' }))
 
-  it('says so and keeps no output when the result would not be smaller', async () => {
-    openTool('pdf', 'compress-pdf')
-    await addPdfs()
-
-    mockStartJob('failed', { code: 'not-smaller', args: { name: 'scan-contract.pdf' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Compress 3 PDFs' }))
-
-    expect(
-      await screen.findByText(
-        'scan-contract.pdf is already as small as it can be, so the original was kept.',
-      ),
-    ).toBeTruthy()
+      await waitFor(() => {
+        expect(start).toHaveBeenCalledTimes(index + 1)
+      })
+      expect(startInput(start).options).toMatchObject({ level })
+    }
   })
 })

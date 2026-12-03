@@ -61,6 +61,8 @@ export interface JobItem {
   /** Bytes read from the original and written to the output, for the "4.2 MB → 1.1 MB" line. */
   inputSize: number | null
   outputSize: number | null
+  /** Why a done item has no output, such as `not-smaller`; null otherwise. */
+  notice: EngineError | null
   error: EngineError | null
 }
 
@@ -152,6 +154,8 @@ export interface JobItemStateEvent {
   item: number
   state: JobState
   error: EngineError | null
+  /** The reason a done item kept no output; null otherwise. */
+  notice: EngineError | null
 }
 
 export interface JobDoneEvent {
