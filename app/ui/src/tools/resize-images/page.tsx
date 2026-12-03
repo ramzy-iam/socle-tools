@@ -7,13 +7,14 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { Switch, TextField } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { Mode, ResizeOptions } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
-type Mode = 'longest' | 'width' | 'height' | 'percent'
+type ResizeBy = 'longest' | 'width' | 'height' | 'percent'
 
-const MODES: Mode[] = ['longest', 'width', 'height', 'percent']
+const MODES: ResizeBy[] = ['longest', 'width', 'height', 'percent']
 
-const ENGINE_MODES: Record<Mode, string> = {
+const ENGINE_MODES: Record<ResizeBy, Mode> = {
   longest: 'longest-side',
   width: 'width',
   height: 'height',
@@ -23,17 +24,10 @@ const ENGINE_MODES: Record<Mode, string> = {
 const MAX_PIXELS_PER_SIDE = 30_000
 const MAX_PERCENT = 1000
 
-// The engine cannot resize HEIC or AVIF yet; those files stay in the list, flagged.
-const SUPPORTED_INPUT_FORMATS: ReadonlySet<string> = new Set(['jpeg', 'png', 'webp', 'tiff', 'bmp'])
-
-function isSupportedInput(format: string | null): boolean {
-  return format !== null && SUPPORTED_INPUT_FORMATS.has(format)
-}
-
 export function ResizeImagesPage() {
   const { t } = useFluent()
-  const tool = useToolJob('resize-images', ['image'], (file) => isSupportedInput(file.format))
-  const [mode, setMode] = useState<Mode>('longest')
+  const tool = useToolJob('resize-images', ['image'])
+  const [mode, setMode] = useState<ResizeBy>('longest')
   const [value, setValue] = useState('1920')
   const [doNotEnlarge, setDoNotEnlarge] = useState(true)
 
@@ -46,8 +40,15 @@ export function ResizeImagesPage() {
     amount <= (mode === 'percent' ? MAX_PERCENT : MAX_PIXELS_PER_SIDE)
   const supported = tool.supported.length
   const error = valid ? null : mode === 'percent' ? t('field-error-percent') : t('field-error-size')
+  const options: ResizeOptions = {
+    mode: ENGINE_MODES[mode],
+    value: amount,
+    do_not_enlarge: doNotEnlarge,
+    format: null,
+    quality: 85,
+  }
 
-  function changeMode(next: Mode): void {
+  function changeMode(next: ResizeBy): void {
     setMode(next)
     setValue(next === 'percent' ? '50' : '1920')
   }
@@ -60,7 +61,6 @@ export function ResizeImagesPage() {
             files={tool.files}
             empty={t('files-empty-image')}
             addLabel={t('add-images')}
-            unsupportedMessage={(file) => (isSupportedInput(file.format) ? null : t('file-unsupported-yet'))}
             onAdd={() => {
               void tool.addFiles()
             }}
@@ -69,7 +69,7 @@ export function ResizeImagesPage() {
           />
         </Panel>
         <Panel title={t('resize-by')}>
-          <Segmented<Mode>
+          <Segmented<ResizeBy>
             label={t('resize-by')}
             value={mode}
             options={MODES.map((option) => ({ value: option, label: t(`resize-${option}`) }))}
@@ -98,13 +98,7 @@ export function ResizeImagesPage() {
             className="w-full"
             disabled={supported === 0 || tool.running || Boolean(error)}
             onClick={() => {
-              void tool.start({
-                mode: ENGINE_MODES[mode],
-                value: amount,
-                do_not_enlarge: doNotEnlarge,
-                format: null,
-                quality: 85,
-              })
+              void tool.start(options)
             }}
           >
             {supported > 0 ? t('resize-cta', { count: supported }) : t('resize-cta-plain')}

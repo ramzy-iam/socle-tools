@@ -108,6 +108,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-resize-images-description',
         icon: Scaling,
         accepts: ['image'],
+        operation: 'image_resize',
       },
     ],
   },
