@@ -272,7 +272,52 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     emit('job-item-state', { jobId: job.id, item: index, state: item.state, error: item.error })
   }
 
+  // A merge combines its files: one output on the first item, and every item shares the
+  // same failure, as the engine does (DECISIONS, PDF-01).
+  function settleMerge(job: Job): void {
+    const failed = job.items
+      .map((item) => ({ item, failure: FAILING_PATHS.find((entry) => entry.pattern.test(item.path)) }))
+      .find((entry) => entry.failure !== undefined)
+
+    if (failed?.failure) {
+      const error = { code: failed.failure.code, args: { name: fileName(failed.item.path) } }
+      job.items.forEach((item, index) => {
+        item.state = 'failed'
+        item.progress = null
+        item.outputSize = null
+        item.error = error
+        emitItemState(job, index, item)
+      })
+      job.state = 'failed'
+      job.error = error
+      emit('job-failed', { jobId: job.id, error })
+      return
+    }
+
+    const [first] = job.items
+    if (!first) {
+      job.state = 'failed'
+      job.error = { code: 'job-failed', args: {} }
+      emit('job-failed', { jobId: job.id, error: job.error })
+      return
+    }
+
+    first.output = `${first.path.replace(/\.[^.\\/]+$/, '')}-merged.pdf`
+    first.outputSize = job.items.reduce((total, item) => total + (item.inputSize ?? 0), 0)
+    job.items.forEach((item, index) => {
+      item.state = 'done'
+      item.progress = 100
+      emitItemState(job, index, item)
+    })
+    job.state = 'done'
+    emit('job-done', { jobId: job.id })
+  }
+
   function settle(job: Job): void {
+    if (job.toolId === 'merge-pdf') {
+      settleMerge(job)
+      return
+    }
     const outputs: string[] = []
     job.items.forEach((item, index) => {
       const failure = FAILING_PATHS.find((entry) => entry.pattern.test(item.path))

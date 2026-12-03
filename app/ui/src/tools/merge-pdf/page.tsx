@@ -6,12 +6,14 @@ import { JobStatus } from '@/components/tool/job-status'
 import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Switch } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { MergeOptions } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
 export function MergePdfPage() {
   const { t } = useFluent()
   const tool = useToolJob('merge-pdf', ['pdf'])
   const [bookmarks, setBookmarks] = useState(true)
+  const options: MergeOptions = { bookmarks }
 
   return (
     <Page titleKey="tool-merge-pdf-name" descriptionKey="tool-merge-pdf-description">
@@ -42,7 +44,7 @@ export function MergePdfPage() {
             className="w-full"
             disabled={tool.files.length < 2 || tool.running}
             onClick={() => {
-              void tool.start({ bookmarks })
+              void tool.start(options)
             }}
           >
             {tool.files.length > 1 ? t('merge-cta', { count: tool.files.length }) : t('merge-cta-plain')}
