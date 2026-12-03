@@ -36,6 +36,21 @@ git config --global core.longpaths true
 - Close and reopen PowerShell, then check that `rustup default` shows a `-pc-windows-msvc` toolchain.
 - On Windows 11, a Dev Drive (Settings → System → Storage → Disks & volumes) makes Rust builds and `pnpm install` noticeably faster.
 
+The engine reads HEIC and AVIF through libheif, a C library linked into the app (ARCHITECTURE §5.4). On Windows it comes from vcpkg, built statically with the libde265 (HEIC) and dav1d (AVIF) decoders; building it needs CMake and NASM:
+
+```
+winget install --id Kitware.CMake -e
+winget install --id NASM.NASM -e
+git clone https://github.com/microsoft/vcpkg C:\vcpkg
+C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+[Environment]::SetEnvironmentVariable('VCPKG_ROOT', 'C:\vcpkg', 'User')
+```
+
+- NASM installs to `%LOCALAPPDATA%\bin\NASM` without adding itself to `PATH`: add that folder to the user `PATH`, then close and reopen PowerShell.
+- Then build libheif once (several minutes): `C:\vcpkg\vcpkg install "libheif[core,libde265,dav1d]:x64-windows-static-md"`. List the features as shown: the default `hevc` feature adds the x265 encoder, which the app does not use (HEIC is read only).
+- `libheif-sys` finds the libraries through `VCPKG_ROOT` and remembers what it found: after changing the installed features, run `cargo clean -p libheif-sys`.
+- People who use the app need none of this: libheif is inside the app. macOS and Linux setup for libheif comes later (maintainer decision); the engine does not build there yet.
+
 ### macOS
 
 ```

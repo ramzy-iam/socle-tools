@@ -13,6 +13,8 @@ const RUST_TEMPLATE = path.join(__dirname, 'third-party-licenses.hbs')
 const FONTS = path.join('app', 'ui', 'src', 'assets', 'fonts')
 // The sidecars, their licences and, per target, the build a release ships (FND-05).
 const SIDECARS = path.join('deps', 'sidecars.json')
+// C libraries linked into the app itself; cargo-about only sees Rust crates.
+const LIBRARIES = path.join('deps', 'libraries.json')
 // The source of the sidecars is published with their binaries (ARCHITECTURE §8).
 const DEPS_RELEASE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/tag\/deps-\d{4}-\d{2}-\d{2}$/
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)([.-]|$)/i
@@ -24,6 +26,7 @@ function main() {
   const notices = render({
     version: readJson(path.join(ROOT, 'package.json')).version,
     sidecars: sidecarNotices(ROOT),
+    libraries: libraryNotices(ROOT),
     fonts: fontNotices(ROOT),
     npm: npmNotices(npmPackages({ productionOnly: true })),
     rust: rustNotices(),
@@ -32,13 +35,14 @@ function main() {
   console.log(`Wrote ${path.relative(ROOT, OUTPUT)}`)
 }
 
-function render({ version, sidecars, fonts, npm, rust }) {
+function render({ version, sidecars, libraries, fonts, npm, rust }) {
   return [
     `Socle Tools ${version}: third-party licences`,
     '',
     'Socle Tools is free software under the GNU General Public License, version 3 (GPL-3.0).',
     'It includes the components below, each under its own licence, reproduced here.',
     section('Programs bundled with the app', sidecars),
+    section('Libraries built into the app', libraries),
     section('Fonts', fonts),
     section('Interface libraries (npm)', npm),
     section('Rust crates', rust),
@@ -66,20 +70,30 @@ function sidecarNotices(root) {
   if (!DEPS_RELEASE.test(manifest.sourceRelease ?? '')) {
     throw new Error(`${file}: sourceRelease must be the address of a deps-<date> release on GitHub`)
   }
-  const entries = bundled.map((sidecar) => {
-    const [name, version, license, licenseFile] = ['name', 'version', 'license', 'licenseFile'].map((field) =>
-      requiredField(file, sidecar, field),
-    )
-    return component(`${name} ${version}`, license, [readText(path.join(root, 'deps', licenseFile))])
-  })
+  const entries = bundled.map((sidecar) => listedComponent(root, file, sidecar))
   const source = `The exact source code of these programs and the scripts they were built with:\n${manifest.sourceRelease}`
   return [source, ...entries].join('\n\n')
 }
 
-function requiredField(file, sidecar, field) {
-  const value = sidecar[field]
-  if (typeof value !== 'string' || value === '') throw new Error(`${file}: a sidecar has no ${field}`)
+// One entry of a deps/ manifest with its licence text from deps/licenses/.
+function listedComponent(root, file, entry) {
+  const [name, version, license, licenseFile] = ['name', 'version', 'license', 'licenseFile'].map((field) =>
+    requiredField(file, entry, field),
+  )
+  return component(`${name} ${version}`, license, [readText(path.join(root, 'deps', licenseFile))])
+}
+
+function requiredField(file, entry, field) {
+  const value = entry[field]
+  if (typeof value !== 'string' || value === '') throw new Error(`${file}: an entry has no ${field}`)
   return value
+}
+
+function libraryNotices(root) {
+  const file = path.join(root, LIBRARIES)
+  const manifest = readJson(file)
+  if (!Array.isArray(manifest.libraries)) throw new Error(`${file}: libraries must be a list`)
+  return manifest.libraries.map((library) => listedComponent(root, file, library)).join('\n\n')
 }
 
 function fontNotices(root) {
@@ -142,7 +156,7 @@ function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 }
 
-module.exports = { OUTPUT, DEPS_RELEASE, render, sidecarNotices, fontNotices, npmNotices }
+module.exports = { OUTPUT, DEPS_RELEASE, render, sidecarNotices, libraryNotices, fontNotices, npmNotices }
 
 if (require.main === module) {
   try {
