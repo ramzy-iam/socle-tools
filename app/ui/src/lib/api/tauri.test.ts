@@ -488,9 +488,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     listeners[0]?.({ job_id: '7', item: 0, state: { state: 'cancelled' } })
 
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
-    expect(received).toEqual([
-      { jobId: '7', item: 0, state: 'cancelled', error: null, notice: null },
-    ])
+    expect(received).toEqual([{ jobId: '7', item: 0, state: 'cancelled', error: null, notice: null }])
   })
 
   it('criterion 4: given a batch of 10 files where one fails, then 9 are done and 1 is failed with its code', async () => {

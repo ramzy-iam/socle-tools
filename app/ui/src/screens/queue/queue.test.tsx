@@ -292,9 +292,7 @@ describe('criterion JOB-03: find the result of a job', () => {
     ])
 
     expect(
-      screen.getByText(
-        'scan-contract.pdf is already as small as it can be, so the original was kept.',
-      ),
+      screen.getByText('scan-contract.pdf is already as small as it can be, so the original was kept.'),
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Show in folder' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()

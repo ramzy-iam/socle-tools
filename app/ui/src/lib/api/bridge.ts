@@ -9,9 +9,7 @@ export function connectJobEvents(client: AppApi = api): () => void {
     useJobsStore.getState().applyProgress(event.jobId, event.item, event.progress)
   })
   const offItemState = client.subscribe('job-item-state', (event) => {
-    useJobsStore
-      .getState()
-      .applyItemState(event.jobId, event.item, event.state, event.error, event.notice)
+    useJobsStore.getState().applyItemState(event.jobId, event.item, event.state, event.error, event.notice)
   })
   const offDone = client.subscribe('job-done', (event) => {
     useJobsStore.getState().applyDone(event.jobId)
