@@ -71,7 +71,7 @@ As a user, I read errors in plain words with what to do next, so that I can fix 
 Refs: PLAN §5 · ARCHITECTURE §5.1
 
 ### JOB-06 Process a batch where some files fail
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-01
+Release: 0.1 · Persona: everyone · Status: in progress · Depends on: JOB-01
 
 As a user, I process many files at once and get every good result even if some files fail, so that one bad file does not waste the batch.
 
