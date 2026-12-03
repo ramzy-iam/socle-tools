@@ -104,7 +104,7 @@ FND-01 creates these scripts, except `fetch-deps` (FND-05), `bindings` (FND-06),
 
 ### Checks
 
-Run the smallest check for what you changed while working: `cargo test -p <crate> --test <file>` for a Rust test, `pnpm --filter socle-tools-ui exec vitest run <path>` for an interface test. Before committing, run `pnpm check --changed`, which runs only the groups (rust, ui, scripts) the branch touched compared with `origin/dev`. Run the full `pnpm check` once, before the pull request. Never run two full checks at the same time on one machine: the parallel load makes Vitest workers time out.
+Run the smallest check for what you changed while working: `cargo test -p <crate> --test <file>` for a Rust test, `pnpm --filter socle-tools-ui exec vitest run <path>` for an interface test. Before committing, run `pnpm check --changed`, which runs only the groups (rust, ui, scripts) the branch touched compared with `origin/dev`. Both stream every step's output live, each line prefixed with its group (`[rust]`, `[ui]`, `[scripts]`), and repeat a failed step's full output at the end; `node scripts/check.js` without `--verbose` prints only the start and result of each step. Run the full `pnpm check` once, before the pull request. Never run two full checks at the same time on one machine: the parallel load makes Vitest workers time out.
 
 The repository root is a pnpm workspace (`pnpm-workspace.yaml`) whose only package is `app/ui`; run every command from the root. Prettier leaves the brand assets, Markdown and generated bindings untouched (`.prettierignore`). Every text file uses LF line endings, whatever the local Git settings (`.gitattributes`).
 

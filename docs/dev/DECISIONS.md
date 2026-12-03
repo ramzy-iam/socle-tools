@@ -341,3 +341,7 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **CMYK and YCCK JPEGs are re-encoded**, not embedded as their own bytes: their frame header is read directly, since the `image` decoder reports them as RGB after converting them. Where: `images_to_pdf.rs`.
 - **Open point: memory.** Pixels are decoded one image at a time, but every encoded image stays in the document until it is saved, so 200 phone photos hold about their total size (around 1 GB) in memory. Streaming pages to disk would need a PDF writer of our own; worth it only if users hit it.
 - **Open point: the margin is a whole number of millimetres** (0–50). Fractional margins can come later if users ask.
+
+### Live check output (#36)
+
+- **`pnpm check` streams every step's output as it runs**, each line prefixed with its group (`[rust]`, `[ui]`, `[scripts]`), and prints when each step starts and how long it took, so a long check can be followed in a terminal or with `tail -f` on a log. A failed step's full output is repeated at the end. `node scripts/check.js` without `--verbose` prints only each step's start and result. Where: `package.json`, `scripts/check.js`, DEVELOPMENT §3.
