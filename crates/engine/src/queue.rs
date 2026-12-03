@@ -1,4 +1,5 @@
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -140,6 +141,7 @@ fn set_item_state(job: &mut Job, index: usize, state: ItemState) -> JobItemState
     }
 }
 
+#[derive(Clone)]
 enum ItemOutcome {
     Done(Vec<Output>),
     Failed(OpError),
@@ -147,6 +149,16 @@ enum ItemOutcome {
 }
 
 impl ItemOutcome {
+    /// What the other items of a combining run end with: the same state, while the outputs stay
+    /// with the first item.
+    fn without_outputs(&self) -> Self {
+        match self {
+            Self::Done(_) => Self::Done(Vec::new()),
+            Self::Failed(error) => Self::Failed(error.clone()),
+            Self::Cancelled => Self::Cancelled,
+        }
+    }
+
     fn into_parts(self) -> (ItemState, Vec<Output>) {
         match self {
             Self::Done(outputs) => (ItemState::Done, outputs),
@@ -237,7 +249,9 @@ impl Queue {
 
     /// Runs the chosen failed items of a job again, as a new job with the same tool, options and
     /// destination; the items already done stay as they are. Only paths of items that failed in
-    /// that job are taken, so a caller cannot slip another file in.
+    /// that job are taken, so a caller cannot slip another file in. A combining job is retried
+    /// whole, in its order, once any of its files is chosen: combining only some of them would
+    /// give another document.
     pub async fn retry(
         &self,
         job_id: &str,
@@ -251,11 +265,21 @@ impl Queue {
                 .find(|record| lock(&record.job).id == job_id)
                 .ok_or_else(|| OpError::new(JOB_UNKNOWN))?;
             let job = lock(&record.job);
-            let failed: Vec<PathBuf> = job
+            let failed: Vec<&JobItem> = job
                 .items
                 .iter()
                 .filter(|item| matches!(item.state, ItemState::Failed { .. }))
-                .filter(|item| paths.contains(&item.path))
+                .collect();
+            let chosen = |item: &JobItem| paths.contains(&item.path);
+            let whole = failed.iter().any(|item| chosen(item))
+                && self
+                    .shared
+                    .registry
+                    .find(job.tool_id)
+                    .is_some_and(|operation| operation.combines_inputs());
+            let failed: Vec<PathBuf> = failed
+                .iter()
+                .filter(|item| whole || chosen(item))
                 .map(|item| item.path.clone())
                 .collect();
             (
@@ -339,7 +363,8 @@ async fn prepare_items(
             .into_iter()
             .map(|path| classify_item(path, operation.accepts()))
             .collect::<Result<Vec<Item>, OpError>>()?;
-        let planned = plan_destinations(items, output_folder.as_deref())?;
+        let planned =
+            plan_destinations(items, output_folder.as_deref(), operation.combines_inputs())?;
         check_free_space(operation.as_ref(), &planned, &options)?;
         Ok(planned)
     })
@@ -350,18 +375,27 @@ async fn prepare_items(
     })?
 }
 
+/// The output of a combining job goes where the first file's would go.
 fn plan_destinations(
     items: Vec<Item>,
     output_folder: Option<&Path>,
+    combines: bool,
 ) -> Result<Vec<PlannedItem>, OpError> {
     if output_folder.is_some_and(|folder| !folder.is_dir()) {
         tracing::debug!(folder = ?output_folder, "output folder unavailable");
         return Err(OpError::new(FOLDER_UNAVAILABLE));
     }
+    let shared = match items.first() {
+        Some(first) if combines => Some(output::destination(output_folder, &first.path)?),
+        _ => None,
+    };
     items
         .into_iter()
         .map(|item| {
-            let destination = output::destination(output_folder, &item.path)?;
+            let destination = match &shared {
+                Some(destination) => destination.clone(),
+                None => output::destination(output_folder, &item.path)?,
+            };
             Ok(PlannedItem { item, destination })
         })
         .collect()
@@ -418,15 +452,13 @@ async fn run_job(
 
     let slots = shared.slots.of(operation.resource());
     let mut runs = JoinSet::new();
-    for (index, PlannedItem { item, destination }) in items.into_iter().enumerate() {
-        runs.spawn(run_item(ItemRun {
+    for work in plan_work(items, operation.combines_inputs()) {
+        runs.spawn(run_work(WorkRun {
             record: Arc::clone(&record),
             operation: Arc::clone(&operation),
             slots: Arc::clone(&slots),
             progress: Arc::clone(&progress),
-            index,
-            item,
-            destination,
+            work,
             options: options.clone(),
         }));
     }
@@ -449,24 +481,73 @@ async fn run_job(
     }
 }
 
-struct ItemRun {
+/// One call of the operation: `run` on one item, or `run_combined` on every item of the job.
+struct Work {
+    items: Range<usize>,
+    inputs: Inputs,
+    /// The file the outputs are named after: the item itself, or the first of a combining job.
+    original: PathBuf,
+    destination: PathBuf,
+}
+
+#[derive(Clone)]
+enum Inputs {
+    One(Item),
+    All(Vec<Item>),
+}
+
+fn plan_work(items: Vec<PlannedItem>, combines: bool) -> Vec<Work> {
+    if !combines {
+        return items
+            .into_iter()
+            .enumerate()
+            .map(|(index, PlannedItem { item, destination })| Work {
+                items: index..index + 1,
+                original: item.path.clone(),
+                inputs: Inputs::One(item),
+                destination,
+            })
+            .collect();
+    }
+    let Some(first) = items.first() else {
+        return Vec::new();
+    };
+    let original = first.item.path.clone();
+    let destination = first.destination.clone();
+    vec![Work {
+        items: 0..items.len(),
+        inputs: Inputs::All(items.into_iter().map(|planned| planned.item).collect()),
+        original,
+        destination,
+    }]
+}
+
+struct WorkRun {
     record: Arc<JobRecord>,
     operation: Arc<dyn Operation>,
     slots: Arc<Semaphore>,
     progress: Arc<ProgressThrottle>,
-    index: usize,
-    item: Item,
-    destination: PathBuf,
+    work: Work,
     options: serde_json::Value,
 }
 
-async fn run_item(run: ItemRun) {
-    let outcome = item_outcome(&run).await;
-    let event = run.record.finish_item(run.index, outcome);
+/// Every item of the work ends in the same state; the outputs go to the first one.
+async fn run_work(run: WorkRun) {
+    let outcome = work_outcome(&run).await;
+    let others = outcome.without_outputs();
+    let Range { start, end } = run.work.items;
+    end_item(&run, start, outcome);
+    for index in start + 1..end {
+        end_item(&run, index, others.clone());
+    }
+}
+
+fn end_item(run: &WorkRun, index: usize, outcome: ItemOutcome) {
+    let event = run.record.finish_item(index, outcome);
     run.progress.send_item_state(event);
 }
 
-async fn item_outcome(run: &ItemRun) -> ItemOutcome {
+async fn work_outcome(run: &WorkRun) -> ItemOutcome {
     let cancellation = run.record.cancellation.clone();
     let permit = tokio::select! {
         biased;
@@ -481,21 +562,28 @@ async fn item_outcome(run: &ItemRun) -> ItemOutcome {
     if cancellation.is_cancelled() {
         return ItemOutcome::Cancelled;
     }
-    run.progress
-        .send_item_state(run.record.start_item(run.index));
+    for index in run.work.items.clone() {
+        run.progress.send_item_state(run.record.start_item(index));
+    }
 
     let ctx = JobContext::new(
-        run.index,
+        run.work.items.clone(),
         cancellation.clone(),
         Arc::clone(&run.progress),
-        run.item.path.clone(),
-        run.destination.clone(),
+        run.work.original.clone(),
+        run.work.destination.clone(),
     );
     let operation = Arc::clone(&run.operation);
-    let item = run.item.clone();
+    let inputs = run.work.inputs.clone();
     let options = run.options.clone();
-    // Its own task, so that a panic in an operation fails this item only.
-    let finished = tokio::spawn(async move { operation.run(item, options, &ctx).await }).await;
+    // Its own task, so that a panic in an operation fails this work only.
+    let finished = tokio::spawn(async move {
+        match inputs {
+            Inputs::One(item) => operation.run(item, options, &ctx).await,
+            Inputs::All(items) => operation.run_combined(items, options, &ctx).await,
+        }
+    })
+    .await;
     match finished {
         // Dropping the outputs of a cancelled item deletes their partial files.
         Ok(Ok(_)) if cancellation.is_cancelled() => ItemOutcome::Cancelled,

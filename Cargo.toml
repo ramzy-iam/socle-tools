@@ -22,6 +22,7 @@ imagequant = "4.4.1"
 img-parts = "0.4.2"
 kamadak-exif = "0.6.2"
 libheif-rs = "3.0.0"
+lopdf = { version = "0.47.0", default-features = false, features = ["rayon"] }
 mozjpeg = "0.10.13"
 oxipng = { version = "10.2.1", default-features = false, features = ["parallel"] }
 rfd = "0.18.0"

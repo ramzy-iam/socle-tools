@@ -1,13 +1,5 @@
 'use strict'
 
-// Runs the same checks as the old `pnpm check` chain, grouped into rust, ui and
-// scripts. rust and scripts run in parallel, then ui; the steps of a group run in
-// order and stop at the first failure. With `--changed`, only the groups touched
-// by the branch run.
-//
-//   pnpm check                 every group
-//   pnpm check --changed       only the groups a changed file belongs to
-
 const path = require('node:path')
 const { spawn, spawnSync } = require('node:child_process')
 

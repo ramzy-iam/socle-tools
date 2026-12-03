@@ -48,6 +48,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-merge-pdf-description',
         icon: Layers,
         accepts: ['pdf'],
+        operation: 'pdf_merge',
       },
       {
         id: 'split-pdf',

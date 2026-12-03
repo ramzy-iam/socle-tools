@@ -20,7 +20,7 @@ Goal: the PDF tasks of everyday life, done offline in a few clicks: merge, split
 ---
 
 ### PDF-01 Merge PDFs
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-04, JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-04, JOB-01
 
 As a user, I merge several PDFs into one in the order I choose, so that I send a single document.
 

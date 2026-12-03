@@ -721,9 +721,26 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
     expect(started).toMatchObject({ id: '9', toolId: 'convert-images', origin: 'user' })
   })
 
+  it('PDF-01: start_job sends pdf_merge for the merge screen', async () => {
+    commands.start_job.mockResolvedValue('14')
+
+    await createTauriApi(createMockApi()).start_job({
+      toolId: 'merge-pdf',
+      files: ['/home/you/annex.pdf', '/home/you/report.pdf'],
+      options: { bookmarks: true },
+    })
+
+    expect(commands.start_job).toHaveBeenCalledWith(
+      'pdf_merge',
+      ['/home/you/annex.pdf', '/home/you/report.pdf'],
+      { bookmarks: true },
+      null,
+    )
+  })
+
   it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
     const refused = await createTauriApi(createMockApi()).start_job({
-      toolId: 'merge-pdf',
+      toolId: 'split-pdf',
       files: ['/home/you/report.pdf'],
     })
 
