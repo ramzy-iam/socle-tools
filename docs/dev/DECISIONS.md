@@ -364,3 +364,10 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Bundled by `tauri.build.conf.json` only**, like the notices, so `cargo build` and `pnpm tauri dev` work without it; a debug build reads `app/src-tauri/libraries/`, a release build the `libraries/` folder of its resources. Where: `tools.rs`, ARCHITECTURE §8.
 - **`Progress::of` and `pdf::digits` are shared**: the percentage was written three times (images to PDF, split, and now here), the page-number width twice with names that must stay in step. Where: `job.rs`, `pdf.rs`.
 - **Open point: `fetch-deps --target` replaces the library in `libraries/`**, one target at a time; both macOS targets use the same file name. Release builds run one target per runner, so this is enough for now.
+
+### First sidecar builds (#38)
+
+- **FFmpeg 8.1.4 and qpdf 12.4.2 are pinned from the `deps-2026-12-03` release**, built by `deps.yml` for Windows x64, macOS (Apple Silicon and Intel) and Linux x64, with their sources and build scripts published in the same release. `pnpm fetch-deps` now gets both and checks their SHA-256. Where: `deps/sidecars.json`.
+- **`dev` is the repository's default branch**, because GitHub only lets a workflow be started by hand from the default branch, and every pull request goes into `dev`.
+- **Open point: `deps.yml` cannot open its own pull request.** The repository does not allow GitHub Actions to create pull requests, so its last step failed after pushing `chore/deps-<date>`; the pins were carried onto `dev` by hand (the workflow's branch started before later merges). Either allow it in Settings → Actions → General ("Allow GitHub Actions to create and approve pull requests"), or change the step to print the branch for a person to open.
+
