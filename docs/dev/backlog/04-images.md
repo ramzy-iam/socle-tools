@@ -25,7 +25,7 @@ As a user, I convert images between HEIC, WEBP, AVIF, PNG, JPG, TIFF and BMP, so
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### IMG-02 Compress images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: IMG-01
+Release: 0.1 · Persona: everyone · Status: in progress · Depends on: IMG-01
 
 As a user, I make images lighter without visible loss, so that they upload and send faster.
 
