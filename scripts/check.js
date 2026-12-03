@@ -51,10 +51,35 @@ const GROUPS = [
   },
 ]
 
+// Keep colours when the output goes to a terminal, even though the children
+// write into a pipe.
+const COLOR_ENV = process.stdout.isTTY ? { FORCE_COLOR: '1', CARGO_TERM_COLOR: 'always' } : {}
+
+// By default only the start and end of each step are printed, and the full
+// output of a step is shown only if it fails. --verbose streams every line.
+const VERBOSE = process.argv.includes('--verbose')
+
+// The ref --changed compares against: --base <ref> or --base=<ref> on the
+// command line, otherwise the CHECK_BASE environment variable, otherwise
+// origin/dev. Passing --base on its own also turns on --changed.
+function baseRef(argv = process.argv.slice(2)) {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith('--base=')) return argv[i].slice('--base='.length)
+    if (argv[i] === '--base') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--'))
+        throw new Error('--base needs a ref, e.g. --base origin/main')
+      return argv[i + 1]
+    }
+  }
+  return process.env.CHECK_BASE || 'origin/dev'
+}
+
 async function main() {
-  if (process.argv.includes('--changed')) {
-    const paths = changedPaths()
-    const names = reportSelection(paths)
+  const argv = process.argv.slice(2)
+  if (argv.includes('--changed') || argv.some((arg) => arg === '--base' || arg.startsWith('--base='))) {
+    const base = baseRef(argv)
+    const paths = changedPaths(base)
+    const names = reportSelection(paths, base)
     if (names.length === 0) return
     await runAndReport(GROUPS.filter((group) => names.includes(group.name)))
   } else {
@@ -62,20 +87,43 @@ async function main() {
   }
 }
 
-// Runs the groups and prints each one's buffered output as a block, in the
-// canonical order, with a summary line per group. rust and scripts run in
-// parallel; ui runs after them, because running its Vitest suite at the same
-// time as the two cargo groups made a worker time out on this machine.
+// Runs the groups, printing each step's start and result as it happens (and
+// every output line too with --verbose), prefixed with its group name. scripts runs alongside rust;
+// ui starts as soon as rust is done
+// (not before, because running its Vitest suite at the same time as cargo made
+// a worker time out on this machine). At the end, a summary per group, and the
+// full output of any step that failed, so it is not lost in the scrollback.
 async function runAndReport(groups) {
   const started = Date.now()
-  const results = await Promise.all(groups.filter((group) => group.name !== 'ui').map(runGroup))
+  const rust = groups.find((group) => group.name === 'rust')
   const ui = groups.find((group) => group.name === 'ui')
-  if (ui) results.push(await runGroup(ui))
+  const others = groups.filter((group) => group !== rust && group !== ui)
+
+  const results = []
+  const record = async (group) => results.push(await runGroup(group))
+  await Promise.all([
+    ...others.map(record),
+    (async () => {
+      if (rust) await record(rust)
+      if (ui) await record(ui)
+    })(),
+  ])
+
+  const failed = results.filter((result) => !result.passed)
+  for (const result of failed) {
+    console.log(`\n── ${result.name}: output of failed step ──`)
+    console.log(`$ ${result.failedStep}`)
+    if (result.output.trim() !== '') console.log(result.output.replace(/\s+$/, ''))
+  }
+
+  console.log('\n── summary ──')
   for (const group of GROUPS) {
     const result = results.find((candidate) => candidate.name === group.name)
-    if (result) printGroup(result)
+    if (!result) continue
+    const status = result.passed ? 'passed' : `FAILED at ${result.failedStep}`
+    console.log(`  ${result.name}: ${status} in ${result.seconds.toFixed(1)}s`)
   }
-  const failed = results.filter((result) => !result.passed)
+
   const total = ((Date.now() - started) / 1000).toFixed(1)
   if (failed.length === 0) {
     console.log(`\nAll checks passed in ${total}s.`)
@@ -85,21 +133,25 @@ async function runAndReport(groups) {
   }
 }
 
-// Runs one group's steps in order, stopping at the first failure. The output of
-// every step is kept in memory and returned as a single block.
+// Runs one group's steps in order, stopping at the first failure. Each step
+// prints when it starts and how long it took.
 async function runGroup(group) {
   const started = Date.now()
-  const lines = []
+  const tag = `[${group.name}]`
   for (const step of group.steps) {
+    const label = `${step.command} ${step.args.join(' ')}`
     const { command, args } = resolveStep(step)
-    const { code, output } = await runStep(command, args)
-    lines.push(`$ ${command} ${args.join(' ')}`)
-    if (output.trim() !== '') lines.push(output.replace(/\s+$/, ''))
+    console.log(`${tag} ▶ ${label}`)
+    const stepStarted = Date.now()
+    const { code, output } = await runStep(command, args, tag)
+    const seconds = elapsed(stepStarted).toFixed(1)
     if (code !== 0) {
-      return { name: group.name, passed: false, seconds: elapsed(started), output: lines.join('\n') }
+      console.log(`${tag} ✗ ${label} failed (exit ${code}) after ${seconds}s`)
+      return { name: group.name, passed: false, seconds: elapsed(started), failedStep: label, output }
     }
+    console.log(`${tag} ✓ ${label} (${seconds}s)`)
   }
-  return { name: group.name, passed: true, seconds: elapsed(started), output: lines.join('\n') }
+  return { name: group.name, passed: true, seconds: elapsed(started), output: '' }
 }
 
 // Turns a shim command into the node invocation that runs it, so every step is a
@@ -117,30 +169,62 @@ function resolveStep(step) {
   return step
 }
 
-function runStep(command, args) {
+// Spawns one step and keeps its output so a failure can be shown at the end.
+// With --verbose, also writes its lines live with the group's prefix.
+function runStep(command, args, tag) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: ROOT, env: process.env })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (chunk) => (stdout += chunk))
-    child.stderr.on('data', (chunk) => (stderr += chunk))
-    child.on('error', (error) => resolve({ code: 1, output: `${command}: ${error.message}` }))
-    child.on('close', (code) => resolve({ code, output: stdout + stderr }))
+    const child = spawn(command, args, { cwd: ROOT, env: { ...process.env, ...COLOR_ENV } })
+    let output = ''
+    const silent = { push() {}, flush() {} }
+    const out = VERBOSE ? lineWriter(tag, process.stdout) : silent
+    const err = VERBOSE ? lineWriter(tag, process.stderr) : silent
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => {
+      output += chunk
+      out.push(chunk)
+    })
+    child.stderr.on('data', (chunk) => {
+      output += chunk
+      err.push(chunk)
+    })
+    child.on('error', (error) => {
+      const message = `${command}: ${error.message}`
+      console.error(`${tag} ${message}`)
+      resolve({ code: 1, output: message })
+    })
+    child.on('close', (code) => {
+      out.flush()
+      err.flush()
+      resolve({ code, output })
+    })
   })
 }
 
-function printGroup(result) {
-  console.log(`\n── ${result.name} ──`)
-  if (result.output.trim() !== '') console.log(result.output)
-  console.log(`${result.name}: ${result.passed ? 'passed' : 'failed'} in ${result.seconds.toFixed(1)}s`)
+// Writes whole lines only, each with the prefix, so lines from groups running
+// at the same time never get mixed together mid-line.
+function lineWriter(tag, stream) {
+  let pending = ''
+  return {
+    push(chunk) {
+      pending += chunk
+      const lines = pending.split('\n')
+      pending = lines.pop()
+      for (const line of lines) stream.write(`${tag} ${line.replace(/\r$/, '')}\n`)
+    },
+    flush() {
+      if (pending !== '') stream.write(`${tag} ${pending.replace(/\r$/, '')}\n`)
+      pending = ''
+    },
+  }
 }
 
 // --- --changed ------------------------------------------------------------
 
-// The files changed since origin/dev: committed differences plus the working
+// The files changed since the base ref: committed differences plus the working
 // tree, and the untracked files `git diff` does not report.
-function changedPaths() {
-  const diff = git(['diff', 'origin/dev', '--name-only'])
+function changedPaths(base) {
+  const diff = git(['diff', base, '--name-only', '--'])
   const untracked = git(['ls-files', '--others', '--exclude-standard'])
   return [...new Set([...diff.split('\n'), ...untracked.split('\n')].filter((line) => line !== ''))]
 }
@@ -171,12 +255,12 @@ function selectedGroupNames(paths) {
   )
 }
 
-function reportSelection(paths) {
+function reportSelection(paths, base) {
   if (paths.length === 0) {
-    console.log('No changes since origin/dev.')
+    console.log(`No changes since ${base}.`)
     return []
   }
-  console.log('Changed against origin/dev:')
+  console.log(`Changed against ${base}:`)
   for (const group of GROUPS) {
     const matching = paths.filter((path) => !isIgnored(path) && matchesPath(path, group.paths))
     if (matching.length > 0) console.log(`  ${group.name}: ${matching.join(', ')}`)
@@ -196,7 +280,7 @@ function elapsed(started) {
   return (Date.now() - started) / 1000
 }
 
-module.exports = { selectedGroupNames, matchesPath, isIgnored, GROUPS }
+module.exports = { selectedGroupNames, matchesPath, isIgnored, baseRef, GROUPS }
 
 if (require.main === module) {
   main().catch((error) => {

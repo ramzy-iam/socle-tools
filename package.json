@@ -17,7 +17,7 @@
     "check-licenses": "node scripts/check-licenses.js",
     "third-party-licenses": "node scripts/third-party-licenses.js",
     "build": "tauri build --config app/src-tauri/tauri.build.conf.json",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js --verbose"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.0",
