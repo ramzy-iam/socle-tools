@@ -263,6 +263,7 @@ file-dimensions = { $width } × { $height } px
 remove-file = Retirer { $name }
 move-file = Déplacer { $name }
 output-folder = Enregistré à côté des originaux, jamais écrasés
+output-folder-in = Enregistré dans { $folder }, jamais écrasé
 job-queued = En attente de démarrage
 job-progress = { $progress } %
 job-cancel = Annuler

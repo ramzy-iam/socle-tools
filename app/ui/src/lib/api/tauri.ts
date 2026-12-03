@@ -148,7 +148,12 @@ export function createTauriApi(fallback: AppApi): AppApi {
         return failedStart(input, 'unknown-tool')
       }
       try {
-        const id = await commands.start_job(operation, input.files, toOptions(input.options))
+        const id = await commands.start_job(
+          operation,
+          input.files,
+          toOptions(input.options),
+          input.outputFolder ?? null,
+        )
         const meta = remember(id, false)
         return {
           id,
@@ -200,6 +205,14 @@ export function createTauriApi(fallback: AppApi): AppApi {
           tracked.delete(id)
         }
       }
+    },
+
+    async pick_files(): Promise<string[]> {
+      return commands.pick_files()
+    },
+
+    async pick_folder(): Promise<string | null> {
+      return commands.pick_folder()
     },
 
     async get_settings(): Promise<Settings> {

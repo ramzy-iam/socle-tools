@@ -29,6 +29,7 @@ export function useToolJob(
 ) {
   const [files, setFiles] = useState<ToolFile[]>([])
   const [jobId, setJobId] = useState<string | null>(null)
+  const [outputFolder, setOutputFolder] = useState<string | null>(null)
   const entry = findTool(toolId)
   const single = entry !== undefined && 'single' in entry.tool && entry.tool.single === true
   const droppedFiles = useDroppedFilesStore((state) => state.files)
@@ -86,11 +87,12 @@ export function useToolJob(
         toolId,
         files: supported.map((file) => file.path),
         options,
+        outputFolder,
       })
       useJobsStore.getState().addJob(started)
       setJobId(started.id)
     },
-    [supported, toolId],
+    [outputFolder, supported, toolId],
   )
 
   const cancel = useCallback(async () => {
@@ -106,6 +108,8 @@ export function useToolJob(
     supported,
     job,
     running: job?.state === 'queued' || job?.state === 'running',
+    outputFolder,
+    chooseOutputFolder: setOutputFolder,
     addFiles,
     removeFile,
     moveFile,

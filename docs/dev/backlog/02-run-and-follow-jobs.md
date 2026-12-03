@@ -49,7 +49,7 @@ As a user, I open the result of a finished job in one click, so that I can use i
 Refs: PLAN §5
 
 ### JOB-04 Choose where results go
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-04, FND-07
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-04, FND-07
 
 As a user, I choose whether results go next to the originals or in a folder of my choice, so that I find them where I expect.
 

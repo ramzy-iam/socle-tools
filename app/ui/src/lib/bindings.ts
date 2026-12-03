@@ -4,12 +4,14 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 export const commands = {
+  pick_files: () => invoke<Array<string>>('pick_files'),
+  pick_folder: () => invoke<string | null>('pick_folder'),
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),
   open_third_party_licenses: () => invoke<null>('open_third_party_licenses'),
   open_logs_folder: () => invoke<null>('open_logs_folder'),
   get_settings: () => invoke<SettingsView>('get_settings'),
   set_settings: (changes: SettingsChanges) => invoke<SettingsView>('set_settings', { changes }),
-  start_job: (tool: string, files: Array<string>, options: JsonValue) => invoke<string>('start_job', { tool, files, options }),
+  start_job: (tool: string, files: Array<string>, options: JsonValue, outputFolder: string | null) => invoke<string>('start_job', { tool, files, options, outputFolder }),
   cancel_job: (jobId: string) => invoke<null>('cancel_job', { jobId }),
   list_jobs: () => invoke<Array<Job>>('list_jobs'),
   clear_finished: () => invoke<null>('clear_finished'),

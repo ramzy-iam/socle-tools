@@ -61,12 +61,14 @@ macro_rules! commands {
 }
 
 commands! {
+    dialogs::pick_files() -> Vec<PathBuf>;
+    dialogs::pick_folder() -> Option<PathBuf>;
     files::classify_files(paths: Vec<PathBuf>) -> Vec<ClassifiedFile>;
     licenses::open_third_party_licenses() -> ();
     logs::open_logs_folder() -> ();
     settings::get_settings() -> SettingsView;
     settings::set_settings(changes: SettingsChanges) -> SettingsView;
-    jobs::start_job(tool: String, files: Vec<PathBuf>, options: serde_json::Value) -> String;
+    jobs::start_job(tool: String, files: Vec<PathBuf>, options: serde_json::Value, output_folder: Option<PathBuf>) -> String;
     jobs::cancel_job(job_id: String) -> ();
     jobs::list_jobs() -> Vec<Job>;
     jobs::clear_finished() -> ();

@@ -1,6 +1,9 @@
 import { FolderOpen } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api/api'
 import { useFluent } from '@/lib/i18n/context'
+import { useSettingsStore } from '@/lib/stores/settings'
 import { cn } from '@/lib/cn'
 
 export function ToolLayout({ children }: { children: ReactNode }) {
@@ -39,13 +42,54 @@ export function Panel({ title, badge, className, children }: PanelProps) {
   )
 }
 
-export function OutputRow() {
+interface OutputRowProps {
+  /** The folder chosen on this tool screen; null means the Settings folder or next to the originals. */
+  outputFolder: string | null
+  onChoose: (folder: string) => void
+}
+
+export function OutputRow({ outputFolder, onChoose }: OutputRowProps) {
   const { t } = useFluent()
+  const settingsFolder = useSettingsStore((state) => state.settings.outputFolder)
+  const [picking, setPicking] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const folder = outputFolder ?? settingsFolder
+
+  async function chooseFolder(): Promise<void> {
+    if (picking) {
+      return
+    }
+    setPicking(true)
+    setFailed(false)
+    try {
+      const picked = await api.pick_folder()
+      if (picked) {
+        onChoose(picked)
+      }
+    } catch {
+      setFailed(true)
+    } finally {
+      setPicking(false)
+    }
+  }
 
   return (
-    <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
-      <FolderOpen className="size-4 flex-none" aria-hidden />
-      <span className="min-w-0">{t('output-folder')}</span>
-    </div>
+    <>
+      <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+        <FolderOpen className="size-4 flex-none" aria-hidden />
+        <span className="min-w-0 truncate" title={folder ?? undefined}>
+          {folder ? t('output-folder-in', { folder }) : t('output-folder')}
+        </span>
+        <span className="flex-1" />
+        <Button variant="ghost" size="sm" disabled={picking} onClick={() => void chooseFolder()}>
+          {picking ? t('output-folder-choosing') : t('output-folder-change')}
+        </Button>
+      </div>
+      {failed ? (
+        <p role="alert" className="text-sm text-destructive-text">
+          {t('output-folder-error')}
+        </p>
+      ) : null}
+    </>
   )
 }

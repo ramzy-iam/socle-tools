@@ -36,7 +36,8 @@ fn send(app: &AppHandle, event: JobEvent) {
 
 /// Returns the job id as soon as the tool, the options, every file and the free space are
 /// checked; the job runs in the background and reports through events. Outputs go to the folder
-/// chosen in Settings, or next to each original.
+/// chosen on the tool screen for this job, else to the one chosen in Settings, else next to each
+/// original.
 #[tauri::command]
 pub async fn start_job(
     queue: State<'_, Queue>,
@@ -44,8 +45,12 @@ pub async fn start_job(
     tool: String,
     files: Vec<PathBuf>,
     options: serde_json::Value,
+    output_folder: Option<PathBuf>,
 ) -> Result<String, String> {
-    let output_folder = settings.output_folder()?;
+    let output_folder = match output_folder {
+        Some(folder) => Some(folder),
+        None => settings.output_folder()?,
+    };
     submit(&queue, &tool, files, options, output_folder).await
 }
 
@@ -217,7 +222,7 @@ mod tests {
     }
 
     #[cfg(debug_assertions)]
-    fn finished_test_job(queue: &Queue, folder: &Path) -> PathBuf {
+    fn finished_test_job(queue: &Queue, folder: &Path, output_folder: Option<PathBuf>) -> PathBuf {
         let file = folder.join("notes.txt");
         std::fs::write(&file, "plain text").unwrap();
         let job_id = tauri::async_runtime::block_on(submit(
@@ -225,7 +230,7 @@ mod tests {
             "test_wait",
             vec![file],
             json!({ "seconds": 1 }),
-            None,
+            output_folder,
         ))
         .unwrap();
         loop {
@@ -246,7 +251,7 @@ mod tests {
     fn show_in_folder_accepts_the_output_of_a_finished_job() {
         let folder = tempfile::tempdir().unwrap();
         let queue = queue();
-        let output = finished_test_job(&queue, folder.path());
+        let output = finished_test_job(&queue, folder.path(), None);
 
         assert_eq!(check_revealable(&queue, &output), Ok(()));
     }
@@ -256,7 +261,7 @@ mod tests {
     fn show_in_folder_refuses_a_path_no_job_produced() {
         let folder = tempfile::tempdir().unwrap();
         let queue = queue();
-        finished_test_job(&queue, folder.path());
+        finished_test_job(&queue, folder.path(), None);
 
         let original = folder.path().join("notes.txt");
         assert_eq!(
@@ -270,13 +275,41 @@ mod tests {
     fn show_in_folder_says_when_the_output_was_deleted() {
         let folder = tempfile::tempdir().unwrap();
         let queue = queue();
-        let output = finished_test_job(&queue, folder.path());
+        let output = finished_test_job(&queue, folder.path(), None);
         std::fs::remove_file(&output).unwrap();
 
         assert_eq!(
             check_revealable(&queue, &output).unwrap_err(),
             "output-missing"
         );
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn outputs_go_next_to_their_originals_by_default() {
+        let folder = tempfile::tempdir().unwrap();
+        let queue = queue();
+
+        let output = finished_test_job(&queue, folder.path(), None);
+
+        assert_eq!(output, folder.path().join("notes-waited.txt"));
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn outputs_go_to_the_chosen_folder_without_overwriting_anything() {
+        let folder = tempfile::tempdir().unwrap();
+        let chosen = tempfile::tempdir().unwrap();
+        let existing = chosen.path().join("notes-waited.txt");
+        std::fs::write(&existing, "already there").unwrap();
+        let queue = queue();
+
+        let output = finished_test_job(&queue, folder.path(), Some(chosen.path().to_path_buf()));
+
+        assert_eq!(output.parent(), Some(chosen.path()));
+        assert_ne!(output, existing);
+        assert_eq!(std::fs::read_to_string(&existing).unwrap(), "already there");
+        assert_eq!(std::fs::read_to_string(&output).unwrap(), "plain text");
     }
 
     #[test]

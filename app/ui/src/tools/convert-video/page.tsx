@@ -40,7 +40,7 @@ export function ConvertVideoPage() {
             options={FORMATS.map((value) => ({ value, label: t(`format-${value}`) }))}
             onChange={setFormat}
           />
-          <OutputRow />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
           <Button
             className="w-full"
