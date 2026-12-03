@@ -31,7 +31,7 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - Hand test still open: queue, cancel and output rules in the app window (the lead never launched it). (#9, #10)
 - Hand test still open: `pnpm fetch-deps` message, `cargo test -p socle-sidecar`, and the first `deps.yml` run on GitHub. (#11)
 - Hand test still open: theme/title bar, welcome, Home search/palette and file drops in the Tauri window. (#12, #13, #14, #15)
-- One interface test is flaky under load: `assistants.test.tsx` "shows the access and offers Ask first or Full access" timed out once (2.1 s) during `pnpm check` and passed on every rerun; to watch, and to fix if CI (FND-11) shows it again. (JOB-01)
+- Interface tests can time out when the machine is loaded: `assistants.test.tsx` "shows the access and offers Ask first or Full access" (JOB-01) and `extract-audio/page.test.tsx` MEDIA-03 (FND-12, while another build ran) each timed out once and passed on every rerun; to watch, and to fix (a longer timeout or lighter rendering) if CI (FND-11) shows it again.
 
 ## By story
 
@@ -214,3 +214,11 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **Only items that failed in that job are retried**: the paths the interface sends are matched against the job's failed items, never used as new inputs; none left gives `nothing-to-retry`. Where: `Queue::retry`, ARCHITECTURE §12.
 - **A retry started from the queue is marked as started by the user**, even when an assistant started the first job, since the person clicked Retry.
 - **A refused Retry shows its message in the job row**, in the same place as a refused "Show in folder"; it was silently ignored before.
+
+### FND-12 Accept only the paths the user gave (#24)
+
+- **Rust keeps the given paths in memory for the session** (`AllowedPaths`): files from the native drop event and from `pick_files`, folders from `pick_folder`. Nothing is saved: after a restart the user adds the files again, which matches the interface, whose dropped files are not kept either. Where: `app/src-tauri/src/allowed.rs`.
+- **The drop is recorded from `WindowEvent::DragDrop` in Rust**, not from what the interface sends. The interface's `classify_files` call reaches Rust through the same event loop, so it always comes after the record.
+- **Exact paths, no folders for inputs**: a file is accepted only if that exact path was given. A picked folder is only accepted as an output folder (tool screen or Settings), never as a source of input files.
+- **`classify_files` answers `path-not-allowed` per file**, like its other per-file errors; `start_job` and `set_settings` refuse the whole call. The folder saved in Settings is trusted at job time because it was checked when saved.
+- **Device paths are refused even when given** (`path-not-local`, through the engine's `is_device`); a network share the user drops or picks is accepted (PLAN §14).

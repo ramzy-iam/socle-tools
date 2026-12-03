@@ -80,7 +80,7 @@ pub fn classify(path: &Path) -> Result<FileKind, FileError> {
 
 /// Windows device paths (`\\.\COM1`, `\\?\GLOBALROOT\...`) name a device rather than a file in a
 /// folder. Drive letters and network shares (`\\server\share\...`) are not devices.
-fn is_device(path: &Path) -> bool {
+pub fn is_device(path: &Path) -> bool {
     let Some(Component::Prefix(prefix)) = path.components().next() else {
         return false;
     };

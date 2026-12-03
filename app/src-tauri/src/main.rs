@@ -1,6 +1,7 @@
 // Release builds on Windows open no console window next to the app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod allowed;
 mod bindings;
 mod dialogs;
 mod files;
@@ -16,6 +17,8 @@ mod tools;
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(allowed::AllowedPaths::default())
+        .on_window_event(allowed::record_drop)
         .setup(|app| {
             if let Err(error) = logs::start(app)
                 .and_then(|()| bindings::start())
