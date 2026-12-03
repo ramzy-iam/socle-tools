@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { api, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
 import { cn } from '@/lib/cn'
+import { errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
 
@@ -55,12 +56,17 @@ const CATEGORY_COPY: Record<StorageCategoryId, CategoryCopy> = {
 
 const PANEL = 'rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]'
 
-type Notice = { kind: 'done'; bytes: number } | { kind: 'error' }
+type Notice = { kind: 'done'; bytes: number } | { kind: 'error'; code: string }
 
 function reclaimableBytes(usage: StorageUsage): number {
   return usage.categories
     .filter((category) => category.removable)
     .reduce((total, category) => total + category.bytes, 0)
+}
+
+// The backend rejects with a bare error code, like the other commands.
+function rejectionCode(rejection: unknown): string {
+  return typeof rejection === 'string' ? rejection : 'unknown'
 }
 
 export function StorageScreen() {
@@ -116,8 +122,8 @@ export function StorageScreen() {
       const next = await api.clear_storage(category)
       setUsage(next)
       setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(next)) })
-    } catch {
-      setNotice({ kind: 'error' })
+    } catch (rejection) {
+      setNotice({ kind: 'error', code: rejectionCode(rejection) })
     } finally {
       setPending(null)
     }
@@ -134,8 +140,8 @@ export function StorageScreen() {
       const next = await api.free_up_space()
       setUsage(next)
       setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(next)) })
-    } catch {
-      setNotice({ kind: 'error' })
+    } catch (rejection) {
+      setNotice({ kind: 'error', code: rejectionCode(rejection) })
     } finally {
       setPending(null)
       setConfirming(false)
@@ -238,7 +244,7 @@ export function StorageScreen() {
             )}
           >
             {notice.kind === 'error'
-              ? t('storage-error')
+              ? t(errorMessageKey(notice.code))
               : t('storage-cleared', { size: formatBytes(notice.bytes, translator) })}
           </p>
         ) : reclaimable === 0 ? (

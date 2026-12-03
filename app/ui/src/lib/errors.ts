@@ -38,6 +38,8 @@ export const ERROR_CODES = [
   'settings-output-folder-invalid',
   'settings-newer-version',
   'settings-save-failed',
+  'storage-not-removable',
+  'storage-failed',
   'options-invalid',
   'file-kind-not-accepted',
   'unknown-tool',
