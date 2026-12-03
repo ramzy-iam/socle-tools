@@ -35,10 +35,6 @@ export const events = {
  */
 export type ClassifiedFile = { path: string, kind: FileKind | null, error: string | null, };
 
-/**
- * The options of `image_convert`. One struct with defaults gives both the JSON Schema (MCP) and
- * the TypeScript type.
- */
 export type ConvertOptions = { format?: Format, quality?: number, 
 /**
  * What transparent areas become in a JPG or BMP, as `#rrggbb`.
