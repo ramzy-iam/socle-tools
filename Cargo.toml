@@ -45,3 +45,9 @@ unic-langid = "0.9.6"
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+
+# Image and compression libraries are far too slow unoptimised: a 12-megapixel photo takes
+# minutes in a debug build. Dependencies are optimised in development too; the app's own crates
+# stay quick to rebuild and easy to debug.
+[profile.dev.package."*"]
+opt-level = 3

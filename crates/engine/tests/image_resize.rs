@@ -55,21 +55,20 @@ fn photo(path: &Path, width: u32, height: u32) {
 
 #[tokio::test]
 async fn photos_of_different_orientations_keep_their_proportions_with_the_longest_side_at_1920() {
-    // Smaller than the story's 1920 px so the test stays quick, keeping the 4:3 proportions.
     let folder = tempfile::tempdir().unwrap();
     let landscape = folder.path().join("landscape.png");
     let portrait = folder.path().join("portrait.png");
-    photo(&landscape, 800, 600);
-    photo(&portrait, 600, 800);
+    photo(&landscape, 4000, 3000);
+    photo(&portrait, 3000, 4000);
 
     let job = resize(
         vec![landscape, portrait],
-        json!({ "mode": "longest-side", "value": 400 }),
+        json!({ "mode": "longest-side", "value": 1920 }),
     )
     .await;
 
-    assert_eq!(dimensions(&output(&job, 0)), (400, 300));
-    assert_eq!(dimensions(&output(&job, 1)), (300, 400));
+    assert_eq!(dimensions(&output(&job, 0)), (1920, 1440));
+    assert_eq!(dimensions(&output(&job, 1)), (1440, 1920));
 }
 
 #[tokio::test]
