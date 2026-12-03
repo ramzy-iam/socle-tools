@@ -222,3 +222,11 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **Exact paths, no folders for inputs**: a file is accepted only if that exact path was given. A picked folder is only accepted as an output folder (tool screen or Settings), never as a source of input files.
 - **`classify_files` answers `path-not-allowed` per file**, like its other per-file errors; `start_job` and `set_settings` refuse the whole call. The folder saved in Settings is trusted at job time because it was checked when saved.
 - **Device paths are refused even when given** (`path-not-local`, through the engine's `is_device`); a network share the user drops or picks is accepted (PLAN §14).
+
+### START-06 Use the app with the keyboard and a screen reader (#27)
+
+- **Screens may differ from the prototype from now on**: the maintainer decided that screens can be improved without matching `docs/dev/prototype.html` strictly; the prototype may be updated at the end of the project. Until then the app is the reference where they differ, and pull requests no longer update the prototype.
+- **Home has a visible "Choose files" button next to the drop zone**: dropping needs a mouse, so the keyboard needs its own way to add files; it opens the system file dialog and leads to the same screen as a drop.
+- **Reordering with the keyboard announces the new position** ("moved to position 2 of 3") through a polite live region, and the arrow keys are described to screen readers.
+- **Messages that appear after an action are announced**: files that could not be read, a refused Retry or Show in folder, and the search with no result use `role="status"` or `role="alert"`.
+- **The output row's destination is read with its Change button** (`aria-describedby`), so a screen reader user knows what Change changes.
