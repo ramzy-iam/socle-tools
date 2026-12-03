@@ -7,7 +7,7 @@ use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::operation::{OpError, Output};
-use crate::output::{OutputFile, ReservedOutput};
+use crate::output::{OutputFile, OutputFolder, ReservedOutput};
 use crate::progress::ProgressThrottle;
 
 pub const CANCELLED: &str = "cancelled";
@@ -167,6 +167,15 @@ impl JobContext {
     /// succeeded.
     pub fn reserve_output(&self, action: &str, extension: &str) -> Result<ReservedOutput, OpError> {
         ReservedOutput::reserve(&self.destination, &self.original, action, extension)
+    }
+
+    /// A new folder inside the destination, named `name` (or `name (2)`, `name (3)` when the name
+    /// is taken), for an operation that writes several files per item, such as one PDF per page.
+    /// Files are created in it with [`OutputFolder::create_file`] and get their final names by the
+    /// same rules as `create_output`. When the item fails or is cancelled, the folder and
+    /// everything written in it are removed (ARCHITECTURE §5.2).
+    pub fn create_output_folder(&self, name: &str) -> Result<OutputFolder, OpError> {
+        OutputFolder::create(&self.destination, &self.original, name)
     }
 
     /// Never blocks: the queue keeps the latest value and sends it when the throttle allows.

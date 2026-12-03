@@ -129,6 +129,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
         state: 'failed',
         progress: null,
         output: null,
+        outputs: [],
         keptOriginal: false,
         largerThanOriginal: false,
         inputSize: null,
@@ -154,6 +155,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
         state: 'queued',
         progress: null,
         output: null,
+        outputs: [],
         keptOriginal: false,
         largerThanOriginal: false,
         inputSize: null,
@@ -174,8 +176,11 @@ export function createTauriApi(fallback: AppApi): AppApi {
     },
 
     async classify_files(paths: string[]): Promise<ClassifiedFile[]> {
-      const files = await commands.classify_files(paths)
-      return files.map(toClassifiedFile)
+      return (await commands.classify_files(paths)).map(toClassifiedFile)
+    },
+
+    async count_pdf_pages(path: string): Promise<number> {
+      return commands.count_pdf_pages(path)
     },
 
     async start_job(input: StartJobInput): Promise<Job> {
@@ -380,12 +385,18 @@ function toItemState(state: EngineItemState): { state: JobState; error: EngineEr
 
 function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
   const { state, error } = toItemState(item.state)
+  const outputs = item.outputs.map((output) => ({
+    path: output.path,
+    size: output.size,
+    keptOriginal: output.kept_original,
+  }))
   return {
     path: item.path,
     state,
     progress: state === 'done' ? 100 : null,
-    output: item.outputs[0]?.path ?? null,
-    keptOriginal: item.outputs.some((output) => output.kept_original),
+    output: outputs[0]?.path ?? null,
+    outputs,
+    keptOriginal: outputs.some((output) => output.keptOriginal),
     largerThanOriginal: false,
     inputSize: item.size,
     outputSize:

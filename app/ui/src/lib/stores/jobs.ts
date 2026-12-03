@@ -148,6 +148,7 @@ function mergeItem(loaded: JobItem, previous: JobItem | undefined): JobItem {
   return {
     ...loaded,
     output: loaded.output ?? previous.output,
+    outputs: loaded.outputs.length > 0 ? loaded.outputs : previous.outputs,
     keptOriginal: loaded.output === null ? previous.keptOriginal : loaded.keptOriginal,
     largerThanOriginal: loaded.output === null ? previous.largerThanOriginal : loaded.largerThanOriginal,
     inputSize: loaded.inputSize ?? previous.inputSize,

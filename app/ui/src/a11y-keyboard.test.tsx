@@ -288,16 +288,24 @@ describe('criterion 1: every action is reachable with the keyboard, focus is vis
 })
 
 function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
-  return {
+  const merged: JobItem = {
     state: 'running',
     progress: 0,
     output: null,
+    outputs: [],
     keptOriginal: false,
     largerThanOriginal: false,
     inputSize: 4_200_000,
     outputSize: null,
     error: null,
     ...patch,
+  }
+  if (merged.outputs.length > 0 || merged.output === null) {
+    return merged
+  }
+  return {
+    ...merged,
+    outputs: [{ path: merged.output, size: merged.outputSize, keptOriginal: merged.keptOriginal }],
   }
 }
 

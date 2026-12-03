@@ -175,17 +175,18 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
 function OutputList({ items }: { items: (JobItem & { output: string })[] }) {
   const translator = useFluent()
   const { t } = translator
+  const rows = items.flatMap((item) => item.outputs.map((output) => ({ item, output })))
   const list = (
     <ul className="flex flex-col gap-1.5">
-      {items.map((item) => (
-        <li key={item.path} className="flex flex-col gap-0.5">
+      {rows.map(({ item, output }) => (
+        <li key={output.path} className="flex flex-col gap-0.5">
           <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate">{fileName(item.output)}</span>
+            <span className="min-w-0 truncate">{fileName(output.path)}</span>
             <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {item.outputSize === null ? '' : formatBytes(item.outputSize, translator)}
+              {output.size === null ? '' : formatBytes(output.size, translator)}
             </span>
           </div>
-          {item.keptOriginal ? (
+          {output.keptOriginal ? (
             <span className="text-xs text-muted-foreground">{t('queue-item-kept-original')}</span>
           ) : null}
           {item.largerThanOriginal ? (
@@ -198,10 +199,10 @@ function OutputList({ items }: { items: (JobItem & { output: string })[] }) {
 
   return (
     <div className="ms-11 text-[13px]">
-      {items.length > VISIBLE_OUTPUTS ? (
+      {rows.length > VISIBLE_OUTPUTS ? (
         <details>
           <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-            {t('queue-outputs', { count: items.length })}
+            {t('queue-outputs', { count: rows.length })}
           </summary>
           <div className="mt-1.5">{list}</div>
         </details>

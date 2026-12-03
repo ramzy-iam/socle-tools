@@ -1,7 +1,8 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use socle_engine::files::{self, CLASSIFY_FAILED, FileKind, MAX_PATHS, TOO_MANY_PATHS};
+use socle_engine::pdf;
 use tauri::State;
 use ts_rs::TS;
 
@@ -86,6 +87,32 @@ fn classify(path: PathBuf) -> ClassifiedFile {
     }
 }
 
+/// The page count of a PDF the split screen asks for on demand. A path the user did not give is
+/// refused with `path-not-allowed` before anything is read.
+#[tauri::command]
+pub async fn count_pdf_pages(
+    allowed: State<'_, AllowedPaths>,
+    path: PathBuf,
+) -> Result<u32, String> {
+    count_given(&allowed, &path).await
+}
+
+async fn count_given(allowed: &AllowedPaths, path: &Path) -> Result<u32, String> {
+    if !allowed.is_file_allowed(path) {
+        tracing::warn!("count refused: a file the user did not give");
+        return Err(PATH_NOT_ALLOWED.to_owned());
+    }
+    // Reading the PDF blocks: it runs off the async runtime.
+    let path = path.to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || pdf::page_count(&path))
+        .await
+        .map_err(|error| {
+            tracing::error!(error = %error, "pages not counted");
+            CLASSIFY_FAILED.to_owned()
+        })?
+        .map_err(|error| error.code.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,6 +135,16 @@ mod tests {
         assert_eq!(classified[0].kind, Some(FileKind::Pdf));
         assert_eq!(classified[1].kind, None);
         assert_eq!(classified[1].error, Some("path-not-allowed"));
+    }
+
+    #[test]
+    fn count_pdf_pages_refuses_a_path_the_user_did_not_give() {
+        let (_folder, paths) = dropped_files(&[("secret.pdf", b"%PDF-1.7\n")]);
+
+        let refused =
+            tauri::async_runtime::block_on(count_given(&AllowedPaths::default(), &paths[0]));
+
+        assert_eq!(refused.unwrap_err(), "path-not-allowed");
     }
 
     #[cfg(windows)]

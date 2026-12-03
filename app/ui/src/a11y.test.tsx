@@ -204,6 +204,8 @@ function job(id: string, toolId: string, state: Job['state'], progress: number |
         state,
         progress,
         output: state === 'done' ? `/home/me/${id}-out.mp4` : null,
+        outputs:
+          state === 'done' ? [{ path: `/home/me/${id}-out.mp4`, size: 1_100_000, keptOriginal: false }] : [],
         keptOriginal: false,
         largerThanOriginal: false,
         inputSize: 4_200_000,

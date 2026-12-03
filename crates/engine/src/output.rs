@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -30,6 +30,10 @@ pub struct OutputFile {
     folder: PathBuf,
     name: OutputName,
     kept_original: bool,
+    /// The folder this file lives in, when the operation made a new folder for its outputs. When
+    /// the file is dropped without being committed, its guard removes that folder; a committed
+    /// file disarms its guard so the folder stays.
+    remove_on_drop: Option<FolderGuard>,
 }
 
 /// `<original>-<action>.<extension>`, with ` (n)` before the extension from the second one on.
@@ -53,16 +57,22 @@ impl OutputName {
     }
 
     fn numbered(&self, number: u32) -> OsString {
-        let mut name = self.stem.clone();
-        if number > 1 {
-            name.push(format!(" ({number})"));
-        }
+        let mut name = with_number(&self.stem, number);
         if !self.extension.is_empty() {
             name.push(".");
             name.push(&self.extension);
         }
         name
     }
+}
+
+/// `name`, or `name (2)`, `name (3)`… from the second one on.
+fn with_number(name: &OsStr, number: u32) -> OsString {
+    let mut out = name.to_os_string();
+    if number > 1 {
+        out.push(format!(" ({number})"));
+    }
+    out
 }
 
 impl OutputFile {
@@ -82,7 +92,22 @@ impl OutputFile {
             folder: folder.to_path_buf(),
             name,
             kept_original: false,
+            remove_on_drop: None,
         })
+    }
+
+    /// Like [`create`](Self::create), in a folder the operation made with
+    /// [`OutputFolder::create`]: when the file is dropped without being committed, its guard
+    /// removes the whole folder.
+    fn create_in(
+        folder: &Path,
+        original: &Path,
+        action: &str,
+        extension: &str,
+    ) -> Result<Self, OpError> {
+        let mut file = Self::create(folder, original, action, extension)?;
+        file.remove_on_drop = Some(FolderGuard::new(folder.to_path_buf()));
+        Ok(file)
     }
 
     /// Notes that this output is a copy of the original, written because the operation could not
@@ -94,7 +119,7 @@ impl OutputFile {
     /// Flushes the file to disk, then renames it to the first free name without ever replacing a
     /// file: the rename itself refuses a name that exists, so two items wanting the same name at
     /// the same time get two different numbers.
-    fn commit(self) -> Result<Output, OpError> {
+    fn commit(mut self) -> Result<Output, OpError> {
         self.partial
             .as_file()
             .sync_all()
@@ -110,6 +135,9 @@ impl OutputFile {
             let path = self.folder.join(self.name.numbered(number));
             match partial.persist_noclobber(&path) {
                 Ok(_) => {
+                    if let Some(guard) = self.remove_on_drop.as_mut() {
+                        guard.disarm();
+                    }
                     return Ok(Output {
                         path,
                         size,
@@ -125,6 +153,87 @@ impl OutputFile {
         tracing::warn!("no free output name left");
         Err(OpError::new(OUTPUT_CREATE_FAILED))
     }
+}
+
+/// A folder an operation asked to create for its outputs (ARCHITECTURE §5.2). It is created
+/// empty under a name that does not exist yet, and removed again — with everything written in it
+/// — when the item that made it fails or is cancelled. Every file created in it carries its own
+/// guard, so the folder stays only once every file got its final name.
+pub struct OutputFolder {
+    guard: FolderGuard,
+    path: PathBuf,
+    original: PathBuf,
+}
+
+/// Removes its folder when dropped armed; a committed file disarms its guard so the folder stays.
+struct FolderGuard {
+    path: PathBuf,
+    armed: bool,
+}
+
+impl FolderGuard {
+    fn new(path: PathBuf) -> Self {
+        Self { path, armed: true }
+    }
+
+    fn disarm(&mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for FolderGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            remove_folder(&self.path);
+        }
+    }
+}
+
+impl OutputFolder {
+    pub(crate) fn create(destination: &Path, original: &Path, name: &str) -> Result<Self, OpError> {
+        let path = unique_folder(destination, name)?;
+        Ok(Self {
+            guard: FolderGuard::new(path.clone()),
+            path,
+            original: original.to_path_buf(),
+        })
+    }
+
+    /// A file inside the folder, named `<original>-<action>.<extension>` like any output and
+    /// committed by the same rules. Dropped without a commit, it removes the folder.
+    pub fn create_file(&self, action: &str, extension: &str) -> Result<OutputFile, OpError> {
+        OutputFile::create_in(&self.path, &self.original, action, extension)
+    }
+
+    /// Keeps the folder once every file has been created: the files' own guards now decide.
+    pub(crate) fn disarm(&mut self) {
+        self.guard.disarm();
+    }
+}
+
+/// Removes a folder and everything inside it, never following a link out of it.
+fn remove_folder(path: &Path) {
+    if let Err(error) = fs::remove_dir_all(path)
+        && error.kind() != ErrorKind::NotFound
+    {
+        tracing::warn!(error = %error, "output folder not removed");
+    }
+}
+
+/// The first free name for a new folder: `name`, then `name (2)`, `name (3)` up to `MAX_NUMBER`.
+/// Chosen by `create_dir` itself, which fails when the name exists, so two items wanting the same
+/// folder at the same time get two numbers and no name is reserved in advance.
+fn unique_folder(destination: &Path, name: &str) -> Result<PathBuf, OpError> {
+    for number in 1..=MAX_NUMBER {
+        let path = destination.join(with_number(OsStr::new(name), number));
+        match fs::create_dir(&path) {
+            Ok(()) => return Ok(path),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(output_error(&error)),
+        }
+    }
+    tracing::warn!("no free output folder name left");
+    Err(OpError::new(OUTPUT_CREATE_FAILED))
 }
 
 /// The output of a sidecar (ARCHITECTURE §5.2): a fresh hidden name in the destination folder
@@ -180,6 +289,7 @@ impl ReservedOutput {
             folder: self.folder,
             name: self.name,
             kept_original: false,
+            remove_on_drop: None,
         })
     }
 }

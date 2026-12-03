@@ -7,6 +7,7 @@ export const commands = {
   pick_files: () => invoke<Array<string>>('pick_files'),
   pick_folder: () => invoke<string | null>('pick_folder'),
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),
+  count_pdf_pages: (path: string) => invoke<number>('count_pdf_pages', { path }),
   open_third_party_licenses: () => invoke<null>('open_third_party_licenses'),
   open_logs_folder: () => invoke<null>('open_logs_folder'),
   get_settings: () => invoke<SettingsView>('get_settings'),
@@ -172,6 +173,12 @@ export type SettingsChanges = { language?: string | null, theme?: Theme | null, 
  * system language back as a choice.
  */
 export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, };
+
+export type SplitOptions = { "mode": "every-page" } | { "mode": "pages", 
+/**
+ * One-based page numbers, in the order they appear in the result.
+ */
+pages: Array<number>, };
 
 /**
  * One category and the space it uses. `bytes` is `u64` to match the interface's `number`.

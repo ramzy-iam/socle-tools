@@ -57,6 +57,7 @@ export const CATEGORIES = [
         icon: Scissors,
         accepts: ['pdf'],
         single: true,
+        operation: 'pdf_split',
       },
       {
         id: 'compress-pdf',
