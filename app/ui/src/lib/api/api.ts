@@ -230,8 +230,9 @@ export interface AppEvents {
 
 export interface AppApi {
   list_tools(): Promise<ToolDescriptor[]>
-  /** `toolId` lets an adapter add what one screen needs before starting, such as a page count. */
-  classify_files(paths: string[], toolId?: string): Promise<ClassifiedFile[]>
+  classify_files(paths: string[]): Promise<ClassifiedFile[]>
+  /** How many pages the PDF has; rejects with the engine's code when it cannot read it. */
+  count_pdf_pages(path: string): Promise<number>
   analyze_link(url: string): Promise<LinkAnalysis>
   start_job(input: StartJobInput): Promise<Job>
   cancel_job(jobId: string): Promise<void>

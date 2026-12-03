@@ -467,6 +467,11 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       )
     },
 
+    count_pdf_pages(path: string): Promise<number> {
+      const sample = MOCK_SAMPLES.find((entry) => entry.path === path)
+      return Promise.resolve(sample?.pages ?? 1)
+    },
+
     analyze_link(url: string): Promise<LinkAnalysis> {
       return Promise.resolve(analyzeMockLink(url))
     },

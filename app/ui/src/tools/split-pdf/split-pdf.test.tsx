@@ -1,7 +1,17 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api } from '@/lib/api/api'
+import { mockApi } from '@/lib/api/mock'
 import { operationOf } from '@/lib/catalog'
 import { addPdfs, mockStartJob, openTool, startInput } from '@/test/tool-helpers'
+
+const DROPPED_PATH = 'C:\\Users\\you\\Documents\\scan.pdf'
+
+function dropPdf(path: string): void {
+  act(() => {
+    mockApi.simulateFileDrag({ type: 'drop', paths: [path] })
+  })
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -52,12 +62,41 @@ describe('PDF-02 split a PDF or extract pages', () => {
 
   it('PDF-02 criterion 3: 25 on a 20-page PDF shows the error and Start stays disabled', async () => {
     openTool('pdf', 'split-pdf')
-    await addPdfs('Add a PDF')
+    await screen.findByRole('heading', { name: 'Split PDF' })
+    const count = vi.spyOn(api, 'count_pdf_pages').mockResolvedValue(20)
+
+    dropPdf(DROPPED_PATH)
+
+    await screen.findByText('scan.pdf')
+    await waitFor(() => {
+      expect(count).toHaveBeenCalledWith(DROPPED_PATH)
+    })
 
     fireEvent.click(screen.getByRole('radio', { name: 'Choose pages' }))
     fireEvent.change(screen.getByLabelText('Pages to extract'), { target: { value: '25' } })
 
-    expect(screen.getByText('This PDF has 20 pages. Page 25 does not exist.')).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.getByText('This PDF has 20 pages. Page 25 does not exist.')).toBeTruthy()
+    })
     expect((screen.getByRole('button', { name: 'Extract pages' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('a failed page count leaves the format check and the job reports the real error', async () => {
+    openTool('pdf', 'split-pdf')
+    await screen.findByRole('heading', { name: 'Split PDF' })
+    const count = vi.spyOn(api, 'count_pdf_pages').mockRejectedValue('pdf-encrypted')
+
+    dropPdf(DROPPED_PATH)
+
+    await screen.findByText('scan.pdf')
+    await waitFor(() => {
+      expect(count).toHaveBeenCalledWith(DROPPED_PATH)
+    })
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Choose pages' }))
+    fireEvent.change(screen.getByLabelText('Pages to extract'), { target: { value: '25' } })
+
+    expect(screen.queryByText(/does not exist/)).toBeNull()
+    expect((screen.getByRole('button', { name: 'Extract pages' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

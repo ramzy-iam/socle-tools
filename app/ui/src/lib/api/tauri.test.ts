@@ -124,7 +124,8 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     const api = createTauriApi(createMockApi())
 
     await api.list_tools()
-    await api.classify_files(['/home/you/a.pdf'], 'split-pdf')
+    await api.classify_files(['/home/you/a.pdf'])
+    await api.count_pdf_pages('/home/you/a.pdf')
     await api.get_settings()
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
@@ -233,34 +234,21 @@ describe('the Tauri api translates what the engine sends', () => {
 })
 
 describe('PDF-02: the split screen asks Rust for the page count', () => {
-  it('PDF-02 criterion 3: 25 on a 20-page PDF shows the error and Start stays disabled', async () => {
-    commands.classify_files.mockResolvedValue([
-      { path: '/home/you/report-2026.pdf', kind: 'pdf', error: null } satisfies ClassifiedFile,
-    ])
+  it('count_pdf_pages calls the Rust command and returns its count', async () => {
     commands.count_pdf_pages.mockResolvedValue(20)
 
-    const [file] = await createTauriApi(createMockApi()).classify_files(
-      ['/home/you/report-2026.pdf'],
-      'split-pdf',
-    )
+    const pages = await createTauriApi(createMockApi()).count_pdf_pages('/home/you/report-2026.pdf')
 
     expect(commands.count_pdf_pages).toHaveBeenCalledWith('/home/you/report-2026.pdf')
-    expect(file?.pages).toBe(20)
+    expect(pages).toBe(20)
   })
 
-  it('only asks for the count on the split screen, and a failed count leaves the format check', async () => {
-    commands.classify_files.mockResolvedValue([
-      { path: '/home/you/report-2026.pdf', kind: 'pdf', error: null } satisfies ClassifiedFile,
-    ])
+  it('keeps the code the Rust command rejects with when the count fails', async () => {
     commands.count_pdf_pages.mockRejectedValue('pdf-encrypted')
-    const api = createTauriApi(createMockApi())
 
-    await api.classify_files(['/home/you/report-2026.pdf'])
-    expect(commands.count_pdf_pages).not.toHaveBeenCalled()
-
-    const [file] = await api.classify_files(['/home/you/report-2026.pdf'], 'split-pdf')
-    expect(file?.pages).toBeUndefined()
-    expect(file?.kind).toBe('pdf')
+    await expect(
+      createTauriApi(createMockApi()).count_pdf_pages('/home/you/report-2026.pdf'),
+    ).rejects.toBe('pdf-encrypted')
   })
 })
 

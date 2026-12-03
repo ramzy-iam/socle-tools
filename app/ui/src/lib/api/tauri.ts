@@ -175,12 +175,12 @@ export function createTauriApi(fallback: AppApi): AppApi {
       return tools.map(toToolDescriptor)
     },
 
-    async classify_files(paths: string[], toolId?: string): Promise<ClassifiedFile[]> {
-      const files = (await commands.classify_files(paths)).map(toClassifiedFile)
-      if (toolId !== 'split-pdf') {
-        return files
-      }
-      return withPageCount(files)
+    async classify_files(paths: string[]): Promise<ClassifiedFile[]> {
+      return (await commands.classify_files(paths)).map(toClassifiedFile)
+    },
+
+    async count_pdf_pages(path: string): Promise<number> {
+      return commands.count_pdf_pages(path)
     },
 
     async start_job(input: StartJobInput): Promise<Job> {
@@ -452,22 +452,6 @@ function toToolDescriptor(tool: ToolInfo): ToolDescriptor {
   return {
     id: tool.id,
     accepts: [...new Set(tool.accepts.map(mediaKindOf))],
-  }
-}
-
-// Only the split screen checks page numbers before starting, and only on the PDF it splits:
-// counting pages on every drop would read every file again. When the count fails, the screen
-// keeps checking the format alone and the job reports the real error.
-async function withPageCount(files: ClassifiedFile[]): Promise<ClassifiedFile[]> {
-  const target = files.find((file) => file.kind === 'pdf')
-  if (!target) {
-    return files
-  }
-  try {
-    const pages = await commands.count_pdf_pages(target.path)
-    return files.map((file) => (file === target ? { ...file, pages } : file))
-  } catch {
-    return files
   }
 }
 
