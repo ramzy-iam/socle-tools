@@ -73,6 +73,7 @@ const MOCK_SAMPLES: Omit<ClassifiedFile, 'error' | 'format'>[] = [
   { path: '/home/you/Pictures/logo.png', kind: 'image', width: 1200, height: 1200, bytes: 840_000 },
   { path: '/home/you/Pictures/page-1.jpg', kind: 'image', width: 2480, height: 3508, bytes: 1_200_000 },
   { path: '/home/you/Pictures/page-2.jpg', kind: 'image', width: 2480, height: 3508, bytes: 1_100_000 },
+  { path: '/home/you/Pictures/forest.avif', kind: 'image', width: 2400, height: 1600, bytes: 620_000 },
   { path: '/home/you/Videos/clip.mov', kind: 'video', width: 1920, height: 1080, bytes: 21_000_000 },
   {
     path: '/home/you/Videos/holiday-video.mov',

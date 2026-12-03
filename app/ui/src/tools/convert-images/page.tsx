@@ -7,30 +7,30 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { Slider, Switch } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { ConvertOptions, Format } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
-
-type Format = 'jpg' | 'png' | 'webp' | 'avif' | 'tiff' | 'bmp'
 
 const FORMATS: Format[] = ['jpg', 'png', 'webp', 'avif', 'tiff', 'bmp']
 const LOSSY_FORMATS: Format[] = ['jpg', 'avif']
-
-// HEIC and AVIF input are refused by the engine for now; the file stays in the list, flagged.
-const SUPPORTED_INPUT_FORMATS: ReadonlySet<string> = new Set(['jpeg', 'png', 'webp', 'tiff', 'bmp'])
-
-function isSupportedInput(format: string | null): boolean {
-  return format !== null && SUPPORTED_INPUT_FORMATS.has(format)
-}
+const BACKGROUND_FORMATS: Format[] = ['jpg', 'bmp']
 
 export function ConvertImagesPage() {
   const { t } = useFluent()
-  const tool = useToolJob('convert-images', ['image'], (file) => isSupportedInput(file.format))
+  const tool = useToolJob('convert-images', ['image'])
   const [format, setFormat] = useState<Format>('jpg')
   const [quality, setQuality] = useState(85)
   const [keepMetadata, setKeepMetadata] = useState(false)
   const [background, setBackground] = useState('#ffffff')
 
   const lossy = LOSSY_FORMATS.includes(format)
+  const usesBackground = BACKGROUND_FORMATS.includes(format)
   const supported = tool.supported.length
+  const options: ConvertOptions = {
+    format,
+    quality,
+    background,
+    keep_metadata: keepMetadata,
+  }
 
   return (
     <Page titleKey="tool-convert-images-name" descriptionKey="tool-convert-images-description">
@@ -40,7 +40,6 @@ export function ConvertImagesPage() {
             files={tool.files}
             empty={t('files-empty-image')}
             addLabel={t('add-images')}
-            unsupportedMessage={(file) => (isSupportedInput(file.format) ? null : t('file-unsupported-yet'))}
             onAdd={() => {
               void tool.addFiles()
             }}
@@ -68,7 +67,7 @@ export function ConvertImagesPage() {
           ) : format === 'webp' ? (
             <span className="text-sm text-muted-foreground">{t('quality-webp-lossless')}</span>
           ) : null}
-          {format === 'jpg' ? (
+          {usesBackground ? (
             <div className="flex flex-col gap-1.5">
               <label htmlFor="convert-background" className="text-[13px] font-medium">
                 {t('background')}
@@ -102,12 +101,7 @@ export function ConvertImagesPage() {
             className="w-full"
             disabled={supported === 0 || tool.running}
             onClick={() => {
-              void tool.start({
-                format,
-                quality,
-                background,
-                keep_metadata: keepMetadata,
-              })
+              void tool.start(options)
             }}
           >
             {supported > 0 ? t('convert-cta', { count: supported }) : t('convert-cta-plain')}
