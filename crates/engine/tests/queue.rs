@@ -523,7 +523,8 @@ async fn test_operation_fails_a_file_named_fail_with_its_code() {
         job.items[0].outputs,
         [Output {
             path: copy.clone(),
-            size: 10
+            size: 10,
+            kept_original: false,
         }]
     );
     assert_eq!(fs::read_to_string(copy).unwrap(), "plain text");

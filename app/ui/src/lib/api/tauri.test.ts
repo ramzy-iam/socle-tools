@@ -336,8 +336,8 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
             size: 4_900_000,
             state: { state: 'done' },
             outputs: [
-              { path: '/home/you/report-result.pdf', size: 1_000_000 },
-              { path: '/home/you/report-pages.pdf', size: 200_000 },
+              { path: '/home/you/report-result.pdf', size: 1_000_000, kept_original: false },
+              { path: '/home/you/report-pages.pdf', size: 200_000, kept_original: false },
             ],
           },
           {
@@ -361,6 +361,39 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       output: null,
       inputSize: 300_000,
       outputSize: null,
+    })
+  })
+
+  it('an output marked kept_original shows the item as kept', async () => {
+    commands.list_jobs.mockResolvedValue([
+      {
+        id: '9',
+        tool_id: 'image_compress',
+        origin: 'user',
+        state: 'done',
+        items: [
+          {
+            path: '/home/you/Pictures/beach.jpg',
+            size: 4_200_000,
+            state: { state: 'done' },
+            outputs: [
+              {
+                path: '/home/you/Pictures/beach-compressed.jpg',
+                size: 4_200_000,
+                kept_original: true,
+              },
+            ],
+          },
+        ],
+      },
+    ] satisfies EngineJob[])
+
+    const [job] = await createTauriApi(createMockApi()).list_jobs()
+
+    expect(job?.toolId).toBe('compress-images')
+    expect(job?.items[0]).toMatchObject({
+      output: '/home/you/Pictures/beach-compressed.jpg',
+      keptOriginal: true,
     })
   })
 

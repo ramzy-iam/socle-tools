@@ -385,7 +385,7 @@ function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
     state,
     progress: state === 'done' ? 100 : null,
     output: item.outputs[0]?.path ?? null,
-    keptOriginal: false,
+    keptOriginal: item.outputs.some((output) => output.kept_original),
     largerThanOriginal: false,
     inputSize: item.size,
     outputSize:

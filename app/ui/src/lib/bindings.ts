@@ -35,6 +35,14 @@ export const events = {
  */
 export type ClassifiedFile = { path: string, kind: FileKind | null, error: string | null, };
 
+export type CompressLevel = "recommended" | "strong";
+
+export type CompressOptions = { level?: CompressLevel, 
+/**
+ * Lets PNG files lose a few colours (a palette of up to 256) to become much lighter.
+ */
+lossy_png?: boolean, keep_metadata?: boolean, };
+
 export type ConvertOptions = { format?: Format, quality?: number, 
 /**
  * What transparent areas become in a JPG or BMP, as `#rrggbb`.
@@ -117,7 +125,11 @@ export type Output = { path: string,
 /**
  * In bytes, once written to disk.
  */
-size: number, };
+size: number, 
+/**
+ * The output is a copy of the original, because the operation could not make it smaller.
+ */
+kept_original: boolean, };
 
 /**
  * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.

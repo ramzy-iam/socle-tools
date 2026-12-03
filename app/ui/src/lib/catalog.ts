@@ -101,6 +101,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-compress-images-description',
         icon: Shrink,
         accepts: ['image'],
+        operation: 'image_compress',
       },
       {
         id: 'resize-images',

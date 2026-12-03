@@ -100,6 +100,8 @@ pub struct Output {
     /// In bytes, once written to disk.
     #[ts(type = "number")]
     pub size: u64,
+    /// The output is a copy of the original, because the operation could not make it smaller.
+    pub kept_original: bool,
 }
 
 /// An error code with its arguments, never a sentence: the interface translates it with Fluent,
