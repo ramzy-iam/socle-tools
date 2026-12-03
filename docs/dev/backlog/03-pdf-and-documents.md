@@ -64,7 +64,7 @@ As a user, I turn the pages of a PDF into images, so that I can share or post th
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### PDF-05 Turn images into a PDF
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-01
 
 As a user, I turn photos of documents into one PDF, so that I send them as a single file.
 
