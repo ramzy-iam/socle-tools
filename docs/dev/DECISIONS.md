@@ -4,8 +4,8 @@ Decisions taken while building, story by story, with why. Product decisions agre
 
 ## Open points for the maintainer
 
-- Sidebar "Download": decided, the app opens the Download video tool directly as the prototype does (a category page with one tool is a wasted click); interface change pending. (#14, #26)
-- Dropped screen summary: decided, the app shows the format as the prototype does ("2 images (HEIC)"); interface change pending. (#15, #26)
+- Sidebar "Download": decided, the app opens the Download video tool directly as the prototype does (a category page with one tool is a wasted click); interface change pending. (#14, #25)
+- Dropped screen summary: decided, the app shows the format as the prototype does ("2 images (HEIC)"); interface change pending. (#15, #25)
 - A brief system-theme flash before the saved theme applies at start, and a light flash before settings load for a forced-dark user, are left as is. (#12, #13)
 - Panics are not written to the logs; the maintainer chose to leave it out. (#4)
 - Sidecar licences are not checked against the allow list; FFmpeg is GPL by design and no story owns that list yet. (#8)
@@ -215,7 +215,7 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **`classify_files` answers `path-not-allowed` per file**, like its other per-file errors; `start_job` and `set_settings` refuse the whole call. The folder saved in Settings is trusted at job time because it was checked when saved.
 - **Device paths are refused even when given** (`path-not-local`, through the engine's `is_device`); a network share the user drops or picks is accepted (PLAN §14).
 
-### Settled open points (#26)
+### Settled open points (#25)
 
 The maintainer asked to settle the points that had a clear answer, choosing what keeps the app intuitive and fast, without updating the prototype. Where the app and the prototype differ on the points below, the app is the reference.
 
