@@ -309,6 +309,18 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Inherited page attributes are copied onto each page before renumbering** (MediaBox, CropBox, Resources, Rotate), since each original's page tree is replaced; the walk up the tree stops after 64 levels so a damaged file cannot loop. The result keeps the highest PDF version of its originals. Where: `pdf_merge.rs`.
 - **New dependency: `lopdf` 0.47 (MIT), without its default features except `rayon`** (no `chrono`), as ARCHITECTURE §5.4 planned: pure Rust, reads, writes and encrypts PDF. Where: workspace `Cargo.toml`.
 
+### PDF-05 Turn images into a PDF
+
+- **`images_to_pdf` is a combining operation** (`combines_inputs`, `run_combined`), reusing the shape PDF-01 added: one output on the first item, the other items done with no outputs, and a shared error whose `name` argument names the file at fault. Where: `images_to_pdf.rs`, ARCHITECTURE §5.1.
+- **The output is `<first image stem>-document.pdf`**, written through the output rules where the first file's outputs go. Where: `images_to_pdf.rs`.
+- **One page per image, upright, in the order of the items.** EXIF orientation is applied by `picture::decode`; transparent areas become white. Where: `images_to_pdf.rs`.
+- **Embedding keeps quality and size sensible.** An upright JPEG (EXIF orientation 1 or absent) is embedded as its original bytes (`/DCTDecode`, no re-encode); a rotated JPEG and the other lossy kinds (HEIC, AVIF, WebP) are re-encoded as JPEG quality 90; lossless kinds (PNG, BMP, TIFF, GIF) become Flate-compressed RGB 8-bit. Where: `images_to_pdf.rs`.
+- **A4 (595.28 x 841.89 pt) and Letter (612 x 792 pt) pages turn landscape when the image is wider than tall.** The image is scaled up or down to fit inside the margins (10 mm by default, 0–50 mm), aspect kept, centred. Where: `images_to_pdf.rs`.
+- **"Fit image" makes the page exactly the image at 96 dpi** (1 px = 0.75 pt), with no margin. Where: `images_to_pdf.rs`.
+- **`lopdf` builds the document instead of `printpdf`**, which ARCHITECTURE §5.4 had planned: lopdf is already a dependency (PDF-01), so images → PDF adds no crate, and it gives the fine control the embedding rules need (raw JPEG `DCTDecode` versus Flate RGB). Where: ARCHITECTURE §5.4, `images_to_pdf.rs`.
+- **Open point: metadata.** An upright JPEG embedded as its original bytes keeps its EXIF (GPS included), while the re-encoded paths keep only the date taken (through `picture::encode`). PDF-05 defines no metadata rule, so a document built from upright JPEGs can still carry a position; the maintainer may want the image tools' "dates only" promise here too, which would mean reading and rewriting the embedded JPEG's EXIF.
+- **Open point: the margin is a whole number of millimetres** (0–50). Fractional margins can come later if users ask.
+
 ### Faster checks (#33)
 
 - **`pnpm check` is now `scripts/check.js`**, running the same steps grouped into rust (fmt, clippy, `cargo test`), ui (Prettier, type check, lint, interface tests) and scripts (the script tests, locale check, licence check). rust and scripts run in parallel, then ui; the steps of a group run in order and stop at the first failure, so no failure is missed. Each group's output is buffered and printed as one block when the group ends, then a summary line per group (passed/failed, seconds). Where: DEVELOPMENT §3, `scripts/check.js`.

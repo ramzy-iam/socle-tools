@@ -7,6 +7,7 @@ use anyhow::Context;
 use socle_engine::image_compress::CompressOptions;
 use socle_engine::image_convert::ConvertOptions;
 use socle_engine::image_resize::ResizeOptions;
+use socle_engine::images_to_pdf::ImagesToPdfOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_engine::pdf_merge::MergeOptions;
 use socle_engine::pdf_split::SplitOptions;
@@ -125,6 +126,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<ConvertOptions>();
     visitor.visit::<CompressOptions>();
     visitor.visit::<ResizeOptions>();
+    visitor.visit::<ImagesToPdfOptions>();
     visitor.visit::<MergeOptions>();
     visitor.visit::<SplitOptions>();
 }
@@ -480,5 +482,9 @@ mod tests {
         assert!(bindings.contains("\"mode\": \"every-page\""));
         assert!(bindings.contains("\"mode\": \"pages\""));
         assert!(bindings.contains("pages: Array<number>, };"));
+        assert!(bindings.contains("export type PageSize = \"a4\" | \"letter\" | \"fit\";"));
+        assert!(bindings.contains(
+            "export type ImagesToPdfOptions = { page_size?: PageSize, margin_mm?: number, };"
+        ));
     }
 }
