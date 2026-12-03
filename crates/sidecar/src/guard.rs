@@ -38,11 +38,11 @@ fn exists(path: &Path) -> bool {
     !matches!(path.symlink_metadata(), Err(error) if error.kind() == ErrorKind::NotFound)
 }
 
-/// The tool's path in the sidecar folder, once its SHA-256 matches its pin. Checked before every
-/// start, off the async runtime; a binary replaced after the check runs only if it was replaced
-/// by someone who can already write in the app's folder.
+/// `program`, once its SHA-256 matches its pin. Checked before every start, off the async
+/// runtime; a binary replaced after the check runs only if it was replaced by someone who can
+/// already write in the app's folder.
 pub(crate) async fn verified_program(
-    folder: &Path,
+    program: PathBuf,
     pins: &Pins,
     tool: Tool,
 ) -> Result<PathBuf, SidecarError> {
@@ -50,7 +50,6 @@ pub(crate) async fn verified_program(
         .sha256(tool)
         .ok_or(SidecarError::NotPinned { tool })?
         .to_owned();
-    let program = folder.join(format!("{}{}", tool.binary(), std::env::consts::EXE_SUFFIX));
     let path = program.clone();
     let actual = tokio::task::spawn_blocking(move || sha256(&path))
         .await

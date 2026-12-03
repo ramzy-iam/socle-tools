@@ -1,5 +1,6 @@
 use std::fs::File;
-use std::io::{BufReader, Cursor, Write};
+use std::io::{self, BufReader, Cursor, Write};
+use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 
 use exif::experimental::Writer;
@@ -14,10 +15,12 @@ use image::codecs::webp::WebPEncoder;
 use image::error::{ImageError, LimitErrorKind};
 use image::metadata::Orientation;
 use image::{
-    DynamicImage, ImageDecoder, ImageEncoder, ImageReader, Limits, Rgb, RgbImage, RgbaImage,
+    DynamicImage, ImageDecoder, ImageEncoder, ImageFormat, ImageReader, Limits, Rgb, RgbImage,
+    RgbaImage,
 };
 use img_parts::{Bytes, ImageEXIF};
 use libheif_rs::{ColorSpace, HeifContext, LibHeif, RgbChroma};
+use mozjpeg::{ColorSpace as JpegColorSpace, Compress};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -136,6 +139,16 @@ fn decode_common(path: &Path, exif: Option<Exif>) -> Result<Picture, OpError> {
     let mut pixels = DynamicImage::from_decoder(decoder).map_err(|error| image_error(&error))?;
     pixels.apply_orientation(orientation);
     Ok(Picture { pixels, icc, exif })
+}
+
+/// Decodes JPEG bytes held in memory, such as an image inside a PDF, as stored: the EXIF
+/// orientation does not apply there.
+pub fn decode_jpeg(bytes: &[u8]) -> Result<DynamicImage, OpError> {
+    let mut reader = ImageReader::with_format(Cursor::new(bytes), ImageFormat::Jpeg);
+    let mut limits = Limits::default();
+    limits.max_alloc = Some(MAX_DECODED_BYTES);
+    reader.limits(limits);
+    reader.decode().map_err(|error| image_error(&error))
 }
 
 fn decode_heif(path: &Path, exif: Option<Exif>) -> Result<Picture, OpError> {
@@ -273,6 +286,43 @@ fn write_pixels(
         Format::Bmp => BmpEncoder::new(&mut *encoded).write_image(bytes, width, height, color),
     };
     written.map_err(|error| image_error(&error))
+}
+
+/// Encodes the pixels as a JPEG with mozjpeg, in colour or in grey as the pixels are. `quality`
+/// goes from 1 to 100.
+pub fn mozjpeg(
+    pixels: &DynamicImage,
+    quality: f32,
+    icc: Option<&[u8]>,
+) -> Result<Vec<u8>, OpError> {
+    let (width, height) = (pixels.width() as usize, pixels.height() as usize);
+    let (color_space, bytes) = if pixels.color().has_color() {
+        (JpegColorSpace::JCS_RGB, pixels.to_rgb8().into_raw())
+    } else {
+        (JpegColorSpace::JCS_GRAYSCALE, pixels.to_luma8().into_raw())
+    };
+    // mozjpeg reports a libjpeg error by unwinding: it is caught here so that it fails this
+    // picture with its own code (https://docs.rs/mozjpeg/0.10.13/mozjpeg/#panics).
+    let encoded = panic::catch_unwind(AssertUnwindSafe(|| -> io::Result<Vec<u8>> {
+        let mut compress = Compress::new(color_space);
+        compress.set_size(width, height);
+        compress.set_quality(quality);
+        let mut started = compress.start_compress(Vec::new())?;
+        // libjpeg refuses an empty profile.
+        if let Some(icc) = icc.filter(|icc| !icc.is_empty()) {
+            started.write_icc_profile(icc);
+        }
+        started.write_scanlines(&bytes)?;
+        started.finish()
+    }));
+    match encoded {
+        Ok(Ok(encoded)) => Ok(encoded),
+        Ok(Err(error)) => Err(encode_failed(&error)),
+        Err(_) => {
+            tracing::warn!("mozjpeg stopped on an error");
+            Err(OpError::new(IMAGE_ENCODE_FAILED))
+        }
+    }
 }
 
 fn to_eight_bits(pixels: &DynamicImage) -> DynamicImage {

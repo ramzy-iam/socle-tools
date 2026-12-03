@@ -138,7 +138,7 @@ async fn every_page_of_a_twenty_page_pdf_becomes_its_own_pdf_in_a_folder_named_a
     let job = split(vec![path], json!({ "mode": "every-page" })).await;
 
     assert_eq!(job.state, JobState::Done);
-    assert_eq!(job.items[0].state, ItemState::Done);
+    assert_eq!(job.items[0].state, ItemState::Done { notice: None });
     let pages_folder = folder.path().join("report");
     let expected: Vec<String> = (1..=20)
         .map(|number| format!("report-page-{number:02}.pdf"))

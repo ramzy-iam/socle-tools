@@ -44,8 +44,16 @@ pub enum JobOrigin {
 pub enum ItemState {
     Queued,
     Running,
-    Done,
-    Failed { error: OpError },
+    Done {
+        /// Why a done item has no output: `not-smaller` when the result would not have been
+        /// lighter than the original, so none was kept. Absent otherwise.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        notice: Option<OpError>,
+    },
+    Failed {
+        error: OpError,
+    },
     Cancelled,
 }
 

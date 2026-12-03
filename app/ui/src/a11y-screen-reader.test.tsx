@@ -16,6 +16,7 @@ function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
     largerThanOriginal: false,
     inputSize: 4_200_000,
     outputSize: null,
+    notice: null,
     error: null,
     ...patch,
   }

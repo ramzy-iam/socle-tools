@@ -150,7 +150,11 @@ async fn three_pdfs_are_merged_into_one_with_every_page_in_the_chosen_order() {
         folder.path().join("contract-merged.pdf")
     );
     assert!(job.items[1..].iter().all(|item| item.outputs.is_empty()));
-    assert!(job.items.iter().all(|item| item.state == ItemState::Done));
+    assert!(
+        job.items
+            .iter()
+            .all(|item| item.state == ItemState::Done { notice: None })
+    );
     assert_eq!(
         files_in(folder.path()),
         [

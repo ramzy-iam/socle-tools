@@ -1,5 +1,4 @@
 use std::io::{Cursor, Read};
-use std::path::Path;
 
 use image::metadata::Orientation;
 use image::{ColorType, ImageDecoder, Rgb};
@@ -143,7 +142,7 @@ fn build(
     for (index, item) in items.iter().enumerate() {
         ctx.check_cancelled()?;
         let page = page(&mut document, pages_id, item, options)
-            .map_err(|error| named(error, &item.path))?;
+            .map_err(|error| error.named(&item.path))?;
         kids.push(Object::Reference(page));
         ctx.report(Progress::of(index + 1, items.len()));
     }
@@ -423,16 +422,6 @@ fn place(image_width: u32, image_height: u32, options: &ImagesToPdfOptions) -> P
         width,
         height,
     }
-}
-
-/// Every item of an images-to-PDF job shares its error, so the error names the file at fault.
-fn named(mut error: OpError, path: &Path) -> OpError {
-    if let Some(name) = path.file_name() {
-        error
-            .args
-            .insert("name", name.to_string_lossy().into_owned());
-    }
-    error
 }
 
 fn stopped(error: tokio::task::JoinError) -> OpError {

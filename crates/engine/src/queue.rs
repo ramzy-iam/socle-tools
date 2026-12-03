@@ -15,7 +15,7 @@ use crate::job::{
     JobOrigin, JobState,
 };
 use crate::lock;
-use crate::operation::{Item, OpError, Operation, Output, Resource};
+use crate::operation::{Item, NOT_SMALLER, OpError, Operation, Output, Resource};
 use crate::output::{self, FOLDER_UNAVAILABLE, OutputFile};
 use crate::progress::ProgressThrottle;
 use crate::registry::Registry;
@@ -120,7 +120,7 @@ impl JobRecord {
         let has = |wanted: fn(&ItemState) -> bool| job.items.iter().any(|item| wanted(&item.state));
         let state = if has(|state| matches!(state, ItemState::Cancelled)) {
             JobState::Cancelled
-        } else if has(|state| matches!(state, ItemState::Done)) {
+        } else if has(|state| matches!(state, ItemState::Done { .. })) {
             JobState::Done
         } else {
             JobState::Failed
@@ -144,6 +144,8 @@ fn set_item_state(job: &mut Job, index: usize, state: ItemState) -> JobItemState
 #[derive(Clone)]
 enum ItemOutcome {
     Done(Vec<Output>),
+    /// Done with no output, for the reason the notice gives.
+    DoneWithout(OpError),
     Failed(OpError),
     Cancelled,
 }
@@ -154,6 +156,7 @@ impl ItemOutcome {
     fn without_outputs(&self) -> Self {
         match self {
             Self::Done(_) => Self::Done(Vec::new()),
+            Self::DoneWithout(notice) => Self::DoneWithout(notice.clone()),
             Self::Failed(error) => Self::Failed(error.clone()),
             Self::Cancelled => Self::Cancelled,
         }
@@ -161,7 +164,13 @@ impl ItemOutcome {
 
     fn into_parts(self) -> (ItemState, Vec<Output>) {
         match self {
-            Self::Done(outputs) => (ItemState::Done, outputs),
+            Self::Done(outputs) => (ItemState::Done { notice: None }, outputs),
+            Self::DoneWithout(notice) => (
+                ItemState::Done {
+                    notice: Some(notice),
+                },
+                Vec::new(),
+            ),
             Self::Failed(error) => (ItemState::Failed { error }, Vec::new()),
             Self::Cancelled => (ItemState::Cancelled, Vec::new()),
         }
@@ -589,6 +598,7 @@ async fn work_outcome(run: &WorkRun) -> ItemOutcome {
         Ok(Ok(_)) if cancellation.is_cancelled() => ItemOutcome::Cancelled,
         Ok(Ok(files)) => commit(run.operation.id(), files).await,
         Ok(Err(_)) if cancellation.is_cancelled() => ItemOutcome::Cancelled,
+        Ok(Err(notice)) if notice.code == NOT_SMALLER => ItemOutcome::DoneWithout(notice),
         Ok(Err(error)) => {
             tracing::debug!(
                 operation = run.operation.id(),

@@ -89,7 +89,7 @@ async fn compressed_report_is_written_next_to_it_and_the_original_is_unchanged()
     let job = run_to_end(&queue, "pdf_compress", vec![report.clone()], None).await;
 
     let compressed = folder.path().join("report-compressed.pdf");
-    assert_eq!(job.items[0].state, ItemState::Done);
+    assert_eq!(job.items[0].state, ItemState::Done { notice: None });
     assert_eq!(
         output_paths(&job.items[0].outputs),
         std::slice::from_ref(&compressed)
@@ -401,7 +401,7 @@ async fn cancelled_batch_keeps_finished_files_and_leaves_no_partial_file() {
     let job = wait_for_end(&queue, &job_id).await;
 
     assert_eq!(job.state, JobState::Cancelled);
-    assert_eq!(job.items[0].state, ItemState::Done);
+    assert_eq!(job.items[0].state, ItemState::Done { notice: None });
     assert_eq!(job.items[1].state, ItemState::Cancelled);
     assert_eq!(
         entries(folder.path()),
@@ -519,7 +519,7 @@ async fn retry_runs_only_the_failed_item_again_into_the_same_folder() {
 
     let retried_paths: Vec<&PathBuf> = retried.items.iter().map(|item| &item.path).collect();
     assert_eq!(retried_paths, [&paths[1]]);
-    assert_eq!(retried.items[0].state, ItemState::Done);
+    assert_eq!(retried.items[0].state, ItemState::Done { notice: None });
     assert_eq!(
         retried.items[0].outputs[0].path.parent(),
         Some(results.path())

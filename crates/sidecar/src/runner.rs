@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 
 use process_wrap::tokio::{ChildWrapper, CommandWrap, KillOnDrop};
@@ -24,13 +24,38 @@ const STDERR_TAIL: usize = 20;
 pub struct Runner {
     folder: PathBuf,
     pins: Pins,
+    naming: Naming,
+}
+
+/// How the binaries in the folder are named.
+#[derive(Debug, Clone, Copy)]
+enum Naming {
+    /// `qpdf.exe`, as Tauri's `externalBin` places them next to the app.
+    Bundled,
+    /// `qpdf-x86_64-pc-windows-msvc.exe`, as `pnpm fetch-deps` places them in
+    /// `app/src-tauri/binaries/`.
+    Fetched,
 }
 
 impl Runner {
     /// `folder` holds the binaries, named after [`Tool::binary`] with the system's executable
     /// extension.
     pub fn new(folder: PathBuf, pins: Pins) -> Self {
-        Self { folder, pins }
+        Self {
+            folder,
+            pins,
+            naming: Naming::Bundled,
+        }
+    }
+
+    /// For `pnpm tauri dev` and the tests: `folder` is the one `pnpm fetch-deps` fills, where each
+    /// binary also carries the target the app is built for.
+    pub fn fetched(folder: PathBuf, pins: Pins) -> Self {
+        Self {
+            folder,
+            pins,
+            naming: Naming::Fetched,
+        }
     }
 
     /// Runs the tool to its end. `on_progress` receives a percentage that only grows, 100 once
@@ -44,7 +69,7 @@ impl Runner {
     ) -> Result<(), SidecarError> {
         let tool = invocation.tool();
         check_arguments(&invocation)?;
-        let program = verified_program(&self.folder, &self.pins, tool).await?;
+        let program = verified_program(self.program(tool), &self.pins, tool).await?;
         let mut child =
             spawn(program, &invocation).map_err(|source| SidecarError::Start { tool, source })?;
         let io_error = |source| SidecarError::Io { tool, source };
@@ -63,6 +88,18 @@ impl Runner {
         }
         Ok(())
     }
+
+    fn program(&self, tool: Tool) -> PathBuf {
+        program_path(&self.folder, self.naming, tool)
+    }
+}
+
+fn program_path(folder: &Path, naming: Naming, tool: Tool) -> PathBuf {
+    let name = match naming {
+        Naming::Bundled => tool.binary().to_owned(),
+        Naming::Fetched => format!("{}-{}", tool.binary(), env!("SOCLE_SIDECAR_TARGET")),
+    };
+    folder.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
 }
 
 /// Each argument is passed on its own, never through a shell. The child gets its own job object
@@ -154,4 +191,25 @@ async fn next_line<R: AsyncRead + Unpin>(
     };
     let line = String::from_utf8_lossy(&bytes);
     Ok(Some(line.trim_end_matches('\r').to_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bundled_and_fetched_binaries_are_named_as_tauri_and_fetch_deps_place_them() {
+        let folder = Path::new("binaries");
+        let exe = std::env::consts::EXE_SUFFIX;
+        let target = env!("SOCLE_SIDECAR_TARGET");
+
+        assert_eq!(
+            program_path(folder, Naming::Bundled, Tool::Qpdf),
+            folder.join(format!("qpdf{exe}"))
+        );
+        assert_eq!(
+            program_path(folder, Naming::Fetched, Tool::Qpdf),
+            folder.join(format!("qpdf-{target}{exe}"))
+        );
+    }
 }

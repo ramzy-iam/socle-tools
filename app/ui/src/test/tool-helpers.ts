@@ -36,6 +36,7 @@ export function mockStartJob(state: 'running' | 'done' | 'failed' = 'running', e
       largerThanOriginal: false,
       inputSize: 1_000_000,
       outputSize: state === 'done' ? 250_000 : null,
+      notice: null,
       error: null,
     })),
   }))

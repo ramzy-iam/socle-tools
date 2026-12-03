@@ -65,6 +65,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-compress-pdf-description',
         icon: Shrink,
         accepts: ['pdf'],
+        operation: 'pdf_compress',
       },
       {
         id: 'pdf-images',

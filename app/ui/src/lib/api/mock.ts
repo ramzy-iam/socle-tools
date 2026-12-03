@@ -96,6 +96,9 @@ const FAILING_PATHS: { pattern: RegExp; code: string }[] = [
   { pattern: /damaged/i, code: 'file-damaged' },
 ]
 
+// Lets the browser demo show the "already as small as it can be" case on demand.
+const ALREADY_SMALL_PATTERN = /already-small/i
+
 const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   language: null,
@@ -274,7 +277,13 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   }
 
   function emitItemState(job: Job, index: number, item: Job['items'][number]): void {
-    emit('job-item-state', { jobId: job.id, item: index, state: item.state, error: item.error })
+    emit('job-item-state', {
+      jobId: job.id,
+      item: index,
+      state: item.state,
+      error: item.error,
+      notice: item.notice,
+    })
   }
 
   // A combining tool writes one file from its items: one output on the first item, and
@@ -325,7 +334,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       settleCombined(job, combinedSuffix)
       return
     }
-    const outputs: string[] = []
     job.items.forEach((item, index) => {
       const failure = FAILING_PATHS.find((entry) => entry.pattern.test(item.path))
       if (failure) {
@@ -336,6 +344,16 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         emitItemState(job, index, item)
         return
       }
+      if (job.toolId === 'compress-pdf' && ALREADY_SMALL_PATTERN.test(item.path)) {
+        item.state = 'done'
+        item.progress = 100
+        item.output = null
+        item.outputSize = null
+        item.outputs = []
+        item.notice = { code: 'not-smaller', args: { name: fileName(item.path) } }
+        emitItemState(job, index, item)
+        return
+      }
       item.state = 'done'
       item.progress = 100
       item.output = `${item.path.replace(/\.[^.\\/]+$/, '')}-result${extensionOf(item.path)}`
@@ -343,11 +361,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         ? Math.round((item.inputSize ?? 0) * 0.25)
         : item.inputSize
       item.outputs = [{ path: item.output, size: item.outputSize, keptOriginal: false }]
-      outputs.push(item.output)
       emitItemState(job, index, item)
     })
 
-    if (outputs.length === 0) {
+    if (!job.items.some((item) => item.state === 'done')) {
       job.state = 'failed'
       job.error = job.items[0]?.error ?? { code: 'job-failed', args: {} }
       emit('job-failed', { jobId: job.id, error: job.error })
@@ -438,6 +455,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         largerThanOriginal: false,
         inputSize: estimatedSize(path),
         outputSize: null,
+        notice: null,
         error: null,
       })),
     }
@@ -770,7 +788,11 @@ function isCancelled(job: Job): boolean {
 function clone(job: Job): Job {
   return {
     ...job,
-    items: job.items.map((item) => ({ ...item, error: item.error ? { ...item.error } : null })),
+    items: job.items.map((item) => ({
+      ...item,
+      notice: item.notice ? { ...item.notice } : null,
+      error: item.error ? { ...item.error } : null,
+    })),
   }
 }
 

@@ -44,7 +44,7 @@ async fn convert(paths: Vec<PathBuf>, options: serde_json::Value) -> Job {
 fn output(job: &Job, index: usize) -> PathBuf {
     assert_eq!(
         job.items[index].state,
-        ItemState::Done,
+        ItemState::Done { notice: None },
         "{:?}",
         job.items[index]
     );

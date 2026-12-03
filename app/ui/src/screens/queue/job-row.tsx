@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, Bot, Check, FileText, FolderOpen, Lock, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, Bot, Check, FileText, FolderOpen, Info, Lock, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { EngineError, Job, JobItem } from '@/lib/api/api'
 import { findTool, isCompressingTool } from '@/lib/catalog'
@@ -28,6 +28,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
   const toolName = tool ? t(tool.tool.nameKey) : job.toolId
   const ToolIcon = tool?.tool.icon ?? FileText
   const failedItems = job.items.filter((item) => item.state === 'failed')
+  const notices = job.items.filter((item): item is JobItem & { notice: EngineError } => item.notice !== null)
   const outputs = job.items.filter((item): item is JobItem & { output: string } => item.output !== null)
   const active = job.state === 'queued' || job.state === 'running'
   const progress = job.items.find((item) => item.progress !== null)?.progress ?? null
@@ -155,6 +156,17 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
       </div>
 
       {job.state === 'done' && outputs.length > 0 ? <OutputList items={outputs} /> : null}
+
+      {notices.length > 0 ? (
+        <ul className="ms-11 flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+          {notices.map((item) => (
+            <li key={item.path} className="flex items-start gap-2">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span className="min-w-0">{describeError(item.notice, t, fileName(item.path))}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {job.state === 'failed' && job.error ? (
         <div className="ms-11 text-[13px]">
