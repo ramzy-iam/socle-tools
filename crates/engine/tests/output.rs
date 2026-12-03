@@ -422,7 +422,8 @@ async fn finished_job_lists_output_names_and_sizes_and_the_original_size() {
         job.items[0].outputs,
         [Output {
             path: folder.path().join("notes-compressed.txt"),
-            size: 10
+            size: 10,
+            kept_original: false,
         }]
     );
     assert!(queue.is_output(&folder.path().join("notes-compressed.txt")));

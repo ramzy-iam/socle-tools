@@ -187,14 +187,12 @@ pub fn encode(
     };
     let mut encoded = Vec::new();
     write_pixels(&pixels, picture.icc, encoding, &mut encoded)?;
-    let exif = picture
-        .exif
-        .filter(|_| encoding.format.carries_exif())
-        .and_then(|exif| kept_exif(&exif, encoding.keep_metadata));
-    let bytes = match exif {
-        Some(exif) => embed_exif(encoded, exif, encoding.format)?,
-        None => encoded,
-    };
+    let bytes = add_kept_exif(
+        encoded,
+        picture.exif.as_ref(),
+        encoding.format,
+        encoding.keep_metadata,
+    )?;
     output
         .write_all(&bytes)
         .map_err(|error| crate::output::output_error(&error))
@@ -277,6 +275,23 @@ fn set_icc(encoder: &mut impl ImageEncoder, icc: Option<Vec<u8>>) {
     }
 }
 
+/// Adds to an encoded picture the EXIF fields the user keeps; a format that cannot carry EXIF is
+/// returned as it is.
+pub fn add_kept_exif(
+    encoded: Vec<u8>,
+    exif: Option<&Exif>,
+    format: Format,
+    keep_metadata: bool,
+) -> Result<Vec<u8>, OpError> {
+    let kept = exif
+        .filter(|_| format.carries_exif())
+        .and_then(|exif| kept_exif(exif, keep_metadata));
+    match kept {
+        Some(exif) => embed_exif(encoded, exif, format),
+        None => Ok(encoded),
+    }
+}
+
 /// The dates are always kept; everything else only when the user keeps the metadata. The
 /// orientation is never copied: the pixels are already upright.
 fn kept_exif(exif: &Exif, keep_metadata: bool) -> Option<Vec<u8>> {
@@ -349,7 +364,7 @@ fn unreadable(error: &dyn std::fmt::Display) -> OpError {
     OpError::new(IMAGE_UNREADABLE)
 }
 
-fn encode_failed(error: &dyn std::fmt::Display) -> OpError {
+pub fn encode_failed(error: &dyn std::fmt::Display) -> OpError {
     tracing::warn!(error = %error, "picture not encoded");
     OpError::new(IMAGE_ENCODE_FAILED)
 }

@@ -29,6 +29,7 @@ pub struct OutputFile {
     partial: NamedTempFile,
     folder: PathBuf,
     name: OutputName,
+    kept_original: bool,
 }
 
 /// `<original>-<action>.<extension>`, with ` (n)` before the extension from the second one on.
@@ -80,7 +81,14 @@ impl OutputFile {
             partial,
             folder: folder.to_path_buf(),
             name,
+            kept_original: false,
         })
+    }
+
+    /// Notes that this output is a copy of the original, written because the operation could not
+    /// make it smaller, so that the queue can say so.
+    pub fn mark_kept_original(&mut self) {
+        self.kept_original = true;
     }
 
     /// Flushes the file to disk, then renames it to the first free name without ever replacing a
@@ -101,7 +109,13 @@ impl OutputFile {
         for number in 1..=MAX_NUMBER {
             let path = self.folder.join(self.name.numbered(number));
             match partial.persist_noclobber(&path) {
-                Ok(_) => return Ok(Output { path, size }),
+                Ok(_) => {
+                    return Ok(Output {
+                        path,
+                        size,
+                        kept_original: self.kept_original,
+                    });
+                }
                 Err(error) if error.error.kind() == ErrorKind::AlreadyExists => {
                     partial = error.file;
                 }
@@ -165,6 +179,7 @@ impl ReservedOutput {
             partial: NamedTempFile::from_parts(file, self.partial),
             folder: self.folder,
             name: self.name,
+            kept_original: false,
         })
     }
 }

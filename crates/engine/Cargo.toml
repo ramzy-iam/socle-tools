@@ -13,9 +13,12 @@ workspace = true
 [dependencies]
 fs4.workspace = true
 image.workspace = true
+imagequant.workspace = true
 img-parts.workspace = true
 kamadak-exif.workspace = true
 libheif-rs.workspace = true
+mozjpeg.workspace = true
+oxipng.workspace = true
 infer.workspace = true
 schemars.workspace = true
 serde.workspace = true

@@ -336,8 +336,8 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
             size: 4_900_000,
             state: { state: 'done' },
             outputs: [
-              { path: '/home/you/report-result.pdf', size: 1_000_000 },
-              { path: '/home/you/report-pages.pdf', size: 200_000 },
+              { path: '/home/you/report-result.pdf', size: 1_000_000, kept_original: false },
+              { path: '/home/you/report-pages.pdf', size: 200_000, kept_original: false },
             ],
           },
           {
