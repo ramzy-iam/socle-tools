@@ -4,6 +4,7 @@ use std::path::Path;
 
 use exif::experimental::Writer;
 use exif::{Exif, Field, In, Tag, Value};
+use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer};
 use image::codecs::avif::AvifEncoder;
 use image::codecs::bmp::BmpEncoder;
 use image::codecs::jpeg::JpegEncoder;
@@ -96,6 +97,22 @@ pub fn decode(path: &Path, kind: FileKind) -> Result<Picture, OpError> {
         FileKind::Heic | FileKind::Avif => decode_heif(path, exif),
         _ => decode_common(path, exif),
     }
+}
+
+/// Resizes the pixels to the exact dimensions given, keeping the colour type and therefore the
+/// bit depth. The metadata is untouched: the orientation is already applied and the dates and
+/// profile are carried to the output by [`encode`].
+pub fn resize(mut picture: Picture, width: u32, height: u32) -> Result<Picture, OpError> {
+    let mut pixels = DynamicImage::new(width, height, picture.pixels.color());
+    let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
+    Resizer::new()
+        .resize(&picture.pixels, &mut pixels, &options)
+        .map_err(|error| {
+            tracing::warn!(error = %error, "picture not resized");
+            OpError::new(IMAGE_ENCODE_FAILED)
+        })?;
+    picture.pixels = pixels;
+    Ok(picture)
 }
 
 fn decode_common(path: &Path, exif: Option<Exif>) -> Result<Picture, OpError> {

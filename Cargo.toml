@@ -14,6 +14,7 @@ tauri = { version = "2.13.0", features = [] }
 tauri-build = { version = "2.8.0", features = [] }
 tauri-plugin-opener = "2.7.3"
 anyhow = "1.0.105"
+fast_image_resize = { version = "6.2.0", features = ["image"] }
 fluent-bundle = "0.16.0"
 fs4 = "1.1.0"
 image = { version = "0.25.10", default-features = false, features = ["avif", "bmp", "gif", "jpeg", "png", "rayon", "tiff", "webp"] }
@@ -47,3 +48,9 @@ unic-langid = "0.9.6"
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+
+# Image and compression libraries are far too slow unoptimised: a 12-megapixel photo takes
+# minutes in a debug build. Dependencies are optimised in development too; the app's own crates
+# stay quick to rebuild and easy to debug.
+[profile.dev.package."*"]
+opt-level = 3
