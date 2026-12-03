@@ -639,6 +639,7 @@ error-network-error = The download stopped because the connection was lost. Chec
 error-download-failed = The video could not be downloaded. Check the link, then try again.
 error-tool-missing = A part of the app is missing. Reinstall Socle Tools, then try again.
 error-job-failed = The job stopped before finishing. Try again.
+error-nothing-to-retry = These files no longer need to be tried again. Start a new job if needed.
 error-operation-panicked = The tool stopped unexpectedly while working on the file. The file was not changed. Try again, and report the problem if it keeps happening.
 error-cancelled = The work was cancelled before it finished.
 error-unknown = Something went wrong. Try again, and report the problem if it keeps happening.

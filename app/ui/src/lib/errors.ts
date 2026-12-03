@@ -43,6 +43,7 @@ export const ERROR_CODES = [
   'unknown-tool',
   'job-no-files',
   'job-unknown',
+  'nothing-to-retry',
   'too-many-paths',
   'classify-failed',
   'test-wait-failed',

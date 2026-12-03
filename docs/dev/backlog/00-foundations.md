@@ -144,7 +144,7 @@ As a maintainer, I have every pull request built and tested on Windows, macOS an
 Refs: ARCHITECTURE §14, §15
 
 ### FND-12 Accept only the paths the user gave
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-06, START-04
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-06, START-04
 
 As a user, I know the app only reads the files I gave it, so that a fault in the interface cannot make it read or process other files on my computer.
 

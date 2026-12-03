@@ -6,6 +6,7 @@ use socle_store::settings::{Settings, SettingsChanges, SettingsFile, Theme};
 use tauri::{AppHandle, State};
 use ts_rs::TS;
 
+use crate::allowed::AllowedPaths;
 use crate::locales::LANGUAGES;
 
 /// Returned when the settings lock was poisoned by a panic during an earlier save.
@@ -81,8 +82,10 @@ pub fn get_settings(state: State<'_, SettingsState>) -> Result<SettingsView, Str
 pub fn set_settings(
     app: AppHandle,
     state: State<'_, SettingsState>,
+    allowed: State<'_, AllowedPaths>,
     changes: SettingsChanges,
 ) -> Result<SettingsView, String> {
+    check_output_folder(&allowed, &changes)?;
     let theme_changed = changes.theme.is_some();
     let mut file = state.file.lock().map_err(|_| SAVE_FAILED.to_owned())?;
     let settings = file.update(changes, LANGUAGES).map_err(|error| {
@@ -93,6 +96,15 @@ pub fn set_settings(
         apply_theme(&app, settings.theme);
     }
     Ok(SettingsView::new(settings, state.system_language.clone()))
+}
+
+/// A new output folder must have been picked with the folder dialog; going back to "next to the
+/// originals" needs no check.
+fn check_output_folder(allowed: &AllowedPaths, changes: &SettingsChanges) -> Result<(), String> {
+    match &changes.output_folder {
+        Some(Some(folder)) => allowed.check_folder(folder),
+        _ => Ok(()),
+    }
 }
 
 /// The interface draws its own theme, but the title bar is the system's and follows the window
@@ -119,5 +131,23 @@ mod tests {
         assert_eq!(window_theme(Theme::System), None);
         assert_eq!(window_theme(Theme::Light), Some(tauri::Theme::Light));
         assert_eq!(window_theme(Theme::Dark), Some(tauri::Theme::Dark));
+    }
+
+    #[test]
+    fn settings_accept_only_an_output_folder_picked_with_the_folder_dialog() {
+        let allowed = AllowedPaths::default();
+        let picked = PathBuf::from("/home/amina/Results");
+        allowed.add_folder(picked.clone());
+        let change = |folder: Option<PathBuf>| SettingsChanges {
+            output_folder: Some(folder),
+            ..SettingsChanges::default()
+        };
+
+        assert_eq!(check_output_folder(&allowed, &change(Some(picked))), Ok(()));
+        assert_eq!(check_output_folder(&allowed, &change(None)), Ok(()));
+        assert_eq!(
+            check_output_folder(&allowed, &change(Some(PathBuf::from("/etc")))).unwrap_err(),
+            "path-not-allowed"
+        );
     }
 }

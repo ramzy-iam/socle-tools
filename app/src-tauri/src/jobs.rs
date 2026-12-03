@@ -7,10 +7,10 @@ use socle_engine::registry::Registry;
 use tauri::{App, AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::allowed::{AllowedPaths, PATH_NOT_ALLOWED};
 use crate::bindings;
 use crate::settings::SettingsState;
 
-const PATH_NOT_ALLOWED: &str = "path-not-allowed";
 const OUTPUT_MISSING: &str = "output-missing";
 
 /// One queue for the whole app, over the registry `tools::start` manages; its events go to the
@@ -37,21 +37,36 @@ fn send(app: &AppHandle, event: JobEvent) {
 /// Returns the job id as soon as the tool, the options, every file and the free space are
 /// checked; the job runs in the background and reports through events. Outputs go to the folder
 /// chosen on the tool screen for this job, else to the one chosen in Settings, else next to each
-/// original.
+/// original. Every file must have been given by the user, and a folder chosen on the tool screen
+/// picked with the folder dialog; the Settings folder was checked when it was saved.
 #[tauri::command]
 pub async fn start_job(
     queue: State<'_, Queue>,
     settings: State<'_, SettingsState>,
+    allowed: State<'_, AllowedPaths>,
     tool: String,
     files: Vec<PathBuf>,
     options: serde_json::Value,
     output_folder: Option<PathBuf>,
 ) -> Result<String, String> {
+    check_given(&allowed, &files, output_folder.as_deref())?;
     let output_folder = match output_folder {
         Some(folder) => Some(folder),
         None => settings.output_folder()?,
     };
     submit(&queue, &tool, files, options, output_folder).await
+}
+
+fn check_given(
+    allowed: &AllowedPaths,
+    files: &[PathBuf],
+    output_folder: Option<&Path>,
+) -> Result<(), String> {
+    allowed.check_files(files)?;
+    match output_folder {
+        Some(folder) => allowed.check_folder(folder),
+        None => Ok(()),
+    }
 }
 
 async fn submit(
@@ -66,6 +81,27 @@ async fn submit(
         .await
         .map_err(|error| {
             tracing::warn!(tool = %tool, code = error.code, "job refused");
+            error.code.to_owned()
+        })
+}
+
+/// Runs the chosen failed items of a job again as a new job, with the same tool, options and
+/// destination; returns the new job id.
+#[tauri::command]
+pub async fn retry_items(
+    queue: State<'_, Queue>,
+    job_id: String,
+    paths: Vec<PathBuf>,
+) -> Result<String, String> {
+    retry(&queue, &job_id, &paths).await
+}
+
+async fn retry(queue: &Queue, job_id: &str, paths: &[PathBuf]) -> Result<String, String> {
+    queue
+        .retry(job_id, paths, JobOrigin::User)
+        .await
+        .map_err(|error| {
+            tracing::warn!(job = %job_id, code = error.code, "retry refused");
             error.code.to_owned()
         })
 }
@@ -310,6 +346,29 @@ mod tests {
         assert_ne!(output, existing);
         assert_eq!(std::fs::read_to_string(&existing).unwrap(), "already there");
         assert_eq!(std::fs::read_to_string(&output).unwrap(), "plain text");
+    }
+
+    #[test]
+    fn start_job_refuses_a_file_or_a_folder_the_user_did_not_give() {
+        let allowed = AllowedPaths::default();
+        let scan = PathBuf::from("/home/amina/scan.pdf");
+        let results = PathBuf::from("/home/amina/Results");
+        allowed.add_files([scan.clone()]);
+        allowed.add_folder(results.clone());
+        let files = std::slice::from_ref(&scan);
+
+        assert_eq!(check_given(&allowed, files, None), Ok(()));
+        assert_eq!(check_given(&allowed, files, Some(&results)), Ok(()));
+        let other_file = [scan.clone(), PathBuf::from("/etc/passwd")];
+        assert_eq!(
+            check_given(&allowed, &other_file, None).unwrap_err(),
+            "path-not-allowed"
+        );
+        let other_folder = Path::new("/home/amina/Documents");
+        assert_eq!(
+            check_given(&allowed, files, Some(other_folder)).unwrap_err(),
+            "path-not-allowed"
+        );
     }
 
     #[test]

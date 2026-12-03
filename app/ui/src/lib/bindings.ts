@@ -12,6 +12,7 @@ export const commands = {
   get_settings: () => invoke<SettingsView>('get_settings'),
   set_settings: (changes: SettingsChanges) => invoke<SettingsView>('set_settings', { changes }),
   start_job: (tool: string, files: Array<string>, options: JsonValue, outputFolder: string | null) => invoke<string>('start_job', { tool, files, options, outputFolder }),
+  retry_items: (jobId: string, paths: Array<string>) => invoke<string>('retry_items', { jobId, paths }),
   cancel_job: (jobId: string) => invoke<null>('cancel_job', { jobId }),
   list_jobs: () => invoke<Array<Job>>('list_jobs'),
   clear_finished: () => invoke<null>('clear_finished'),

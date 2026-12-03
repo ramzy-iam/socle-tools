@@ -70,6 +70,7 @@ commands! {
     settings::get_settings() -> SettingsView;
     settings::set_settings(changes: SettingsChanges) -> SettingsView;
     jobs::start_job(tool: String, files: Vec<PathBuf>, options: serde_json::Value, output_folder: Option<PathBuf>) -> String;
+    jobs::retry_items(job_id: String, paths: Vec<PathBuf>) -> String;
     jobs::cancel_job(job_id: String) -> ();
     jobs::list_jobs() -> Vec<Job>;
     jobs::clear_finished() -> ();
