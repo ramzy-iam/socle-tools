@@ -94,8 +94,8 @@ fn split(
 }
 
 fn every_page(item: &Item, ctx: &JobContext) -> Result<Vec<OutputFile>, OpError> {
-    let count = pdf::page_count(&item.path)?;
     let source = load(item)?;
+    let count = pdf::pages_in(&source)?;
     let width = digits(count);
     let mut folder = ctx.create_output_folder(&pdf::title(&item.path))?;
     let mut outputs = Vec::with_capacity(count as usize);
@@ -114,8 +114,8 @@ fn every_page(item: &Item, ctx: &JobContext) -> Result<Vec<OutputFile>, OpError>
 }
 
 fn chosen_pages(item: &Item, ctx: &JobContext, pages: &[u32]) -> Result<Vec<OutputFile>, OpError> {
-    let count = pdf::page_count(&item.path)?;
     let source = load(item)?;
+    let count = pdf::pages_in(&source)?;
     if pages.is_empty() || pages.iter().any(|number| !(1..=count).contains(number)) {
         return Err(OpError::new(OPTIONS_INVALID));
     }

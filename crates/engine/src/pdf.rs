@@ -20,9 +20,12 @@ pub fn load(item: &Item) -> Result<Document, OpError> {
     load_file(item.open()?)
 }
 
-/// The page count of a PDF; a file with no pages is refused as damaged.
 pub fn page_count(path: &Path) -> Result<u32, OpError> {
-    let document = load_file(open_read_only(path)?)?;
+    pages_in(&load_file(open_read_only(path)?)?)
+}
+
+/// A file with no pages is refused as damaged.
+pub fn pages_in(document: &Document) -> Result<u32, OpError> {
     let count = document.get_pages().len() as u32;
     if count == 0 {
         tracing::debug!("PDF without pages");
