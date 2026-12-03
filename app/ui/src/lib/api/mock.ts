@@ -304,6 +304,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 
     first.output = `${first.path.replace(/\.[^.\\/]+$/, '')}-merged.pdf`
     first.outputSize = job.items.reduce((total, item) => total + (item.inputSize ?? 0), 0)
+    first.outputs = [{ path: first.output, size: first.outputSize, keptOriginal: false }]
     job.items.forEach((item, index) => {
       item.state = 'done'
       item.progress = 100
@@ -335,6 +336,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       item.outputSize = COMPRESSING_TOOL_IDS.has(job.toolId)
         ? Math.round((item.inputSize ?? 0) * 0.25)
         : item.inputSize
+      item.outputs = [{ path: item.output, size: item.outputSize, keptOriginal: false }]
       outputs.push(item.output)
       emitItemState(job, index, item)
     })
@@ -425,6 +427,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         state: 'queued',
         progress: knownProgress ? 0 : null,
         output: null,
+        outputs: [],
         keptOriginal: false,
         largerThanOriginal: false,
         inputSize: estimatedSize(path),

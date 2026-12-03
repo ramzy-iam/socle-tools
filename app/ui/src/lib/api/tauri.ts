@@ -129,6 +129,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
         state: 'failed',
         progress: null,
         output: null,
+        outputs: [],
         keptOriginal: false,
         largerThanOriginal: false,
         inputSize: null,
@@ -154,6 +155,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
         state: 'queued',
         progress: null,
         output: null,
+        outputs: [],
         keptOriginal: false,
         largerThanOriginal: false,
         inputSize: null,
@@ -173,9 +175,12 @@ export function createTauriApi(fallback: AppApi): AppApi {
       return tools.map(toToolDescriptor)
     },
 
-    async classify_files(paths: string[]): Promise<ClassifiedFile[]> {
-      const files = await commands.classify_files(paths)
-      return files.map(toClassifiedFile)
+    async classify_files(paths: string[], toolId?: string): Promise<ClassifiedFile[]> {
+      const files = (await commands.classify_files(paths)).map(toClassifiedFile)
+      if (toolId !== 'split-pdf') {
+        return files
+      }
+      return withPageCount(files)
     },
 
     async start_job(input: StartJobInput): Promise<Job> {
@@ -380,12 +385,18 @@ function toItemState(state: EngineItemState): { state: JobState; error: EngineEr
 
 function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
   const { state, error } = toItemState(item.state)
+  const outputs = item.outputs.map((output) => ({
+    path: output.path,
+    size: output.size,
+    keptOriginal: output.kept_original,
+  }))
   return {
     path: item.path,
     state,
     progress: state === 'done' ? 100 : null,
-    output: item.outputs[0]?.path ?? null,
-    keptOriginal: item.outputs.some((output) => output.kept_original),
+    output: outputs[0]?.path ?? null,
+    outputs,
+    keptOriginal: outputs.some((output) => output.keptOriginal),
     largerThanOriginal: false,
     inputSize: item.size,
     outputSize:
@@ -441,6 +452,22 @@ function toToolDescriptor(tool: ToolInfo): ToolDescriptor {
   return {
     id: tool.id,
     accepts: [...new Set(tool.accepts.map(mediaKindOf))],
+  }
+}
+
+// Only the split screen checks page numbers before starting, and only on the PDF it splits:
+// counting pages on every drop would read every file again. When the count fails, the screen
+// keeps checking the format alone and the job reports the real error.
+async function withPageCount(files: ClassifiedFile[]): Promise<ClassifiedFile[]> {
+  const target = files.find((file) => file.kind === 'pdf')
+  if (!target) {
+    return files
+  }
+  try {
+    const pages = await commands.count_pdf_pages(target.path)
+    return files.map((file) => (file === target ? { ...file, pages } : file))
+  } catch {
+    return files
   }
 }
 

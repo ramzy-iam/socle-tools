@@ -44,10 +44,10 @@ export function useToolJob(
   )
 
   const addFiles = useCallback(async () => {
-    const classified = await api.classify_files(await api.pick_files())
+    const classified = await api.classify_files(await api.pick_files(), toolId)
     const accepted = classified.filter((file) => kinds.includes(file.kind))
     setFiles((current) => mergeFiles(current, accepted, single))
-  }, [kinds, single])
+  }, [kinds, single, toolId])
 
   useEffect(() => {
     if (!entry || droppedToolId !== toolId || droppedDelivered || droppedFiles.length === 0) {

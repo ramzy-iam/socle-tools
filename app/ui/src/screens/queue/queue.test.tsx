@@ -8,16 +8,24 @@ import { addImages } from '@/test/tool-helpers'
 const MEGABYTE = 1024 * 1024
 
 function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
-  return {
+  const merged: JobItem = {
     state: 'queued',
     progress: 0,
     output: null,
+    outputs: [],
     keptOriginal: false,
     largerThanOriginal: false,
     inputSize: 1 * MEGABYTE,
     outputSize: null,
     error: null,
     ...patch,
+  }
+  if (merged.outputs.length > 0 || merged.output === null) {
+    return merged
+  }
+  return {
+    ...merged,
+    outputs: [{ path: merged.output, size: merged.outputSize, keptOriginal: merged.keptOriginal }],
   }
 }
 
@@ -222,6 +230,44 @@ describe('criterion JOB-03: find the result of a job', () => {
     expect(screen.getByText('report-compressed.pdf')).toBeTruthy()
     expect(screen.getByText('1.1 MB')).toBeTruthy()
     expect(screen.getByText('4.2 MB → 1.1 MB')).toBeTruthy()
+  })
+
+  it('PDF-02: an every-page split lists every page and opens their folder', async () => {
+    const reveal = vi.spyOn(api, 'reveal_in_folder').mockResolvedValue()
+    const pages = Array.from({ length: 7 }, (_, index) => ({
+      path: `/docs/report/report-page-0${index + 1}.pdf`,
+      size: 1_000,
+      keptOriginal: false,
+    }))
+    await showQueue([
+      job({
+        id: 'split',
+        toolId: 'split-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/report.pdf',
+            state: 'done',
+            progress: 100,
+            inputSize: 7_000,
+            output: pages[0].path,
+            outputs: pages,
+            outputSize: 7_000,
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('7 results')).toBeTruthy()
+    expect(screen.getByText('report-page-01.pdf')).toBeTruthy()
+    expect(screen.getByText('report-page-07.pdf')).toBeTruthy()
+    expect(screen.queryByText(/→/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
+
+    await waitFor(() => {
+      expect(reveal).toHaveBeenCalledWith('/docs/report/report-page-01.pdf')
+    })
   })
 
   it('IMG-02 criterion 3: a result not smaller keeps the original and the queue says so', async () => {

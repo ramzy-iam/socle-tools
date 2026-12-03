@@ -38,12 +38,22 @@ export interface EngineError {
   args: Record<string, string>
 }
 
+export interface JobOutput {
+  path: string
+  size: number | null
+  /** The output is a copy of the original because it could not be made smaller. */
+  keptOriginal: boolean
+}
+
 export interface JobItem {
   path: string
   state: JobState
   /** 0-100, or null when the tool cannot tell how far it is. */
   progress: number | null
+  /** The first output, the one "Show in folder" reveals. */
   output: string | null
+  /** Every file the item wrote; a split into pages writes one per page. */
+  outputs: JobOutput[]
   /** The output is a copy of the original because it could not be made smaller. */
   keptOriginal: boolean
   /** The output is larger than the original because its metadata was removed. */
@@ -220,7 +230,8 @@ export interface AppEvents {
 
 export interface AppApi {
   list_tools(): Promise<ToolDescriptor[]>
-  classify_files(paths: string[]): Promise<ClassifiedFile[]>
+  /** `toolId` lets an adapter add what one screen needs before starting, such as a page count. */
+  classify_files(paths: string[], toolId?: string): Promise<ClassifiedFile[]>
   analyze_link(url: string): Promise<LinkAnalysis>
   start_job(input: StartJobInput): Promise<Job>
   cancel_job(jobId: string): Promise<void>

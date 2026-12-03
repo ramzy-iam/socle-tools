@@ -7,16 +7,24 @@ import { addImages, addPdfs, mockStartJob, openTool } from '@/test/tool-helpers'
 import { renderApp, resetStores } from '@/test/render-app'
 
 function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
-  return {
+  const merged: JobItem = {
     state: 'running',
     progress: 0,
     output: null,
+    outputs: [],
     keptOriginal: false,
     largerThanOriginal: false,
     inputSize: 4_200_000,
     outputSize: null,
     error: null,
     ...patch,
+  }
+  if (merged.outputs.length > 0 || merged.output === null) {
+    return merged
+  }
+  return {
+    ...merged,
+    outputs: [{ path: merged.output, size: merged.outputSize, keptOriginal: merged.keptOriginal }],
   }
 }
 
@@ -269,8 +277,9 @@ describe('criterion 2: every control has a meaningful label and progress is anno
 
     fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
 
-    const status = await screen.findByRole('status')
-    expect(status.textContent).toContain('This result cannot be found any more')
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('This result cannot be found any more')
+    })
   })
 
   it('announces the message when Retry is refused', async () => {
@@ -293,8 +302,9 @@ describe('criterion 2: every control has a meaningful label and progress is anno
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry 1' }))
 
-    const status = await screen.findByRole('status')
-    expect(status.textContent).toContain('These files no longer need to be tried again')
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('These files no longer need to be tried again')
+    })
   })
 
   it('reads the destination folder with the output Change button', async () => {

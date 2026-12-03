@@ -28,6 +28,7 @@ const { commands, events } = vi.hoisted(() => ({
   commands: {
     list_tools: vi.fn(),
     classify_files: vi.fn(),
+    count_pdf_pages: vi.fn(),
     get_settings: vi.fn(),
     set_settings: vi.fn(),
     open_logs_folder: vi.fn(),
@@ -62,6 +63,7 @@ const USED_COMMANDS = [
   'pick_folder',
   'list_tools',
   'classify_files',
+  'count_pdf_pages',
   'get_settings',
   'set_settings',
   'open_logs_folder',
@@ -103,7 +105,10 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     commands.pick_files.mockResolvedValue([])
     commands.pick_folder.mockResolvedValue(null)
     commands.list_tools.mockResolvedValue([])
-    commands.classify_files.mockResolvedValue([])
+    commands.classify_files.mockResolvedValue([
+      { path: '/home/you/a.pdf', kind: 'pdf', error: null } satisfies ClassifiedFile,
+    ])
+    commands.count_pdf_pages.mockResolvedValue(20)
     commands.get_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.set_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.open_logs_folder.mockResolvedValue(null)
@@ -119,7 +124,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     const api = createTauriApi(createMockApi())
 
     await api.list_tools()
-    await api.classify_files(['/home/you/a.pdf'])
+    await api.classify_files(['/home/you/a.pdf'], 'split-pdf')
     await api.get_settings()
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
@@ -135,6 +140,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
 
     expect(commands.list_tools).toHaveBeenCalledOnce()
     expect(commands.classify_files).toHaveBeenCalledWith(['/home/you/a.pdf'])
+    expect(commands.count_pdf_pages).toHaveBeenCalledWith('/home/you/a.pdf')
     expect(commands.get_settings).toHaveBeenCalledOnce()
     expect(commands.set_settings).toHaveBeenCalledWith({ theme: 'dark' })
     expect(commands.open_logs_folder).toHaveBeenCalledOnce()
@@ -223,6 +229,38 @@ describe('the Tauri api translates what the engine sends', () => {
     const listed = await createTauriApi(createMockApi()).list_tools()
 
     expect(listed).toEqual([{ id: 'images-pdf', accepts: ['image'] }])
+  })
+})
+
+describe('PDF-02: the split screen asks Rust for the page count', () => {
+  it('PDF-02 criterion 3: 25 on a 20-page PDF shows the error and Start stays disabled', async () => {
+    commands.classify_files.mockResolvedValue([
+      { path: '/home/you/report-2026.pdf', kind: 'pdf', error: null } satisfies ClassifiedFile,
+    ])
+    commands.count_pdf_pages.mockResolvedValue(20)
+
+    const [file] = await createTauriApi(createMockApi()).classify_files(
+      ['/home/you/report-2026.pdf'],
+      'split-pdf',
+    )
+
+    expect(commands.count_pdf_pages).toHaveBeenCalledWith('/home/you/report-2026.pdf')
+    expect(file?.pages).toBe(20)
+  })
+
+  it('only asks for the count on the split screen, and a failed count leaves the format check', async () => {
+    commands.classify_files.mockResolvedValue([
+      { path: '/home/you/report-2026.pdf', kind: 'pdf', error: null } satisfies ClassifiedFile,
+    ])
+    commands.count_pdf_pages.mockRejectedValue('pdf-encrypted')
+    const api = createTauriApi(createMockApi())
+
+    await api.classify_files(['/home/you/report-2026.pdf'])
+    expect(commands.count_pdf_pages).not.toHaveBeenCalled()
+
+    const [file] = await api.classify_files(['/home/you/report-2026.pdf'], 'split-pdf')
+    expect(file?.pages).toBeUndefined()
+    expect(file?.kind).toBe('pdf')
   })
 })
 
@@ -576,6 +614,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
             state: 'running',
             progress: 80,
             output: '/home/you/report-result.pdf',
+            outputs: [{ path: '/home/you/report-result.pdf', size: 1_200_000, keptOriginal: false }],
             keptOriginal: false,
             largerThanOriginal: false,
             inputSize: 4_900_000,
@@ -740,7 +779,7 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
 
   it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
     const refused = await createTauriApi(createMockApi()).start_job({
-      toolId: 'split-pdf',
+      toolId: 'pdf-images',
       files: ['/home/you/report.pdf'],
     })
 

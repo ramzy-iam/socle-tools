@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { operationOf } from '@/lib/catalog'
 import { addPdfs, mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 afterEach(() => {
@@ -7,7 +8,7 @@ afterEach(() => {
 })
 
 describe('PDF-02 split a PDF or extract pages', () => {
-  it('splits a PDF every page into its own one-page PDF', async () => {
+  it('PDF-02 criterion 1: Every page sends pdf_split with mode every-page', async () => {
     openTool('pdf', 'split-pdf')
     await addPdfs('Add a PDF')
 
@@ -19,10 +20,12 @@ describe('PDF-02 split a PDF or extract pages', () => {
     await waitFor(() => {
       expect(start).toHaveBeenCalled()
     })
+    expect(operationOf('split-pdf')).toBe('pdf_split')
+    expect(startInput(start).toolId).toBe('split-pdf')
     expect(startInput(start).options).toMatchObject({ mode: 'every-page' })
   })
 
-  it('extracts the pages of a range such as 1-3, 7, 10-12', async () => {
+  it('PDF-02 criterion 2: 1-3, 7, 10-12 sends the seven pages in order', async () => {
     openTool('pdf', 'split-pdf')
     await addPdfs('Add a PDF')
 
@@ -47,7 +50,7 @@ describe('PDF-02 split a PDF or extract pages', () => {
     })
   })
 
-  it('shows the error before starting when a page does not exist', async () => {
+  it('PDF-02 criterion 3: 25 on a 20-page PDF shows the error and Start stays disabled', async () => {
     openTool('pdf', 'split-pdf')
     await addPdfs('Add a PDF')
 

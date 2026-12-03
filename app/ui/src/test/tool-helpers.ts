@@ -31,6 +31,7 @@ export function mockStartJob(state: 'running' | 'done' | 'failed' = 'running', e
       state,
       progress: state === 'running' ? 40 : 100,
       output: state === 'done' ? `${path}-out` : null,
+      outputs: state === 'done' ? [{ path: `${path}-out`, size: 250_000, keptOriginal: false }] : [],
       keptOriginal: false,
       largerThanOriginal: false,
       inputSize: 1_000_000,

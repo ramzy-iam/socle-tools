@@ -7,6 +7,7 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { TextField } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { SplitOptions } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 import { parsePageRange } from './page-range'
 
@@ -28,6 +29,8 @@ export function SplitPdfPage() {
       : t('pages-error-format')
     : null
   const blocked = tool.files.length === 0 || tool.running || (mode === 'pages' && parsed.error !== null)
+  const options: SplitOptions =
+    mode === 'every' ? { mode: 'every-page' } : { mode: 'pages', pages: parsed.pages }
 
   return (
     <Page titleKey="tool-split-pdf-name" descriptionKey="tool-split-pdf-description">
@@ -68,9 +71,7 @@ export function SplitPdfPage() {
             className="w-full"
             disabled={blocked}
             onClick={() => {
-              void tool.start(
-                mode === 'every' ? { mode: 'every-page' } : { mode: 'pages', pages: parsed.pages },
-              )
+              void tool.start(options)
             }}
           >
             {t(mode === 'every' ? 'split-cta-every' : 'split-cta-pages')}
