@@ -189,7 +189,6 @@ fn carry_inherited(source: &mut Document, page_id: ObjectId) -> Result<(), OpErr
     Ok(())
 }
 
-/// The page's own value, or the nearest one up its page tree.
 fn inherited(source: &Document, page_id: ObjectId, key: &[u8]) -> Option<Object> {
     let mut node = source.get_dictionary(page_id).ok()?;
     for _ in 0..MAX_TREE_DEPTH {
