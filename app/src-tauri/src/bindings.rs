@@ -456,9 +456,12 @@ mod tests {
     fn options_with_defaults_give_one_schema_for_mcp_and_typescript() {
         let bindings = generate();
 
-        assert!(bindings.contains("export type Format = \"jpeg\" | \"png\";"));
         assert!(bindings.contains(
-            "export type ConvertOptions = { quality?: number, keep_metadata?: boolean, format?: Format, };"
+            "export type Format = \"jpg\" | \"png\" | \"webp\" | \"avif\" | \"tiff\" | \"bmp\";"
         ));
+        assert!(
+            bindings.contains("export type ConvertOptions = { format?: Format, quality?: number, ")
+        );
+        assert!(bindings.contains("background?: string, keep_metadata?: boolean, };"));
     }
 }

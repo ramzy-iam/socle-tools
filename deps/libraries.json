@@ -1,0 +1,10 @@
+{
+  "libraries": [
+    {
+      "name": "libheif",
+      "version": "1.23.7",
+      "license": "LGPL-3.0-or-later",
+      "licenseFile": "licenses/libheif.txt"
+    }
+  ]
+}

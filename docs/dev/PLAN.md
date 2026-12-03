@@ -77,7 +77,7 @@ All features work by drag and drop and in batches. The **Version** column says w
 | PDF | Rotate, reorder, delete pages | `lopdf` | 0.2 |
 | PDF | Protect with a password, remove a password | qpdf | 0.2 |
 | PDF | Sign (drawn signature or image) | `pdfium-render` | 0.2 |
-| Images | Convert HEIC, WEBP, AVIF, PNG, JPG, TIFF, BMP | `image`, `libheif-rs`, `ravif`, `webp` | 0.1 |
+| Images | Convert HEIC, WEBP, AVIF, PNG, JPG, TIFF, BMP | `image`, `libheif-rs`, `ravif` | 0.1 |
 | Images | Compress | `image`, `oxipng`, `mozjpeg` | 0.1 |
 | Images | Resize | `fast_image_resize` | 0.1 |
 | Images | Crop, rotate | `image` | 0.2 |

@@ -35,15 +35,18 @@ export const events = {
  */
 export type ClassifiedFile = { path: string, kind: FileKind | null, error: string | null, };
 
+export type ConvertOptions = { format?: Format, quality?: number, 
 /**
- * The options of a future operation; no real operation is registered yet. It is the example that
- * one struct with defaults gives both the JSON Schema and the TypeScript type.
+ * What transparent areas become in a JPG or BMP, as `#rrggbb`.
  */
-export type ConvertOptions = { quality?: number, keep_metadata?: boolean, format?: Format, };
+background?: string, keep_metadata?: boolean, };
 
 export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "heic" | "avif" | "gif" | "tiff" | "bmp" | "mp4" | "mov" | "mkv" | "webm" | "mp3" | "m4a" | "wav" | "zip" | "unknown";
 
-export type Format = "jpeg" | "png";
+/**
+ * The formats a picture can be written in. HEIC is read only: writing it needs an HEVC encoder.
+ */
+export type Format = "jpg" | "png" | "webp" | "avif" | "tiff" | "bmp";
 
 /**
  * The progress of one item, named by its index in the job.

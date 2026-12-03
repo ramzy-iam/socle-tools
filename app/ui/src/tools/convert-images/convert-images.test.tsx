@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from '@/lib/api/api'
 import { addImages, mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 afterEach(() => {
@@ -8,7 +7,7 @@ afterEach(() => {
 })
 
 describe('IMG-01 convert images', () => {
-  it('starts the real job with the format, quality, background and keep_metadata the engine expects', async () => {
+  it('IMG-01 criterion 1: HEIC photos are converted to JPG with the chosen quality', async () => {
     openTool('images', 'convert-images')
     await addImages()
 
@@ -27,38 +26,24 @@ describe('IMG-01 convert images', () => {
       expect(start).toHaveBeenCalled()
     })
     expect(startInput(start).toolId).toBe('convert-images')
-    expect(startInput(start).options).toEqual({
-      format: 'jpg',
-      quality: 70,
-      background: '#ffffff',
-      keep_metadata: false,
-    })
-  })
-
-  it('hides HEIC and AVIF from the accepted inputs and says so on those files', async () => {
-    vi.spyOn(api, 'pick_files').mockResolvedValue([
-      '/home/you/Pictures/photo.heic',
-      '/home/you/Pictures/scan.avif',
-      '/home/you/Pictures/beach.jpg',
+    expect(startInput(start).files.filter((path) => path.endsWith('.HEIC'))).toEqual([
+      '/home/you/Pictures/IMG_4012.HEIC',
+      '/home/you/Pictures/IMG_4013.HEIC',
+      '/home/you/Pictures/IMG_4015.HEIC',
     ])
-    openTool('images', 'convert-images')
-    fireEvent.click(await screen.findByRole('button', { name: 'Add images' }))
-    await screen.findByText('photo.heic')
-
-    expect(screen.getAllByText('Not supported yet. This format comes in a later version.')).toHaveLength(2)
-    const start = mockStartJob('done')
-    fireEvent.click(screen.getByRole('button', { name: 'Convert 1 image' }))
-
-    await waitFor(() => {
-      expect(start).toHaveBeenCalled()
-    })
-    expect(startInput(start).files).toEqual(['/home/you/Pictures/beach.jpg'])
+    expect(startInput(start).options).toMatchObject({ format: 'jpg', quality: 70 })
   })
 
-  it('turns the transparent area white, or the colour chosen, when converting a PNG to JPG', async () => {
+  it('IMG-01 criterion 2: the background colour is offered for JPG and BMP and sent with the job', async () => {
     openTool('images', 'convert-images')
     await addImages()
 
+    expect((screen.getByLabelText('Background') as HTMLInputElement).value).toBe('#ffffff')
+
+    fireEvent.click(screen.getByRole('radio', { name: 'PNG' }))
+    expect(screen.queryByLabelText('Background')).toBeNull()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'BMP' }))
     const background = screen.getByLabelText('Background')
     expect((background as HTMLInputElement).value).toBe('#ffffff')
 
@@ -69,22 +54,10 @@ describe('IMG-01 convert images', () => {
     await waitFor(() => {
       expect(start).toHaveBeenCalled()
     })
-    expect(startInput(start).options).toMatchObject({ background: '#123456' })
+    expect(startInput(start).options).toMatchObject({ format: 'bmp', background: '#123456' })
   })
 
-  it('notes that WEBP is lossless instead of offering a quality for it', async () => {
-    openTool('images', 'convert-images')
-    await addImages()
-
-    fireEvent.click(screen.getByRole('radio', { name: 'WEBP' }))
-    expect(screen.queryByRole('slider', { name: /Quality/ })).toBeNull()
-    expect(screen.getByText('WEBP is lossless in this version, so quality does not apply.')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('radio', { name: 'AVIF' }))
-    expect(screen.getByRole('slider', { name: /Quality/ })).toBeTruthy()
-  })
-
-  it('keeps the date taken and removes the GPS position unless metadata is kept', async () => {
+  it('IMG-01 criterion 3: Keep metadata is off by default and sent as keep_metadata', async () => {
     openTool('images', 'convert-images')
     await addImages()
 
@@ -104,6 +77,18 @@ describe('IMG-01 convert images', () => {
       expect(start).toHaveBeenCalled()
     })
     expect(startInput(start).options).toMatchObject({ keep_metadata: true })
+  })
+
+  it('notes that WEBP is lossless instead of offering a quality for it', async () => {
+    openTool('images', 'convert-images')
+    await addImages()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'WEBP' }))
+    expect(screen.queryByRole('slider', { name: /Quality/ })).toBeNull()
+    expect(screen.getByText('WEBP is lossless in this version, so quality does not apply.')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'AVIF' }))
+    expect(screen.getByRole('slider', { name: /Quality/ })).toBeTruthy()
   })
 
   it('shows the message of an image error code', async () => {

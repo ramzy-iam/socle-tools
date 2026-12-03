@@ -21,6 +21,9 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - Hand test still open: queue, cancel and output rules in the app window (the lead never launched it). (#9, #10)
 - Hand test still open: `pnpm fetch-deps` message, `cargo test -p socle-sidecar`, and the first `deps.yml` run on GitHub. (#11)
 - Hand test still open: theme/title bar, welcome, Home search/palette and file drops in the Tauri window. (#12, #13, #14, #15)
+- Building the engine now needs libheif: on Windows from vcpkg (DEVELOPMENT §2); CI and `release.yml` do not install it yet, and macOS and Linux have no setup (maintainer decision: later). The vcpkg checkout is not pinned, so `deps/libraries.json` must be updated by hand when libheif changes version. (#29)
+- libheif and libde265 are LGPL-3.0 and linked statically: the app's own source is public (GPL-3.0), so it can be relinked, but no release yet links to the exact libheif and libde265 sources; the `deps-<date>` release could carry them like the sidecars' sources. (#29)
+- Hand test still open: convert real iPhone HEIC photos (portrait and landscape, with GPS) and an AVIF from a phone in the window; the tests use a 16 x 16 HEIC and a generated AVIF. (#29)
 - Interface tests can time out when the machine is loaded: `assistants.test.tsx` "shows the access and offers Ask first or Full access" (JOB-01) and `extract-audio/page.test.tsx` MEDIA-03 (FND-12, while another build ran) each timed out once and passed on every rerun; to watch, and to fix (a longer timeout or lighter rendering) if CI (FND-11) shows it again.
 
 ## By story
@@ -249,3 +252,16 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 
 - **Download has no category of its own**: the maintainer decided there is no Download category; Download video is a Video tool, even though it also saves audio. The tool keeps its id and screen, and every link opens it under Video.
 - **The dropped summary names the formats**: the maintainer decided the "Files dropped" screen shows the format as the prototype does ("2 images (HEIC)"), and lists mixed formats in the order they appear ("3 images (JPG, PNG)").
+
+### IMG-01 Convert images (#29)
+
+- **HEIC and AVIF are read through libheif from vcpkg, linked statically with libde265 and dav1d**, rather than through the FFmpeg sidecar: the conversion stays in the engine with the other formats, works without FFmpeg, gets the HEIF rotation and colour profile from libheif, and HEIC grids (how phones store photos) are assembled by libheif. The cost is a C build on the developer's computer (CMake, NASM, vcpkg). Where: ARCHITECTURE §5.4, DEVELOPMENT §2.
+- **HEIC is read only in 0.1**: writing it needs the x265 encoder (GPL, large), so `hevc` is left out of the vcpkg features and HEIC is not in the output formats. Where: ARCHITECTURE §5.4, `picture.rs`.
+- **No `webp` crate**: WEBP is written lossless by `image`, as the existing screen offers no WEBP quality. A lossy WEBP needs libwebp and a story that asks for it. Where: PLAN §4, ARCHITECTURE §5.4.
+- **Metadata**: the dates (taken, digitised, modified, with their offsets and sub-seconds) are always kept; every other field, GPS included, only with "Keep metadata". The orientation tag is never copied, because the pixels are already upright. EXIF is written in JPG, PNG and WEBP only (`img-parts`); AVIF, TIFF and BMP are written without metadata, which never leaks the position. The EXIF block is rebuilt with kamadak-exif's experimental writer, with the fields of the main image only. Where: `picture.rs`, ARCHITECTURE §5.4.
+- **The colour profile is kept in JPG and PNG** (iPhone photos are Display P3); a profile the encoder refuses is dropped and logged rather than failing the picture. Where: `picture.rs`.
+- **Decoding through `image` is limited to 1 GiB** (a 100-megapixel photo with transparency is 400 MB); above that the item fails with `image-too-large`. libheif applies its own limits, and a HEIC or AVIF it refuses fails as `image-unreadable`. Where: `picture.rs`.
+- **AVIF is encoded at speed 6** (of 1 to 10): a 12-megapixel photo takes a few seconds, with little loss in size. Where: `picture.rs`.
+- **Transparency becomes the chosen background in JPG and BMP only**; PNG, WEBP, AVIF and TIFF keep it. 16-bit PNG and TIFF stay 16-bit; the other formats are written in 8 bits. Where: `picture.rs`.
+- **The C libraries' licences are listed from `deps/libraries.json`**, a new section "Libraries built into the app" in `THIRD_PARTY_LICENSES.txt`, with `deps/licenses/libheif.txt` assembled from the vcpkg copyright files (libheif and libde265 LGPL-3.0-or-later, dav1d BSD-2-Clause with its x86inc.asm ISC notice). cargo-about only sees Rust crates. Where: ARCHITECTURE §8, `scripts/third-party-licenses.js`.
+- **`Format` is re-exported from `image_convert`**, so the module that reads and writes pictures (`picture`) stays private to the engine. Where: `image_convert.rs`.

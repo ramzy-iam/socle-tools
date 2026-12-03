@@ -7,6 +7,7 @@ pub mod image_convert;
 pub mod job;
 pub mod operation;
 pub mod output;
+mod picture;
 mod progress;
 pub mod queue;
 pub mod registry;

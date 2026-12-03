@@ -165,7 +165,7 @@ describe('criterion 2: given the generated bindings are out of date, then CI fai
 describe('criterion 3: given an options struct with defaults, then bindings.ts has its TypeScript type', () => {
   it('options with defaults give one schema for MCP and TypeScript', () => {
     const defaults: ConvertOptions = {}
-    const options: ConvertOptions = { quality: 75, keep_metadata: false, format: 'jpeg' }
+    const options: ConvertOptions = { quality: 75, keep_metadata: false, format: 'jpg' }
 
     expect(defaults).toEqual({})
     expect(options.quality).toBe(75)

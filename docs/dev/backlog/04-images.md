@@ -14,7 +14,7 @@ Goal: convert, shrink and resize photos in batches, in any common format includi
 ---
 
 ### IMG-01 Convert images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-04, JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-04, JOB-01
 
 As a user, I convert images between HEIC, WEBP, AVIF, PNG, JPG, TIFF and BMP, so that they open everywhere.
 

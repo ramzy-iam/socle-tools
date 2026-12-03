@@ -106,6 +106,7 @@ socle-tools/
     fr/main.ftl
   deps/                         build scripts for FFmpeg and qpdf, pinned versions and checksums
     sidecars.json               the sidecars a release ships: licences, deps-<date> source release, per target the address and SHA-256 of each binary
+    libraries.json              the C libraries linked into the app (libheif with libde265 and dav1d) and their licence files
     sources.sh                  the pinned source archives (address and SHA-256) the builds use
     fetch-sources.sh, build-ffmpeg.sh, build-qpdf.sh, common.sh   run by deps.yml
     licenses/                   licence texts of each sidecar and the libraries built into it
@@ -229,7 +230,7 @@ sequenceDiagram
 | **PDF compress** | Two steps: the engine re-encodes oversized embedded images (`lopdf` + `image`, quality and resolution from the preset), then qpdf rewrites the file with object streams and recompressed streams. qpdf alone does not shrink images, which is where most of the size is. |
 | **PDF password** | qpdf (AES-256 to protect; removal needs the current password) |
 | **PDF ↔ images, sign** | `pdfium-render` with the PDFium library (bundled, about 6 MB); `printpdf` for images → PDF |
-| **Images** | `image` for decoding and transforms, `libheif-rs` for HEIC (libheif and libde265 built statically), `ravif` for AVIF, `webp`, `mozjpeg` and `oxipng` for compression, `fast_image_resize` for resizing. EXIF orientation is applied before any transform. |
+| **Images** | `image` for decoding and transforms (JPG, PNG, WEBP, GIF, TIFF, BMP). HEIC and AVIF are read through `libheif-rs`: on Windows, libheif comes from vcpkg, linked statically with the libde265 (HEVC) and dav1d (AV1) decoders, and applies the HEIF rotation itself (DEVELOPMENT §2). HEIC is read only in 0.1: writing it needs the x265 encoder. AVIF is written with `ravif` through `image` (speed 6); WEBP is written lossless by `image`. `mozjpeg` and `oxipng` for compression, `fast_image_resize` for resizing. EXIF orientation is applied before any transform and never copied to the output. EXIF is carried (dates always, the rest only with "Keep metadata") in JPG, PNG and WEBP only, through `kamadak-exif` and `img-parts`; the colour profile is kept in JPG and PNG. A picture `image` would need more than 1 GiB to decode is refused (`image-too-large`); libheif applies its own size limits. The C libraries' licences are listed in `deps/libraries.json`. |
 | **Video and audio** | FFmpeg sidecar with fixed, tested argument sets per preset (see section 8) |
 | **Download** | yt-dlp sidecar, given the FFmpeg path for merging audio and video |
 | **Archives** | `zip`, `sevenz-rust`, `tar` + `flate2`/`xz2`; RAR and ISO extraction through libarchive (`compress-tools`). Extraction refuses paths that leave the destination folder ("zip slip"). |
@@ -419,6 +420,7 @@ FFmpeg is distributed as a GPL build, so every release must give access to the e
   ```
 
   `licenseFile` is relative to `deps/`.
+- `deps/libraries.json` lists the C libraries linked into the app itself (libheif, with libde265 and dav1d in its licence file), which cargo-about cannot see; `scripts/third-party-licenses` adds them under "Libraries built into the app" with the same `name`, `version`, `license` and `licenseFile` fields.
 - These archives are never deleted while a release that uses them is still downloadable.
 
 ---
