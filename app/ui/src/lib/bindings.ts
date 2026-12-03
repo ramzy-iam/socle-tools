@@ -57,6 +57,8 @@ export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "heic" | "avif" | "gif"
  */
 export type Format = "jpg" | "png" | "webp" | "avif" | "tiff" | "bmp";
 
+export type ImagesToPdfOptions = { page_size?: PageSize, margin_mm?: number, };
+
 /**
  * The progress of one item, named by its index in the job.
  */
@@ -141,6 +143,8 @@ size: number,
  * The output is a copy of the original, because the operation could not make it smaller.
  */
 kept_original: boolean, };
+
+export type PageSize = "a4" | "letter" | "fit";
 
 /**
  * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.

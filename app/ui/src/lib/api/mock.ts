@@ -62,6 +62,11 @@ const MOCK_TOOLS: ToolDescriptor[] = [
   { id: 'download-video', accepts: ['other'] },
 ]
 
+const COMBINED_OUTPUT: Partial<Record<string, string>> = {
+  'merge-pdf': '-merged.pdf',
+  'images-pdf': '-document.pdf',
+}
+
 const MOCK_SAMPLES: Omit<ClassifiedFile, 'error' | 'format'>[] = [
   { path: '/home/you/Documents/report-2026.pdf', kind: 'pdf', pages: 20, bytes: 4_900_000 },
   { path: '/home/you/Documents/scan-contract.pdf', kind: 'pdf', pages: 12, bytes: 18_400_000 },
@@ -272,9 +277,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     emit('job-item-state', { jobId: job.id, item: index, state: item.state, error: item.error })
   }
 
-  // A merge combines its files: one output on the first item, and every item shares the
-  // same failure, as the engine does (DECISIONS, PDF-01).
-  function settleMerge(job: Job): void {
+  // A combining tool writes one file from its items: one output on the first item, and
+  // every item shares the same failure, as the engine does (DECISIONS, PDF-01, PDF-05).
+  function settleCombined(job: Job, suffix: string): void {
     const failed = job.items
       .map((item) => ({ item, failure: FAILING_PATHS.find((entry) => entry.pattern.test(item.path)) }))
       .find((entry) => entry.failure !== undefined)
@@ -302,7 +307,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return
     }
 
-    first.output = `${first.path.replace(/\.[^.\\/]+$/, '')}-merged.pdf`
+    first.output = `${first.path.replace(/\.[^.\\/]+$/, '')}${suffix}`
     first.outputSize = job.items.reduce((total, item) => total + (item.inputSize ?? 0), 0)
     first.outputs = [{ path: first.output, size: first.outputSize, keptOriginal: false }]
     job.items.forEach((item, index) => {
@@ -315,8 +320,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   }
 
   function settle(job: Job): void {
-    if (job.toolId === 'merge-pdf') {
-      settleMerge(job)
+    const combinedSuffix = COMBINED_OUTPUT[job.toolId]
+    if (combinedSuffix) {
+      settleCombined(job, combinedSuffix)
       return
     }
     const outputs: string[] = []

@@ -215,7 +215,7 @@ pub fn encode(
         .map_err(|error| crate::output::output_error(&error))
 }
 
-fn flatten(pixels: DynamicImage, background: Rgb<u8>) -> DynamicImage {
+pub(crate) fn flatten(pixels: DynamicImage, background: Rgb<u8>) -> DynamicImage {
     if !pixels.color().has_alpha() {
         return DynamicImage::ImageRgb8(pixels.into_rgb8());
     }
