@@ -60,13 +60,17 @@ impl Registry {
 fn builtin_operations() -> Vec<Box<dyn Operation>> {
     vec![
         Box::new(crate::image_convert::ImageConvert),
+        Box::new(crate::image_resize::ImageResize),
         Box::new(crate::test_wait::TestWait),
     ]
 }
 
 #[cfg(not(debug_assertions))]
 fn builtin_operations() -> Vec<Box<dyn Operation>> {
-    vec![Box::new(crate::image_convert::ImageConvert)]
+    vec![
+        Box::new(crate::image_convert::ImageConvert),
+        Box::new(crate::image_resize::ImageResize),
+    ]
 }
 
 #[cfg(test)]

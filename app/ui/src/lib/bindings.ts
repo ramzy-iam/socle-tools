@@ -102,6 +102,8 @@ export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
+export type Mode = "longest-side" | "width" | "height" | "percentage";
+
 /**
  * An error code with its arguments, never a sentence: the interface translates it with Fluent,
  * the MCP server sends the English message.
@@ -121,6 +123,16 @@ size: number, };
  * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.
  */
 export type Progress = { "type": "percent", "value": number } | { "type": "unknown" };
+
+export type ResizeOptions = { mode?: Mode, 
+/**
+ * Pixels for the side modes, a percentage for `percentage`.
+ */
+value?: number, do_not_enlarge?: boolean, 
+/**
+ * `null` writes the original format; HEIC and GIF are read only and become JPG.
+ */
+format?: Format | null, quality?: number, };
 
 /**
  * How the job queue schedules an operation (ARCHITECTURE section 5.3).

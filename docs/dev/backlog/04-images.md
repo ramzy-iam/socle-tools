@@ -36,7 +36,7 @@ As a user, I make images lighter without visible loss, so that they upload and s
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### IMG-03 Resize images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: IMG-01
+Release: 0.1 · Persona: everyone · Status: in progress · Depends on: IMG-01
 
 As a user, I resize images by width, height, percentage or longest side, so that they fit where I need them.
 

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use socle_engine::image_convert::ConvertOptions;
+use socle_engine::image_resize::ResizeOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_store::settings::SettingsChanges;
 use tauri::{AppHandle, Emitter};
@@ -118,6 +119,7 @@ pub fn emit<E: Event>(app: &AppHandle, payload: E) -> tauri::Result<()> {
 /// Options travel as JSON inside commands, so no command signature names their types.
 fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<ConvertOptions>();
+    visitor.visit::<ResizeOptions>();
 }
 
 struct Command {
@@ -463,5 +465,7 @@ mod tests {
             bindings.contains("export type ConvertOptions = { format?: Format, quality?: number, ")
         );
         assert!(bindings.contains("background?: string, keep_metadata?: boolean, };"));
+        assert!(bindings.contains("export type ResizeOptions = { mode?: Mode, "));
+        assert!(bindings.contains("format?: Format | null, quality?: number, };"));
     }
 }

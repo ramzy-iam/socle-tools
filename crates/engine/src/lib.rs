@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 pub mod files;
 pub mod image_convert;
+pub mod image_resize;
 pub mod job;
 pub mod operation;
 pub mod output;

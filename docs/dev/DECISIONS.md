@@ -265,3 +265,11 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Transparency becomes the chosen background in JPG and BMP only**; PNG, WEBP, AVIF and TIFF keep it. 16-bit PNG and TIFF stay 16-bit; the other formats are written in 8 bits. Where: `picture.rs`.
 - **The C libraries' licences are listed from `deps/libraries.json`**, a new section "Libraries built into the app" in `THIRD_PARTY_LICENSES.txt`, with `deps/licenses/libheif.txt` assembled from the vcpkg copyright files (libheif and libde265 LGPL-3.0-or-later, dav1d BSD-2-Clause with its x86inc.asm ISC notice). cargo-about only sees Rust crates. Where: ARCHITECTURE §8, `scripts/third-party-licenses.js`.
 - **`Format` is re-exported from `image_convert`**, so the module that reads and writes pictures (`picture`) stays private to the engine. Where: `image_convert.rs`.
+
+### IMG-03 Resize images
+
+- **Resizing goes through `fast_image_resize` 6.2.0 with the `image` feature, Lanczos3.** It resizes a `DynamicImage` directly, so the colour type and bit depth are kept (16-bit PNG and TIFF stay 16-bit, matching IMG-01); the alpha channel is handled by the crate (`mul_div_alpha`, on by default). Where: ARCHITECTURE §5.4, `picture.rs`.
+- **The output format is the original's, or the one chosen.** With `format` null, HEIC and GIF become JPG, since neither has a write format (`Format` has no HEIC or GIF); a chosen format overrides it. Metadata behaves as in convert: dates kept, GPS and everything else removed, background white. Where: `image_resize.rs`.
+- **`do_not_enlarge` (on by default) compares the scale factor, not the rounded size**, so a target one pixel larger still leaves the image untouched; proportions are always kept by scaling both sides with one factor. Where: `image_resize.rs`.
+- **The resize is a `picture` operation** (`picture::resize`), run in `spawn_blocking` like decode and encode, with cancellation checked between the three steps. Where: `picture.rs`, `image_resize.rs`.
+- **Existing error codes reused**: a resize failure maps to `image-encode-failed` ("The new picture could not be prepared"), and out-of-range options to `options-invalid`; no new locale key was added. Where: `image_resize.rs`.
