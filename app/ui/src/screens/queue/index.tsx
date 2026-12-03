@@ -3,7 +3,7 @@ import { List } from 'lucide-react'
 import { useState } from 'react'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
-import { api, type Job } from '@/lib/api/api'
+import { api, type EngineError, type Job } from '@/lib/api/api'
 import { useFluent } from '@/lib/i18n/context'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { JobRow } from './job-row'
@@ -15,6 +15,7 @@ export function QueueScreen() {
   const addJob = useJobsStore((state) => state.addJob)
   const removeFinished = useJobsStore((state) => state.removeFinished)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [revealErrors, setRevealErrors] = useState<Record<string, EngineError>>({})
   const canClear = jobs.some((job) => !isActive(job))
 
   async function handleCancel(job: Job): Promise<void> {
@@ -44,11 +45,28 @@ export function QueueScreen() {
     }
   }
 
-  function handleReveal(job: Job): void {
+  async function handleReveal(job: Job): Promise<void> {
     const output = job.items.find((item) => item.output !== null)?.output
-    if (output) {
-      void api.reveal_in_folder(output)
+    if (!output) {
+      return
     }
+    try {
+      await api.reveal_in_folder(output)
+      clearRevealError(job.id)
+    } catch (rejection) {
+      setRevealErrors((current) => ({ ...current, [job.id]: revealError(rejection) }))
+    }
+  }
+
+  function clearRevealError(jobId: string): void {
+    setRevealErrors((current) => {
+      if (!(jobId in current)) {
+        return current
+      }
+      const next = { ...current }
+      delete next[jobId]
+      return next
+    })
   }
 
   async function handleClear(): Promise<void> {
@@ -91,15 +109,21 @@ export function QueueScreen() {
               key={job.id}
               job={job}
               busy={busyId === job.id}
+              revealError={revealErrors[job.id] ?? null}
               onCancel={(entry) => void handleCancel(entry)}
               onRetry={(entry) => void handleRetry(entry)}
-              onReveal={handleReveal}
+              onReveal={(entry) => void handleReveal(entry)}
             />
           ))}
         </ul>
       )}
     </Page>
   )
+}
+
+// Rust rejects with a bare error code; the row translates it with Fluent.
+function revealError(rejection: unknown): EngineError {
+  return { code: typeof rejection === 'string' ? rejection : 'job-failed', args: {} }
 }
 
 function isActive(job: Job): boolean {

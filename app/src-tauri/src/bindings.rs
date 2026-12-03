@@ -70,6 +70,7 @@ commands! {
     jobs::cancel_job(job_id: String) -> ();
     jobs::list_jobs() -> Vec<Job>;
     jobs::clear_finished() -> ();
+    jobs::reveal_in_folder(path: PathBuf) -> ();
     tools::list_tools() -> Vec<ToolInfo>;
 }
 

@@ -174,32 +174,54 @@ describe('criterion JOB-02: cancel a job', () => {
 })
 
 describe('criterion JOB-03: find the result of a job', () => {
-  it('shows the output names and sizes, and the size saved by a compression', async () => {
+  function compressedReport(): Job {
+    return job({
+      id: 'done',
+      toolId: 'compress-pdf',
+      state: 'done',
+      items: [
+        item({
+          path: '/docs/report.pdf',
+          state: 'done',
+          progress: 100,
+          inputSize: 4_200_000,
+          outputSize: 1_100_000,
+          output: '/docs/report-compressed.pdf',
+        }),
+      ],
+    })
+  }
+
+  it('JOB-03 criterion 1: Show in folder opens the file manager on the output', async () => {
     const reveal = vi.spyOn(api, 'reveal_in_folder').mockResolvedValue()
-    await showQueue([
-      job({
-        id: 'done',
-        toolId: 'compress-pdf',
-        state: 'done',
-        items: [
-          item({
-            path: '/docs/report.pdf',
-            state: 'done',
-            progress: 100,
-            inputSize: 4_200_000,
-            outputSize: 1_100_000,
-            output: '/docs/report-compressed.pdf',
-          }),
-        ],
-      }),
-    ])
+    await showQueue([compressedReport()])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
+
+    await waitFor(() => {
+      expect(reveal).toHaveBeenCalledWith('/docs/report-compressed.pdf')
+    })
+  })
+
+  it('Show in folder says when the result was moved or deleted', async () => {
+    vi.spyOn(api, 'reveal_in_folder').mockRejectedValue('output-missing')
+    await showQueue([compressedReport()])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
+
+    expect(
+      await screen.findByText(
+        'This result cannot be found any more. Check that it has not been moved or deleted.',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('JOB-03 criterion 2: a finished job shows its output names and sizes, and the size saved for compression jobs', async () => {
+    await showQueue([compressedReport()])
 
     expect(screen.getByText('report-compressed.pdf')).toBeTruthy()
     expect(screen.getByText('1.1 MB')).toBeTruthy()
     expect(screen.getByText('4.2 MB → 1.1 MB')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
-    expect(reveal).toHaveBeenCalledWith('/docs/report-compressed.pdf')
   })
 
   it('notes when the original was kept because it was already the smallest', async () => {

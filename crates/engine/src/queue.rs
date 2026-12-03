@@ -250,6 +250,18 @@ impl Queue {
             .collect()
     }
 
+    /// True when a job still in the queue produced this file, so a path the interface sends can
+    /// be checked before it is opened (ARCHITECTURE §12).
+    pub fn is_output(&self, path: &Path) -> bool {
+        lock(&self.shared.jobs).iter().any(|record| {
+            lock(&record.job)
+                .items
+                .iter()
+                .flat_map(|item| &item.outputs)
+                .any(|output| output.path == path)
+        })
+    }
+
     /// Forgets the finished jobs; the ones queued or running stay.
     pub fn clear_finished(&self) {
         lock(&self.shared.jobs).retain(|record| !lock(&record.job).state.is_finished());
@@ -265,6 +277,7 @@ struct PlannedItem {
 fn queued_item(planned: &PlannedItem) -> JobItem {
     JobItem {
         path: planned.item.path.clone(),
+        size: planned.item.size,
         state: ItemState::Queued,
         outputs: Vec::new(),
     }
@@ -318,13 +331,7 @@ fn check_free_space(
 ) -> Result<(), OpError> {
     let mut needs = Vec::new();
     for PlannedItem { item, destination } in planned {
-        let input_size = fs::metadata(&item.path)
-            .map_err(|error| {
-                tracing::debug!(path = ?item.path, error = %error, "file size not read");
-                OpError::new(FILE_UNREADABLE)
-            })?
-            .len();
-        if let Some(bytes) = operation.estimate_output_size(input_size, options) {
+        if let Some(bytes) = operation.estimate_output_size(item.size, options) {
             needs.push((destination.clone(), bytes));
         }
     }
@@ -340,7 +347,13 @@ fn classify_item(path: PathBuf, accepts: &[FileKind]) -> Result<Item, OpError> {
         tracing::debug!(path = ?path, kind = ?kind, "file kind not accepted");
         return Err(OpError::new(FILE_KIND_NOT_ACCEPTED));
     }
-    Ok(Item { path, kind })
+    let size = fs::metadata(&path)
+        .map_err(|error| {
+            tracing::debug!(path = ?path, error = %error, "file size not read");
+            OpError::new(FILE_UNREADABLE)
+        })?
+        .len();
+    Ok(Item { path, kind, size })
 }
 
 async fn run_job(

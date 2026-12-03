@@ -13,6 +13,7 @@ export const commands = {
   cancel_job: (jobId: string) => invoke<null>('cancel_job', { jobId }),
   list_jobs: () => invoke<Array<Job>>('list_jobs'),
   clear_finished: () => invoke<null>('clear_finished'),
+  reveal_in_folder: (path: string) => invoke<null>('reveal_in_folder', { path }),
   list_tools: () => invoke<Array<ToolInfo>>('list_tools'),
 };
 
@@ -64,7 +65,11 @@ export type JobDone = { job_id: string, };
  */
 export type JobFailed = { job_id: string, };
 
-export type JobItem = { path: string, state: ItemState, outputs: Array<Output>, };
+export type JobItem = { path: string, 
+/**
+ * The size of the original in bytes, so the interface can show what a job saved.
+ */
+size: number, state: ItemState, outputs: Array<Output>, };
 
 /**
  * Sent when an item starts and when it ends.
@@ -97,7 +102,11 @@ export type OpError = { code: string, args: { [key in string]: string }, };
 /**
  * A file an item produced, under its final name.
  */
-export type Output = { path: string, };
+export type Output = { path: string, 
+/**
+ * In bytes, once written to disk.
+ */
+size: number, };
 
 /**
  * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.

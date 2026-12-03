@@ -519,7 +519,13 @@ async fn test_operation_fails_a_file_named_fail_with_its_code() {
 
     assert_eq!(job.items[0].state, ItemState::Done);
     let copy = folder.path().join("photo-waited.txt");
-    assert_eq!(job.items[0].outputs, [Output { path: copy.clone() }]);
+    assert_eq!(
+        job.items[0].outputs,
+        [Output {
+            path: copy.clone(),
+            size: 10
+        }]
+    );
     assert_eq!(fs::read_to_string(copy).unwrap(), "plain text");
     assert_eq!(
         job.items[1].state,
