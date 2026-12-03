@@ -1,4 +1,4 @@
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::panic::{self, AssertUnwindSafe};
 
 use image::Rgb;
@@ -97,6 +97,7 @@ impl Operation for ImageCompress {
         Box::pin(async move {
             let options: CompressOptions = parse_options(&options)?;
             let format = format_of(item.kind)?;
+            let keep_metadata = options.keep_metadata;
             let output = ctx.create_output("compressed", format.extension())?;
             ctx.check_cancelled()?;
             let (path, kind) = (item.path.clone(), item.kind);
@@ -111,17 +112,17 @@ impl Operation for ImageCompress {
                     .map_err(stopped)??;
             ctx.report(Progress::Percent(90));
             ctx.check_cancelled()?;
-            let output =
-                tokio::task::spawn_blocking(move || write_smaller(compressed, &item, output))
-                    .await
-                    .map_err(stopped)??;
+            let output = tokio::task::spawn_blocking(move || {
+                write_smaller(compressed, &item, output, format, keep_metadata)
+            })
+            .await
+            .map_err(stopped)??;
             ctx.report(Progress::Percent(100));
             Ok(vec![output])
         })
     }
 }
 
-/// A compressed picture keeps the format of its original.
 fn format_of(kind: FileKind) -> Result<Format, OpError> {
     match kind {
         FileKind::Jpeg => Ok(Format::Jpg),
@@ -245,11 +246,13 @@ fn lossy_png(picture: Picture, options: &CompressOptions) -> Result<Vec<u8>, OpE
 }
 
 /// Writes the compressed picture, or a copy of the original when compressing did not make it
-/// smaller. The original is only read.
+/// smaller. The original is only read; its copy loses the position like any result.
 fn write_smaller(
     compressed: Vec<u8>,
     item: &Item,
     mut output: OutputFile,
+    format: Format,
+    keep_metadata: bool,
 ) -> Result<OutputFile, OpError> {
     if (compressed.len() as u64) < item.size {
         output
@@ -257,8 +260,18 @@ fn write_smaller(
             .map_err(|error| output_error(&error))?;
         return Ok(output);
     }
-    let mut original = item.open()?;
-    io::copy(&mut original, &mut output).map_err(|error| output_error(&error))?;
+    let mut original = Vec::new();
+    item.open()?
+        .read_to_end(&mut original)
+        .map_err(|error| output_error(&error))?;
+    let copy = if keep_metadata {
+        original
+    } else {
+        picture::without_personal_exif(original, format)?
+    };
+    output
+        .write_all(&copy)
+        .map_err(|error| output_error(&error))?;
     output.mark_kept_original();
     Ok(output)
 }

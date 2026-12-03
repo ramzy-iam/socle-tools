@@ -16,7 +16,8 @@ use exif::Tag;
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{ImageEncoder, Rgb, RgbImage};
-use pictures::{camera_jpeg, exif_tags};
+use img_parts::{Bytes, ImageEXIF};
+use pictures::{camera_exif, camera_jpeg, exif_tags};
 use serde_json::json;
 use socle_engine::image_compress::ImageCompress;
 use socle_engine::job::{ItemState, Job, JobOrigin};
@@ -169,6 +170,43 @@ async fn result_larger_than_its_original_keeps_a_copy_of_the_original_and_notes_
     assert_eq!(
         fs::read(&screenshot).unwrap(),
         optimised,
+        "original untouched"
+    );
+}
+
+#[tokio::test]
+async fn copy_of_the_original_loses_its_position_unless_metadata_is_kept() {
+    let folder = tempfile::tempdir().unwrap();
+    let screenshot = folder.path().join("screenshot.png");
+    photo_png(&screenshot);
+    let optimised = oxipng::optimize_from_memory(
+        &fs::read(&screenshot).unwrap(),
+        &oxipng::Options::max_compression(),
+    )
+    .unwrap();
+    let mut png = img_parts::png::Png::from_bytes(Bytes::from(optimised)).unwrap();
+    png.set_exif(Some(Bytes::from(camera_exif(1))));
+    let mut file = fs::File::create(&screenshot).unwrap();
+    png.encoder().write_to(&mut file).unwrap();
+    let original = fs::read(&screenshot).unwrap();
+
+    let cleaned = compress(vec![screenshot.clone()], json!({})).await;
+    let kept = compress(vec![screenshot.clone()], json!({ "keep_metadata": true })).await;
+
+    assert!(cleaned.items[0].outputs[0].kept_original);
+    let cleaned_tags = exif_tags(&output(&cleaned, 0));
+    assert!(
+        cleaned_tags.contains(&Tag::DateTimeOriginal),
+        "{cleaned_tags:?}"
+    );
+    assert!(
+        !cleaned_tags.contains(&Tag::GPSLatitude),
+        "{cleaned_tags:?}"
+    );
+    assert_eq!(fs::read(output(&kept, 0)).unwrap(), original);
+    assert_eq!(
+        fs::read(&screenshot).unwrap(),
+        original,
         "original untouched"
     );
 }

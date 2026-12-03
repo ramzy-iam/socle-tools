@@ -25,6 +25,14 @@ pub fn camera_jpeg(path: &Path, width: u32, height: u32, orientation: u32) {
             image::ExtendedColorType::Rgb8,
         )
         .unwrap();
+    let mut jpeg = img_parts::jpeg::Jpeg::from_bytes(Bytes::from(encoded)).unwrap();
+    jpeg.set_exif(Some(Bytes::from(camera_exif(orientation))));
+    let mut file = fs::File::create(path).unwrap();
+    jpeg.encoder().write_to(&mut file).unwrap();
+}
+
+/// The EXIF a camera writes: an orientation, a date taken and a GPS position.
+pub fn camera_exif(orientation: u32) -> Vec<u8> {
     let fields = [
         Field {
             tag: Tag::Orientation,
@@ -57,10 +65,7 @@ pub fn camera_jpeg(path: &Path, width: u32, height: u32, orientation: u32) {
     }
     let mut exif = Cursor::new(Vec::new());
     writer.write(&mut exif, false).unwrap();
-    let mut jpeg = img_parts::jpeg::Jpeg::from_bytes(Bytes::from(encoded)).unwrap();
-    jpeg.set_exif(Some(Bytes::from(exif.into_inner())));
-    let mut file = fs::File::create(path).unwrap();
-    jpeg.encoder().write_to(&mut file).unwrap();
+    exif.into_inner()
 }
 
 pub fn exif_tags(path: &Path) -> Vec<Tag> {
