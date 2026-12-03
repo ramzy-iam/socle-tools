@@ -37,9 +37,7 @@ category-pdf-description = Fusionner, découper, compresser et convertir des PDF
 category-images-name = Images
 category-images-description = Convertir, compresser et redimensionner des photos.
 category-video-name = Vidéo et audio
-category-video-description = Convertir, compresser une vidéo et en extraire le son.
-category-download-name = Téléchargement
-category-download-description = Enregistrer une vidéo ou son audio depuis un lien.
+category-video-description = Convertir, compresser ou enregistrer une vidéo depuis un lien, et en extraire le son.
 
 ## Tools of 0.1
 
@@ -291,9 +289,12 @@ error-image-encode-failed = La nouvelle image n'a pas pu être préparée. Rées
 error-image-write-failed = La nouvelle image n'a pas pu être enregistrée. Vérifiez que le dossier est accessible en écriture, puis réessayez.
 error-image-resize-failed = { $name } n'a pas pu être redimensionné. Réessayez, et signalez le problème s'il persiste.
 
+format-pdf = PDF
 format-jpg = JPG
 format-png = PNG
 format-webp = WEBP
+format-heic = HEIC
+format-gif = GIF
 format-avif = AVIF
 format-tiff = TIFF
 format-bmp = BMP
@@ -478,6 +479,7 @@ dropped-kind-audio = { $count ->
     [one] 1 fichier audio
    *[other] { $count } fichiers audio
   }
+dropped-summary-formats = { $summary } ({ $formats })
 dropped-for-kind = { $count ->
     [one] Pour { $kind }
    *[other] Pour les { $kind }

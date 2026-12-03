@@ -139,14 +139,6 @@ export const CATEGORIES = [
         icon: AudioWaveform,
         accepts: ['video', 'audio'],
       },
-    ],
-  },
-  {
-    id: 'download',
-    nameKey: 'category-download-name',
-    descriptionKey: 'category-download-description',
-    icon: Download,
-    tools: [
       {
         id: 'download-video',
         nameKey: 'tool-download-video-name',

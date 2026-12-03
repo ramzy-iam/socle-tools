@@ -34,7 +34,24 @@ describe('START-03 criterion 1: Home is one place to start', () => {
       .filter((link) => link.getAttribute('href')?.startsWith('/tools/'))
       .map((link) => link.textContent)
 
-    expect(categories).toEqual(['PDF', 'Images', 'Video and audio', 'Download'])
+    expect(categories).toEqual(['PDF', 'Images', 'Video and audio'])
+  })
+
+  it('opens Download video from Home under the Video category', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: GREETING })
+
+    const shortcut = screen.getByRole('link', { name: 'Save a video from a link' })
+    expect(shortcut.getAttribute('href')).toBe('/tools/video/download-video')
+
+    fireEvent.click(shortcut)
+
+    expect(await screen.findByRole('heading', { name: 'Download video' })).toBeTruthy()
+    const mainNav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(mainNav).getByRole('link', { name: 'Video and audio' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
   })
 })
 

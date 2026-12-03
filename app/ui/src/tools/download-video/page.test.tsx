@@ -16,7 +16,7 @@ function submitLink(link: string): void {
 }
 
 async function openDownload(): Promise<void> {
-  openTool('download', 'download-video')
+  openTool('video', 'download-video')
   await screen.findByRole('heading', { name: 'Download video' })
 }
 
