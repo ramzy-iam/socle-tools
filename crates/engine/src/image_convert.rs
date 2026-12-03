@@ -1,39 +1,134 @@
+use image::Rgb;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The options of a future operation; no real operation is registered yet. It is the example that
-/// one struct with defaults gives both the JSON Schema and the TypeScript type.
+use crate::files::FileKind;
+use crate::job::{JobContext, Progress};
+use crate::operation::{
+    Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
+};
+pub use crate::picture::Format;
+use crate::picture::{self, Encoding};
+use crate::queue::JOB_FAILED;
+
+/// HEIC and AVIF are read through libheif; the others through `image`.
+const ACCEPTS: &[FileKind] = &[
+    FileKind::Jpeg,
+    FileKind::Png,
+    FileKind::Webp,
+    FileKind::Heic,
+    FileKind::Avif,
+    FileKind::Gif,
+    FileKind::Tiff,
+    FileKind::Bmp,
+];
+
+/// The options of `image_convert`. One struct with defaults gives both the JSON Schema (MCP) and
+/// the TypeScript type.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 // The TypeScript type describes what the interface sends, where every field may be left out.
 // `optional = nullable` marks a field optional without wrapping a non-`Option` type in `| null`.
 pub struct ConvertOptions {
+    #[ts(optional = nullable)]
+    pub format: Format,
     #[schemars(range(min = 1, max = 100))]
     #[ts(optional = nullable)]
     pub quality: u8,
+    /// What transparent areas become in a JPG or BMP, as `#rrggbb`.
+    #[ts(optional = nullable)]
+    pub background: String,
     #[ts(optional = nullable)]
     pub keep_metadata: bool,
-    #[ts(optional = nullable)]
-    pub format: Format,
 }
 
 impl Default for ConvertOptions {
     fn default() -> Self {
         Self {
-            quality: 85,
-            keep_metadata: false,
             format: Format::default(),
+            quality: 85,
+            background: "#ffffff".to_owned(),
+            keep_metadata: false,
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
-#[serde(rename_all = "lowercase")]
-pub enum Format {
-    #[default]
-    Jpeg,
-    Png,
+pub struct ImageConvert;
+
+fn encoding(options: &serde_json::Value) -> Result<Encoding, OpError> {
+    let options: ConvertOptions = parse_options(options)?;
+    if !(1..=100).contains(&options.quality) {
+        return Err(OpError::new(OPTIONS_INVALID));
+    }
+    let background =
+        parse_colour(&options.background).ok_or_else(|| OpError::new(OPTIONS_INVALID))?;
+    Ok(Encoding {
+        format: options.format,
+        quality: options.quality,
+        background,
+        keep_metadata: options.keep_metadata,
+    })
+}
+
+/// `#rrggbb` into a colour; anything else is refused.
+fn parse_colour(text: &str) -> Option<Rgb<u8>> {
+    let hex = text.strip_prefix('#').filter(|hex| hex.len() == 6)?;
+    let channel = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
+    Some(Rgb([channel(0)?, channel(2)?, channel(4)?]))
+}
+
+impl Operation for ImageConvert {
+    fn id(&self) -> &'static str {
+        "image_convert"
+    }
+
+    fn accepts(&self) -> &'static [FileKind] {
+        ACCEPTS
+    }
+
+    fn options_schema(&self) -> schemars::Schema {
+        schemars::schema_for!(ConvertOptions)
+    }
+
+    fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError> {
+        encoding(options).map(drop)
+    }
+
+    fn resource(&self) -> Resource {
+        Resource::Cpu
+    }
+
+    fn run<'a>(
+        &'a self,
+        item: Item,
+        options: serde_json::Value,
+        ctx: &'a JobContext,
+    ) -> RunFuture<'a> {
+        Box::pin(async move {
+            let encoding = encoding(&options)?;
+            let mut output = ctx.create_output("converted", encoding.format.extension())?;
+            ctx.check_cancelled()?;
+            let decoded =
+                tokio::task::spawn_blocking(move || picture::decode(&item.path, item.kind))
+                    .await
+                    .map_err(stopped)??;
+            ctx.report(Progress::Percent(50));
+            ctx.check_cancelled()?;
+            let output = tokio::task::spawn_blocking(move || {
+                picture::encode(decoded, &encoding, &mut output).map(|()| output)
+            })
+            .await
+            .map_err(stopped)??;
+            ctx.report(Progress::Percent(100));
+            Ok(vec![output])
+        })
+    }
+}
+
+fn stopped(error: tokio::task::JoinError) -> OpError {
+    tracing::error!(error = %error, "picture work stopped");
+    OpError::new(JOB_FAILED)
 }
 
 #[cfg(test)]
@@ -52,7 +147,8 @@ mod tests {
         assert_eq!(properties["quality"]["minimum"], json!(1));
         assert_eq!(properties["quality"]["maximum"], json!(100));
         assert_eq!(properties["keep_metadata"]["default"], json!(false));
-        assert_eq!(properties["format"]["default"], json!("jpeg"));
+        assert_eq!(properties["format"]["default"], json!("jpg"));
+        assert_eq!(properties["background"]["default"], json!("#ffffff"));
         assert!(schema.get("required").is_none());
 
         let options: ConvertOptions = serde_json::from_value(json!({ "format": "png" })).unwrap();
@@ -63,5 +159,18 @@ mod tests {
                 ..ConvertOptions::default()
             }
         );
+    }
+
+    #[test]
+    fn options_refuse_a_quality_or_a_colour_out_of_range() {
+        assert_eq!(
+            encoding(&json!({ "quality": 0 })).err(),
+            Some(OpError::new(OPTIONS_INVALID))
+        );
+        assert_eq!(
+            encoding(&json!({ "background": "white" })).err(),
+            Some(OpError::new(OPTIONS_INVALID))
+        );
+        assert_eq!(parse_colour("#ff8000"), Some(Rgb([255, 128, 0])));
     }
 }

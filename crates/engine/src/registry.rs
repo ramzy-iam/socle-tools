@@ -58,12 +58,15 @@ impl Registry {
 // compiled out of release builds.
 #[cfg(debug_assertions)]
 fn builtin_operations() -> Vec<Box<dyn Operation>> {
-    vec![Box::new(crate::test_wait::TestWait)]
+    vec![
+        Box::new(crate::image_convert::ImageConvert),
+        Box::new(crate::test_wait::TestWait),
+    ]
 }
 
 #[cfg(not(debug_assertions))]
 fn builtin_operations() -> Vec<Box<dyn Operation>> {
-    Vec::new()
+    vec![Box::new(crate::image_convert::ImageConvert)]
 }
 
 #[cfg(test)]
