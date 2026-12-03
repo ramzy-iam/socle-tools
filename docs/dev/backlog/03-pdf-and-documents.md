@@ -43,7 +43,7 @@ As a user, I split a PDF into parts or extract chosen pages, so that I keep only
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### PDF-03 Compress a PDF
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: FND-05, JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-05, JOB-01
 
 As a user, I make a PDF lighter with a simple choice of level, so that it fits in an email or an upload form.
 
