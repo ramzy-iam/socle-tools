@@ -224,7 +224,7 @@ describe('criterion JOB-03: find the result of a job', () => {
     expect(screen.getByText('4.2 MB → 1.1 MB')).toBeTruthy()
   })
 
-  it('notes when the original was kept because it was already the smallest', async () => {
+  it('IMG-02 criterion 3: a result not smaller keeps the original and the queue says so', async () => {
     await showQueue([
       job({
         id: 'kept',

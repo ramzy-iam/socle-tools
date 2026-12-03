@@ -364,6 +364,39 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     })
   })
 
+  it('an output marked kept_original shows the item as kept', async () => {
+    commands.list_jobs.mockResolvedValue([
+      {
+        id: '9',
+        tool_id: 'image_compress',
+        origin: 'user',
+        state: 'done',
+        items: [
+          {
+            path: '/home/you/Pictures/beach.jpg',
+            size: 4_200_000,
+            state: { state: 'done' },
+            outputs: [
+              {
+                path: '/home/you/Pictures/beach-compressed.jpg',
+                size: 4_200_000,
+                kept_original: true,
+              },
+            ],
+          },
+        ],
+      },
+    ] satisfies EngineJob[])
+
+    const [job] = await createTauriApi(createMockApi()).list_jobs()
+
+    expect(job?.toolId).toBe('compress-images')
+    expect(job?.items[0]).toMatchObject({
+      output: '/home/you/Pictures/beach-compressed.jpg',
+      keptOriginal: true,
+    })
+  })
+
   it('criterion 2: given a running job, when it reports progress, then each item named in the event receives it', () => {
     const listeners: ((payload: EngineJobProgress) => void)[] = []
     events.job_progress.mockImplementation((handler) => {
