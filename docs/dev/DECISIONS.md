@@ -31,7 +31,7 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - Hand test still open: queue, cancel and output rules in the app window (the lead never launched it). (#9, #10)
 - Hand test still open: `pnpm fetch-deps` message, `cargo test -p socle-sidecar`, and the first `deps.yml` run on GitHub. (#11)
 - Hand test still open: theme/title bar, welcome, Home search/palette and file drops in the Tauri window. (#12, #13, #14, #15)
-- One interface test is flaky under load: `assistants.test.tsx` "shows the access and offers Ask first or Full access" timed out once (2.1 s) during `pnpm check` and passed on every rerun; to watch, and to fix if CI (FND-11) shows it again. (JOB-01)
+- Interface tests can time out when the machine is loaded: `assistants.test.tsx` "shows the access and offers Ask first or Full access" (JOB-01) and `extract-audio/page.test.tsx` MEDIA-03 (FND-12, while another build ran) each timed out once and passed on every rerun; to watch, and to fix (a longer timeout or lighter rendering) if CI (FND-11) shows it again.
 
 ## By story
 
