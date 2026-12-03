@@ -246,9 +246,9 @@ describe('PDF-02: the split screen asks Rust for the page count', () => {
   it('keeps the code the Rust command rejects with when the count fails', async () => {
     commands.count_pdf_pages.mockRejectedValue('pdf-encrypted')
 
-    await expect(
-      createTauriApi(createMockApi()).count_pdf_pages('/home/you/report-2026.pdf'),
-    ).rejects.toBe('pdf-encrypted')
+    await expect(createTauriApi(createMockApi()).count_pdf_pages('/home/you/report-2026.pdf')).rejects.toBe(
+      'pdf-encrypted',
+    )
   })
 })
 
