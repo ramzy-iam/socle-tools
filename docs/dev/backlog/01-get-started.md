@@ -14,6 +14,7 @@ Goal: someone who has never used Socle Tools installs it and finishes a first ta
 | START-07 | Open files with Socle Tools from my file manager | 0.2 |
 | START-08 | Use the app in my language (18 languages) | 0.6 |
 | START-09 | Use the app in a right-to-left language | 0.6 |
+| START-10 | Drop a folder and get the files inside | 0.2 |
 
 ---
 
@@ -35,6 +36,7 @@ As a new user, I see a short welcome on first launch, so that I understand what 
 
 - Given a first launch, when the app opens, then the welcome screen plays the Socle animation once on the brand panel (the gradient is used on this screen only), with a Replay button, and shows the Socle Tools lockup, one sentence on what the app does and three promises: files never leave the computer, originals are never changed, works offline with no account.
 - Given the welcome screen, when I look for the language, then a language menu sits in its top-right corner, before anything else needs reading.
+- Given the welcome screen, when I want a light or dark look, then a light/dark switch next to the language menu changes the theme at once and saves it.
 - Given the welcome screen, when I click "Get started" or drop files, then I reach Home (or the tools for those files) and the welcome does not appear again.
 - Given dark mode, when the welcome screen shows, then the panel and the animation use their dark versions.
 
@@ -113,3 +115,13 @@ As an Arabic-speaking user, I get a mirrored layout that reads right to left, so
 _Acceptance criteria are written when this version starts._
 
 Refs: PLAN §8 · ARCHITECTURE §7.2
+
+### START-10 Drop a folder and get the files inside
+Release: 0.2 · Persona: everyone · Status: todo · Depends on: START-04, FND-12
+
+As a user, I drop a folder of photos or PDFs and get the tools for the files inside, so that I do not have to open the folder and select them first.
+
+- Given a folder dropped on the window, when it is read, then the supported files directly inside it (not those in its sub-folders) are added as if I had dropped them, and Rust records them as given (FND-12).
+- Given a folder with no supported file directly inside, when it is dropped, then the message says the folder holds no file the app can work on.
+
+Refs: PLAN §5 · ARCHITECTURE §7.2, §12
