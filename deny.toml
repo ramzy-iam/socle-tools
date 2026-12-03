@@ -26,6 +26,10 @@ allow = [
   "BSD-3-Clause",
   "CC-BY-4.0",
   "CC0-1.0",
+  # imagequant (lossy PNG), the same licence as the app or later.
+  "GPL-3.0-or-later",
+  # mozjpeg, a permissive licence that asks for credit in the notices.
+  "IJG",
   "ISC",
   "MIT",
   "MPL-2.0",

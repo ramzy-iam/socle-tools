@@ -17,9 +17,12 @@ anyhow = "1.0.105"
 fluent-bundle = "0.16.0"
 fs4 = "1.1.0"
 image = { version = "0.25.10", default-features = false, features = ["avif", "bmp", "gif", "jpeg", "png", "rayon", "tiff", "webp"] }
+imagequant = "4.4.1"
 img-parts = "0.4.2"
 kamadak-exif = "0.6.2"
 libheif-rs = "3.0.0"
+mozjpeg = "0.10.13"
+oxipng = { version = "10.2.1", default-features = false, features = ["parallel"] }
 rfd = "0.18.0"
 infer = "0.22.0"
 process-wrap = { version = "11.0.0", default-features = false }

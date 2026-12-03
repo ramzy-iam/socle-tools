@@ -4,6 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
+use socle_engine::image_compress::CompressOptions;
 use socle_engine::image_convert::ConvertOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_store::settings::SettingsChanges;
@@ -118,6 +119,7 @@ pub fn emit<E: Event>(app: &AppHandle, payload: E) -> tauri::Result<()> {
 /// Options travel as JSON inside commands, so no command signature names their types.
 fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<ConvertOptions>();
+    visitor.visit::<CompressOptions>();
 }
 
 struct Command {
