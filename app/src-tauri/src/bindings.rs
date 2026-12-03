@@ -9,6 +9,7 @@ use socle_engine::image_convert::ConvertOptions;
 use socle_engine::image_resize::ResizeOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_engine::pdf_merge::MergeOptions;
+use socle_engine::pdf_split::SplitOptions;
 use socle_store::settings::SettingsChanges;
 use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
@@ -124,6 +125,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<CompressOptions>();
     visitor.visit::<ResizeOptions>();
     visitor.visit::<MergeOptions>();
+    visitor.visit::<SplitOptions>();
 }
 
 struct Command {
@@ -473,5 +475,9 @@ mod tests {
         assert!(bindings.contains("format?: Format | null, quality?: number, };"));
         assert!(bindings.contains("export type MergeOptions = {"));
         assert!(bindings.contains("bookmarks?: boolean, };"));
+        assert!(bindings.contains("export type SplitOptions = "));
+        assert!(bindings.contains("\"mode\": \"every-page\""));
+        assert!(bindings.contains("\"mode\": \"pages\""));
+        assert!(bindings.contains("pages: Array<number>, };"));
     }
 }

@@ -173,6 +173,12 @@ export type SettingsChanges = { language?: string | null, theme?: Theme | null, 
  */
 export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, };
 
+export type SplitOptions = { "mode": "every-page" } | { "mode": "pages", 
+/**
+ * One-based page numbers, in the order they appear in the result.
+ */
+pages: Array<number>, };
+
 /**
  * One category and the space it uses. `bytes` is `u64` to match the interface's `number`.
  */

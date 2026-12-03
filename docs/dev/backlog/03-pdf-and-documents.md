@@ -32,7 +32,7 @@ As a user, I merge several PDFs into one in the order I choose, so that I send a
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### PDF-02 Split a PDF or extract pages
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-04, JOB-01
+Release: 0.1 · Persona: everyone · Status: in progress · Depends on: FND-04, JOB-01
 
 As a user, I split a PDF into parts or extract chosen pages, so that I keep only what I need.
 
