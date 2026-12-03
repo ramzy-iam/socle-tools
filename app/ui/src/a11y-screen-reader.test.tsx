@@ -321,7 +321,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
         open: () => openTool('pdf', 'images-pdf'),
         add: addImages,
         first: 'IMG_4012.HEIC',
-        total: 7,
+        total: 8,
       },
     ]
 
