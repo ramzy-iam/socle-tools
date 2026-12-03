@@ -1,5 +1,5 @@
 {
-  "sourceRelease": null,
+  "sourceRelease": "https://github.com/ramzy-iam/socle-tools/releases/tag/deps-2026-12-03",
   "sidecars": [
     {
       "name": "FFmpeg",
@@ -7,7 +7,24 @@
       "version": "8.1.4",
       "license": "GPL-3.0-or-later",
       "licenseFile": "licenses/ffmpeg.txt",
-      "targets": {}
+      "targets": {
+        "aarch64-apple-darwin": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/ffmpeg-aarch64-apple-darwin",
+          "sha256": "01baae2dff02dffd19408df17339e3ac396cf50627b697a8b8d027f43c83b9b9"
+        },
+        "x86_64-apple-darwin": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/ffmpeg-x86_64-apple-darwin",
+          "sha256": "f8c965940925bd761d17954808060a7cac42118c04dd4e4847a0cd98513719ee"
+        },
+        "x86_64-pc-windows-msvc": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/ffmpeg-x86_64-pc-windows-msvc.exe",
+          "sha256": "32b77a78281ff7e58ea4a33d7bfa9865f58718e38109e4c38e2806e68c5de093"
+        },
+        "x86_64-unknown-linux-gnu": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/ffmpeg-x86_64-unknown-linux-gnu",
+          "sha256": "3f4c8490aa5abc87563444cb76d0d5f522a1d4cac1713514c4179ae06ee6f991"
+        }
+      }
     },
     {
       "name": "qpdf",
@@ -15,7 +32,24 @@
       "version": "12.4.2",
       "license": "Apache-2.0",
       "licenseFile": "licenses/qpdf.txt",
-      "targets": {}
+      "targets": {
+        "aarch64-apple-darwin": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/qpdf-aarch64-apple-darwin",
+          "sha256": "21f54a11090e6dac571d981a8c775dfac77af402d5a0f99e6174041138fe95d1"
+        },
+        "x86_64-apple-darwin": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/qpdf-x86_64-apple-darwin",
+          "sha256": "abfc8c88da735641818ad704f405d478f521cb62447e32bfe5b1489f8781a8f3"
+        },
+        "x86_64-pc-windows-msvc": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/qpdf-x86_64-pc-windows-msvc.exe",
+          "sha256": "21d614a5d0806cf55f45d0e954c7933a4e6090209640b5f86db7b88c6f45586e"
+        },
+        "x86_64-unknown-linux-gnu": {
+          "url": "https://github.com/ramzy-iam/socle-tools/releases/download/deps-2026-12-03/qpdf-x86_64-unknown-linux-gnu",
+          "sha256": "e66520808ef31603bd80951a983f4bc73748fd2cf31e0525640800552e3b6828"
+        }
+      }
     }
   ]
 }
