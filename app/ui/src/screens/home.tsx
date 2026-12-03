@@ -1,7 +1,10 @@
-import { Link } from '@tanstack/react-router'
-import { ArrowLeftRight, Download, Film, Shrink, Upload, type LucideIcon } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftRight, Download, Film, FolderOpen, Shrink, Upload, type LucideIcon } from 'lucide-react'
 import { HomeSearch } from '@/components/home-search'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api/api'
 import { findTool, type ToolEntry } from '@/lib/catalog'
+import { classifyDroppedFiles } from '@/lib/dropped-files'
 import { useFluent } from '@/lib/i18n/context'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 
@@ -14,7 +17,24 @@ const SHORTCUTS = [
 
 export function HomeScreen() {
   const { t } = useFluent()
+  const navigate = useNavigate()
   const dragging = useDroppedFilesStore((state) => state.dragging)
+
+  async function chooseFiles(): Promise<void> {
+    let paths: string[]
+    try {
+      paths = await api.pick_files()
+    } catch {
+      useDroppedFilesStore.getState().setError('classify-failed')
+      void navigate({ to: '/dropped' })
+      return
+    }
+    if (paths.length === 0) {
+      return
+    }
+    await classifyDroppedFiles(paths)
+    void navigate({ to: '/dropped' })
+  }
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[26px] px-9 pt-10 pb-14">
@@ -39,6 +59,10 @@ export function HomeScreen() {
           <h2 className="text-2xl leading-[1.1] font-extrabold tracking-[-0.03em]">{t('home-drop-title')}</h2>
           <p className="-mt-1 text-muted-foreground">{t('home-drop-description')}</p>
         </div>
+        <Button variant="outline" size="sm" className="-mt-2" onClick={() => void chooseFiles()}>
+          <FolderOpen className="size-4" aria-hidden />
+          {t('home-choose-files')}
+        </Button>
         <div className="flex w-full max-w-[520px] items-center gap-3 text-xs tracking-[0.08em] text-muted-foreground uppercase before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
           {t('home-or')}
         </div>

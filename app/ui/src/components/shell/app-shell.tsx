@@ -8,6 +8,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { api } from '@/lib/api/api'
 import { connectAssistantEvents, connectJobEvents, loadJobs } from '@/lib/api/bridge'
 import { findTool } from '@/lib/catalog'
+import { classifyDroppedFiles } from '@/lib/dropped-files'
 import { useFluent } from '@/lib/i18n/context'
 import { screenLabelKey } from '@/lib/screen-label'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
@@ -104,11 +105,7 @@ export function AppShell() {
       const targetToolId = toolIdFromPath(currentPath)
       const onToolScreen = targetToolId !== null && findTool(targetToolId) !== undefined
       const store = useDroppedFilesStore.getState()
-      try {
-        store.setFiles(await api.classify_files(paths))
-      } catch (rejection) {
-        store.setError(typeof rejection === 'string' ? rejection : 'classify-failed')
-      }
+      await classifyDroppedFiles(paths)
       if (onToolScreen && targetToolId) {
         store.assignToTool(targetToolId)
         return

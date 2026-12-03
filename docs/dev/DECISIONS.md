@@ -238,3 +238,11 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Log clearing keeps the newest log file**, which the logger holds open; the others are removed. The daily file is named `socle-tools.<date>.log` after the logger's clock, so it is found by its last write rather than by name. Where: `storage.rs`.
 - **The paths are resolved once in `storage::start` and kept in a `StoragePaths` managed state**, so the commands touch only the folders the app resolved and never a path the interface sends. Where: `storage.rs`.
 - **Measuring and clearing run in `spawn_blocking`**, so walking the disk stays off the async runtime. Where: `storage.rs`.
+
+### START-06 Use the app with the keyboard and a screen reader (#27)
+
+- **Screens may differ from the prototype from now on**: the maintainer decided that screens can be improved without matching `docs/dev/prototype.html` strictly; the prototype may be updated at the end of the project. Until then the app is the reference where they differ, and pull requests no longer update the prototype.
+- **Home has a visible "Choose files" button next to the drop zone**: dropping needs a mouse, so the keyboard needs its own way to add files; it opens the system file dialog and leads to the same screen as a drop.
+- **Reordering with the keyboard announces the new position** ("moved to position 2 of 3") through a polite live region, and the arrow keys are described to screen readers.
+- **Messages that appear after an action are announced**: files that could not be read, a refused Retry or Show in folder, and the search with no result use `role="status"` or `role="alert"`.
+- **The output row's destination is read with its Change button** (`aria-describedby`), so a screen reader user knows what Change changes.

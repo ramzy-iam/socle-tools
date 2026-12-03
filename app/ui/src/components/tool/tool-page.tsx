@@ -1,5 +1,5 @@
 import { FolderOpen } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/api'
 import { useFluent } from '@/lib/i18n/context'
@@ -53,6 +53,7 @@ export function OutputRow({ outputFolder, onChoose }: OutputRowProps) {
   const settingsFolder = useSettingsStore((state) => state.settings.outputFolder)
   const [picking, setPicking] = useState(false)
   const [failed, setFailed] = useState(false)
+  const destinationId = useId()
   const folder = outputFolder ?? settingsFolder
 
   async function chooseFolder(): Promise<void> {
@@ -77,11 +78,17 @@ export function OutputRow({ outputFolder, onChoose }: OutputRowProps) {
     <>
       <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
         <FolderOpen className="size-4 flex-none" aria-hidden />
-        <span className="min-w-0 truncate" title={folder ?? undefined}>
+        <span id={destinationId} className="min-w-0 truncate" title={folder ?? undefined}>
           {folder ? t('output-folder-in', { folder }) : t('output-folder')}
         </span>
         <span className="flex-1" />
-        <Button variant="ghost" size="sm" disabled={picking} onClick={() => void chooseFolder()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={picking}
+          aria-describedby={destinationId}
+          onClick={() => void chooseFolder()}
+        >
           {picking ? t('output-folder-choosing') : t('output-folder-change')}
         </Button>
       </div>

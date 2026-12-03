@@ -79,7 +79,7 @@ As a user, I get the app in my system's language and theme and can change both, 
 Refs: PLAN §5, §8 · ARCHITECTURE §7
 
 ### START-06 Use the app with the keyboard and a screen reader
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-03
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-03
 
 As a user who does not use a mouse or uses a screen reader, I can do every task, so that the app is usable by everyone.
 
