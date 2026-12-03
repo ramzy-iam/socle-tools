@@ -25,6 +25,8 @@ Interface rules
 - TypeScript strict; no `any` without a comment explaining why.
 
 Before handing back
+- While working, run only the affected tests (`pnpm --filter socle-tools-ui exec vitest run <path>`).
 - Type check, lint and unit tests pass; `scripts/check-locales` reports nothing missing.
+- `pnpm check --changed` before committing; the full `pnpm check` once, before the pull request. Never run two full checks at the same time on one machine (the parallel load makes Vitest workers time out).
 - Each acceptance criterion in the brief has a test named after it.
 - Open the pull request as `AGENTS.md` describes, with `Closes #<issue>`.

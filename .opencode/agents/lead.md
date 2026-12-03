@@ -36,7 +36,9 @@ Dependencies
 - Never edit generated bindings or the checksums in `deps/` by hand.
 
 Before handing back
-- `pnpm check` passes (fmt, clippy with warnings as errors, Rust tests, type check, lint, interface tests, locales).
+- While working, run only the affected tests (`cargo test -p <crate> --test <file>`, `pnpm --filter socle-tools-ui exec vitest run <path>`).
+- `pnpm check --changed` before committing; the full `pnpm check` passes once, before the pull request (fmt, clippy with warnings as errors, Rust tests, type check, lint, interface tests, locales).
+- Never run two full checks at the same time on one machine: the parallel load makes Vitest workers time out.
 - Read the whole diff once against the principles in `AGENTS.md`.
 - Update `docs/dev/prototype.html`, `docs/dev/PLAN.md` or `docs/dev/ARCHITECTURE.md` if what you built changed them.
 - Open the pull request into `dev` (never `main`) as `AGENTS.md` describes. Never merge it yourself: the maintainer merges. Then report in a few lines: what was done, what was not, and what the maintainer should try by hand on Windows.
