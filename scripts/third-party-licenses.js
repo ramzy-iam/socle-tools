@@ -75,12 +75,15 @@ function sidecarNotices(root) {
   return [source, ...entries].join('\n\n')
 }
 
-// One entry of a deps/ manifest with its licence text from deps/licenses/.
+// One entry of a deps/ manifest with its licence text from deps/licenses/. A library downloaded
+// prebuilt (PDFium) names its source, since no deps-<date> release holds it.
 function listedComponent(root, file, entry) {
   const [name, version, license, licenseFile] = ['name', 'version', 'license', 'licenseFile'].map((field) =>
     requiredField(file, entry, field),
   )
-  return component(`${name} ${version}`, license, [readText(path.join(root, 'deps', licenseFile))])
+  const texts = [readText(path.join(root, 'deps', licenseFile))]
+  if (entry.source) texts.unshift(`Source code: ${entry.source}`)
+  return component(`${name} ${version}`, license, texts)
 }
 
 function requiredField(file, entry, field) {

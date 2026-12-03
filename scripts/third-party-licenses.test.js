@@ -92,7 +92,7 @@ test('criterion 2: the build config bundles the file the generator writes', () =
 
   const sources = Object.keys(config.bundle.resources).map((source) => path.resolve(configFolder, source))
 
-  assert.deepEqual(sources, [OUTPUT])
+  assert.ok(sources.includes(OUTPUT))
   assert.match(config.build.beforeBuildCommand, /^pnpm third-party-licenses && /)
 })
 
@@ -149,6 +149,17 @@ test('IMG-01: the libraries linked into the app are listed with libde265 and dav
   assert.match(notices, /GNU LESSER GENERAL PUBLIC LICENSE/)
   assert.match(notices, /----- libde265 \(LGPL-3\.0-or-later\)/)
   assert.match(notices, /----- dav1d \(BSD-2-Clause\)\n+Copyright © 2018-2025, VideoLAN and dav1d authors/)
+})
+
+test('PDF-04: PDFium is listed with its source and the licences of what it is built with', () => {
+  const notices = libraryNotices(ROOT)
+
+  assert.match(
+    notices,
+    /--- PDFium [\d.]+\nLicence: BSD-3-Clause AND Apache-2\.0 AND MIT\n\nSource code: https:\/\/pdfium\.googlesource\.com\//,
+  )
+  assert.match(notices, /----- pdfium\n\nCopyright 2014 The PDFium Authors/)
+  assert.match(notices, /----- freetype\n/)
 })
 
 test('an npm package without a licence file is listed with its licence and says so', (t) => {

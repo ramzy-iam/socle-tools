@@ -90,6 +90,7 @@ socle-tools/
   app/
     src-tauri/                  Tauri app: commands, events, windows, tray, updater, bridge mode
       binaries/                 sidecars, fetched and verified by scripts/fetch-deps (not committed)
+      libraries/                PDFium, fetched and verified by scripts/fetch-deps (not committed)
       icons/                    app icons for Tauri
       resources/                bundled models (from 0.4)
       tauri.build.conf.json     installer builds: generates THIRD_PARTY_LICENSES.txt and bundles it
@@ -106,13 +107,13 @@ socle-tools/
     fr/main.ftl
   deps/                         build scripts for FFmpeg and qpdf, pinned versions and checksums
     sidecars.json               the sidecars a release ships: licences, deps-<date> source release, per target the address and SHA-256 of each binary
-    libraries.json              the C libraries linked into the app (libheif with libde265 and dav1d) and their licence files
+    libraries.json              the C libraries in the app (libheif with libde265 and dav1d; PDFium, with per target the address and SHA-256 of its prebuilt archive) and their licence files
     sources.sh                  the pinned source archives (address and SHA-256) the builds use
     fetch-sources.sh, build-ffmpeg.sh, build-qpdf.sh, common.sh   run by deps.yml
     licenses/                   licence texts of each sidecar and the libraries built into it
   fixtures/                     small sample files for tests (PDF, images, media, archives)
   scripts/
-    fetch-deps                  downloads sidecars for a target and checks their SHA-256 (`pnpm fetch-deps`)
+    fetch-deps                  downloads PDFium and the sidecars for a target and checks their SHA-256 (`pnpm fetch-deps`)
     update-sidecar-manifest     run by deps.yml: pins a new deps-<date> release in deps/sidecars.json
     check                       the rust, ui and scripts groups of `pnpm check`, with `--changed`
     check-locales               reports missing or unused translation keys
@@ -237,7 +238,7 @@ sequenceDiagram
 | **PDF structure** (merge, split, reorder, rotate, delete) | `lopdf`, pure Rust. Merge reads the files one at a time off the async runtime, checking cancellation between files; each page first gets its own copy of what it inherited from its page tree (size, crop, resources, rotation), then its objects are renumbered into the result under one new page tree. With bookmarks on, each original becomes a top-level bookmark named after its file (without extension), pointing at its first page; links that use a named destination are rewritten to the page it names, and the originals' form fields are gathered into one form, a later copy of a field name going under a parent named after its file (`invoice-2.total`). The originals' own bookmarks, accessibility tags, other catalog entries and unreferenced objects are dropped. A file protected by an owner password only is merged and the result is not encrypted; one that needs a password to open fails with `pdf-encrypted`, one lopdf cannot read with `file-damaged`. |
 | **PDF compress** | Two steps: the engine re-encodes oversized embedded images (`lopdf` + `image`, quality and resolution from the preset), then qpdf rewrites the file with object streams and recompressed streams. qpdf alone does not shrink images, which is where most of the size is. |
 | **PDF password** | qpdf (AES-256 to protect; removal needs the current password) |
-| **PDF ↔ images, sign** | `pdfium-render` with the PDFium library (bundled, about 6 MB); `lopdf` for images → PDF |
+| **PDF ↔ images, sign** | `pdfium-render` with the PDFium library (bundled, about 8 MB uncompressed), loaded at run time from the folder the app gives the engine at start (section 8); `lopdf` for images → PDF. PDFium is not thread-safe: one binding per process, behind a lock held while a document is open, used from `spawn_blocking`. A missing library fails the job with `tool-missing`. PDF → images renders each page at the chosen dpi (72 to 300) on white, with forms and annotations, into a folder named after the file (`<stem>-p1.png`…, numbers zero-padded to the page count's width); a page whose bitmap would need more than the 1 GiB decode limit is refused (`image-too-large`) before it is drawn. |
 | **Images** | `image` for decoding and transforms (JPG, PNG, WEBP, GIF, TIFF, BMP). HEIC and AVIF are read through `libheif-rs`: on Windows, libheif comes from vcpkg, linked statically with the libde265 (HEVC) and dav1d (AV1) decoders, and applies the HEIF rotation itself (DEVELOPMENT §2). HEIC is read only in 0.1: writing it needs the x265 encoder. AVIF is written with `ravif` through `image` (speed 6); WEBP is written lossless by `image`. Compression keeps the format (JPG and PNG in 0.1): JPG is re-encoded with `mozjpeg` (quality 80 Recommended, 65 Strong), PNG is optimised losslessly with `oxipng`, or first quantised to a palette with `imagequant` when lossy PNG is allowed; a result that is not smaller is replaced by a copy of the original, marked `kept_original` on its `Output`. `fast_image_resize` for resizing. EXIF orientation is applied before any transform and never copied to the output. EXIF is carried (dates always, the rest only with "Keep metadata") in JPG, PNG and WEBP only, through `kamadak-exif` and `img-parts`; the colour profile is kept in JPG and PNG. A picture `image` would need more than 1 GiB to decode is refused (`image-too-large`); libheif applies its own size limits. The C libraries' licences are listed in `deps/libraries.json`. |
 | **Video and audio** | FFmpeg sidecar with fixed, tested argument sets per preset (see section 8) |
 | **Download** | yt-dlp sidecar, given the FFmpeg path for merging audio and video |
@@ -400,7 +401,7 @@ The exact arguments per preset live in `crates/engine/src/media/presets.rs` and 
 
 **Source code of the sidecars**
 
-FFmpeg is distributed as a GPL build, so every release must give access to the exact source it was built from. The same is done for qpdf and PDFium, as good practice.
+FFmpeg is distributed as a GPL build, so every release must give access to the exact source it was built from. The same is done for qpdf, as good practice. PDFium is not built: see "PDFium" below.
 
 - `deps.yml` publishes, in the same `deps-<date>` release as the binaries: the source archive of each FFmpeg and qpdf version used and of every library built into them (x264 as a `git archive` of its pinned commit), the build scripts and configure flags from `deps/`, and `SHA256SUMS` for every file. The archives are the ones pinned in `deps/sources.sh`, checked against their SHA-256 before any build. It then opens a pull request that pins the new binaries in `deps/sidecars.json` (`scripts/update-sidecar-manifest`).
 - The app's release notes and `THIRD_PARTY_LICENSES` link to that `deps-<date>` release, so the source matches the binaries shipped, version for version.
@@ -428,8 +429,15 @@ FFmpeg is distributed as a GPL build, so every release must give access to the e
   ```
 
   `licenseFile` is relative to `deps/`.
-- `deps/libraries.json` lists the C libraries linked into the app itself (libheif, with libde265 and dav1d in its licence file), which cargo-about cannot see; `scripts/third-party-licenses` adds them under "Libraries built into the app" with the same `name`, `version`, `license` and `licenseFile` fields.
+- `deps/libraries.json` lists the C libraries linked into the app itself (libheif, with libde265 and dav1d in its licence file), which cargo-about cannot see; `scripts/third-party-licenses` adds them under "Libraries built into the app" with the same `name`, `version`, `license` and `licenseFile` fields, and a `source` line when the entry has one.
 - These archives are never deleted while a release that uses them is still downloadable.
+
+**PDFium**
+
+- PDFium is downloaded prebuilt from the `pdfium-binaries` project (one GitHub release per Chromium branch), not built by `deps.yml`. Its entry in `deps/libraries.json` pins the release (`chromium/8125`, matching the `pdfium_8125` API of `pdfium-render`), its source (`source`: the PDFium branch on googlesource) and the build it comes from (`build`), and per target the archive's address and SHA-256, the file to take from it (`member`) and that file's SHA-256 (`librarySha256`).
+- `scripts/fetch-deps` downloads the archive, checks its SHA-256, extracts only the library (`pdfium.dll`, `libpdfium.so`, `libpdfium.dylib`), checks it too and places it in `app/src-tauri/libraries/`. It fetches the libraries before the sidecars, since they are pinned even while the sidecars are not. The folder holds one target at a time.
+- `tauri.build.conf.json` bundles `libraries/*` under `libraries/` in the app's resources; the app gives that folder to the engine at start (`pdfium::set_library_folder`). `pnpm tauri dev` does not bundle it, so a debug build reads `app/src-tauri/libraries/` directly, and the engine's tests read the same folder.
+- `deps/licenses/pdfium.txt` is made from the release's `LICENSE` and `licenses/` files: PDFium (BSD-3-Clause, with Apache-2.0 parts), the MIT packaging, and the libraries built into it (FreeType, ICU, libjpeg-turbo, OpenJPEG, libpng, zlib, lcms, HarfBuzz, Abseil, Highway and others).
 
 ---
 
@@ -602,7 +610,7 @@ The portable `.zip` version keeps all of these next to the executable.
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, MCP tests, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) |
-| `deps.yml` | Run by hand. Builds FFmpeg (configuration from section 8) and qpdf per target, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8), and opens a pull request pinning them in `deps/sidecars.json`. PDFium is added to it by the first story that uses it |
+| `deps.yml` | Run by hand. Builds FFmpeg (configuration from section 8) and qpdf per target, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8), and opens a pull request pinning them in `deps/sidecars.json`. PDFium is not built here: it is downloaded prebuilt and pinned in `deps/libraries.json` (section 8) |
 | `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
 | `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action` and `app/src-tauri/tauri.build.conf.json` (which generates `THIRD_PARTY_LICENSES.txt` with `pnpm third-party-licenses` and bundles it in the app), signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors with `THIRD_PARTY_LICENSES.txt`, publishes the signed manifest |
 

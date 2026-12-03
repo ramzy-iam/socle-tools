@@ -86,6 +86,12 @@ pub fn page(source: &mut Document, page_id: ObjectId) -> Result<&mut Dictionary,
     })
 }
 
+/// How many digits `count` has, so that page numbers in file names sort in order: 5 pages give
+/// one digit, 20 give two.
+pub fn digits(count: u32) -> usize {
+    count.to_string().len()
+}
+
 pub fn title(path: &Path) -> String {
     path.file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())

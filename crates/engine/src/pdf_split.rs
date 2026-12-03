@@ -96,7 +96,7 @@ fn split(
 fn every_page(item: &Item, ctx: &JobContext) -> Result<Vec<OutputFile>, OpError> {
     let source = load(item)?;
     let count = pdf::pages_in(&source)?;
-    let width = digits(count);
+    let width = pdf::digits(count);
     let mut folder = ctx.create_output_folder(&pdf::title(&item.path))?;
     let mut outputs = Vec::with_capacity(count as usize);
     for number in 1..=count {
@@ -107,7 +107,7 @@ fn every_page(item: &Item, ctx: &JobContext) -> Result<Vec<OutputFile>, OpError>
             .save_to(&mut output)
             .map_err(|error| output_error(&error))?;
         outputs.push(output);
-        ctx.report(Progress::Percent(percent(number, count)));
+        ctx.report(Progress::of(number as usize, count as usize));
     }
     folder.disarm();
     Ok(outputs)
@@ -169,15 +169,6 @@ fn extract(source: &Document, numbers: &[u32]) -> Result<Document, OpError> {
     document.trailer.set("Root", catalog_id);
     document.prune_objects();
     Ok(document)
-}
-
-/// How many digits `count` has: 5 pages give one digit, 20 give two.
-fn digits(count: u32) -> usize {
-    count.to_string().len()
-}
-
-fn percent(done: u32, total: u32) -> u8 {
-    u8::try_from(done * 100 / total.max(1)).unwrap_or(100)
 }
 
 fn stopped(error: tokio::task::JoinError) -> OpError {

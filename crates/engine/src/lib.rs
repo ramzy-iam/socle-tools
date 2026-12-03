@@ -13,6 +13,8 @@ pub mod output;
 pub mod pdf;
 pub mod pdf_merge;
 pub mod pdf_split;
+pub mod pdf_to_images;
+pub mod pdfium;
 mod picture;
 mod progress;
 pub mod queue;

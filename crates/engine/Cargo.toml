@@ -21,6 +21,7 @@ libheif-rs.workspace = true
 lopdf.workspace = true
 mozjpeg.workspace = true
 oxipng.workspace = true
+pdfium-render.workspace = true
 infer.workspace = true
 schemars.workspace = true
 serde.workspace = true

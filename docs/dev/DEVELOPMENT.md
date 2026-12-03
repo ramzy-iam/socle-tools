@@ -12,7 +12,7 @@ How to set up a computer, run the app, and the concrete conventions and workflow
 | Node.js | Current LTS | `.nvmrc` and `engines` in `package.json` |
 | pnpm | Current major | `packageManager` in `package.json` |
 | Tauri | 2.x | `Cargo.toml` (`tauri`) and `package.json` (`@tauri-apps/cli`, `@tauri-apps/api`) |
-| Sidecars | Exact versions with SHA-256 | `deps/` (fetched by `scripts/fetch-deps`) |
+| Sidecars and PDFium | Exact versions with SHA-256 | `deps/` (fetched by `scripts/fetch-deps`) |
 | cargo-deny, cargo-about | Exact versions | `scripts/licenses.js` (`pnpm check-licenses` names the install command when one is missing or at another version) |
 
 - Versions are fixed when FND-01 creates the workspace, to the latest stable releases at that date. They change only through a pull request (Dependabot opens them), never as a side effect of another change.
@@ -87,8 +87,9 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 
 | Task | Command |
 | --- | --- |
-| First setup after cloning | `pnpm install`, then `pnpm fetch-deps` (sidecars for this computer, see Sidecars below) |
-| Sidecars | `pnpm fetch-deps` downloads the FFmpeg and qpdf builds that `deps/sidecars.json` pins for this computer into `app/src-tauri/binaries/`, and keeps a file only if its SHA-256 matches; `--target <triple>` fetches another target's. It fails with a clear message while no `deps-<date>` release is pinned (the `deps.yml` workflow publishes one). No test needs them: the runner's tests use a stand-in program |
+| First setup after cloning | `pnpm install`, then `pnpm fetch-deps` (PDFium and the sidecars for this computer, see below) |
+| PDFium | `pnpm fetch-deps` first downloads the PDFium archive that `deps/libraries.json` pins for this computer, checks its SHA-256, and places the library alone (`pdfium.dll`, `libpdfium.so`, `libpdfium.dylib`) in `app/src-tauri/libraries/`. The engine's PDF → images tests and `pnpm tauri dev` read it there, so run it once before `pnpm check`; the tests fail with a message naming the command when it is missing. Installer builds (`pnpm build`) bundle it |
+| Sidecars | `pnpm fetch-deps` then downloads the FFmpeg and qpdf builds that `deps/sidecars.json` pins for this computer into `app/src-tauri/binaries/`, and keeps a file only if its SHA-256 matches; `--target <triple>` fetches another target's. It fails with a clear message while no `deps-<date>` release is pinned (the `deps.yml` workflow publishes one). No test needs them: the runner's tests use a stand-in program |
 | Run the app with live reload | `pnpm tauri dev` |
 | Rust tests | `cargo test --workspace` |
 | Interface tests | `pnpm test` |

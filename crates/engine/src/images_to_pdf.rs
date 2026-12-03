@@ -145,7 +145,7 @@ fn build(
         let page = page(&mut document, pages_id, item, options)
             .map_err(|error| named(error, &item.path))?;
         kids.push(Object::Reference(page));
-        ctx.report(Progress::Percent(percent(index + 1, items.len())));
+        ctx.report(Progress::of(index + 1, items.len()));
     }
     ctx.check_cancelled()?;
     document.objects.insert(
@@ -433,10 +433,6 @@ fn named(mut error: OpError, path: &Path) -> OpError {
             .insert("name", name.to_string_lossy().into_owned());
     }
     error
-}
-
-fn percent(processed: usize, total: usize) -> u8 {
-    u8::try_from(processed * 100 / total.max(1)).unwrap_or(100)
 }
 
 fn stopped(error: tokio::task::JoinError) -> OpError {
