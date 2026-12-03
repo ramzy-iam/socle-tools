@@ -73,6 +73,7 @@ export const CATEGORIES = [
         icon: Image,
         accepts: ['pdf'],
         single: true,
+        operation: 'pdf_to_images',
       },
       {
         id: 'images-pdf',

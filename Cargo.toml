@@ -25,6 +25,8 @@ libheif-rs = "3.0.0"
 lopdf = { version = "0.47.0", default-features = false, features = ["rayon"] }
 mozjpeg = "0.10.13"
 oxipng = { version = "10.2.1", default-features = false, features = ["parallel"] }
+# The API of the PDFium release pinned in deps/libraries.json (chromium/8125); loaded at run time.
+pdfium-render = { version = "0.9.6", default-features = false, features = ["pdfium_8125", "thread_safe"] }
 rfd = "0.18.0"
 infer = "0.22.0"
 process-wrap = { version = "11.0.0", default-features = false }

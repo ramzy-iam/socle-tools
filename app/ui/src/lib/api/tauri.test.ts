@@ -767,7 +767,7 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
 
   it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
     const refused = await createTauriApi(createMockApi()).start_job({
-      toolId: 'pdf-images',
+      toolId: 'compress-pdf',
       files: ['/home/you/report.pdf'],
     })
 

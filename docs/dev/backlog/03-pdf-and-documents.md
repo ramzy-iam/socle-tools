@@ -54,7 +54,7 @@ As a user, I make a PDF lighter with a simple choice of level, so that it fits i
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### PDF-04 Turn PDF pages into images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-01
 
 As a user, I turn the pages of a PDF into images, so that I can share or post them.
 

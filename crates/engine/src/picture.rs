@@ -31,7 +31,7 @@ pub const IMAGE_UNREADABLE: &str = "image-unreadable";
 pub const IMAGE_ENCODE_FAILED: &str = "image-encode-failed";
 
 /// The most memory one decoded picture may take: a 100-megapixel photo with alpha is 400 MB.
-const MAX_DECODED_BYTES: u64 = 1024 * 1024 * 1024;
+pub const MAX_DECODED_BYTES: u64 = 1024 * 1024 * 1024;
 
 /// AVIF encoding speed from 1 (slowest, smallest) to 10: 6 keeps a 12-megapixel photo to a few
 /// seconds with little loss in size.

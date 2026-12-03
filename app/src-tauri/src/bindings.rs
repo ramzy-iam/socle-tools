@@ -11,6 +11,7 @@ use socle_engine::images_to_pdf::ImagesToPdfOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_engine::pdf_merge::MergeOptions;
 use socle_engine::pdf_split::SplitOptions;
+use socle_engine::pdf_to_images::PdfToImagesOptions;
 use socle_store::settings::SettingsChanges;
 use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
@@ -129,6 +130,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<ImagesToPdfOptions>();
     visitor.visit::<MergeOptions>();
     visitor.visit::<SplitOptions>();
+    visitor.visit::<PdfToImagesOptions>();
 }
 
 struct Command {
@@ -486,5 +488,9 @@ mod tests {
         assert!(bindings.contains(
             "export type ImagesToPdfOptions = { page_size?: PageSize, margin_mm?: number, };"
         ));
+        assert!(bindings.contains("export type PageImageFormat = \"png\" | \"jpg\" | \"webp\";"));
+        assert!(bindings.contains("export type PdfToImagesOptions = { format?: PageImageFormat, "));
+        assert!(bindings.contains("dpi?: number, "));
+        assert!(bindings.contains("quality?: number, };"));
     }
 }

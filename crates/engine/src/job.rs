@@ -57,6 +57,13 @@ pub enum Progress {
     Unknown,
 }
 
+impl Progress {
+    /// `done` steps out of `total`.
+    pub fn of(done: usize, total: usize) -> Self {
+        Self::Percent(u8::try_from(done * 100 / total.max(1)).unwrap_or(100))
+    }
+}
+
 /// A job as `list_jobs` returns it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Job {

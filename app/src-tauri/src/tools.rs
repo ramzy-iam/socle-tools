@@ -1,9 +1,11 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
 use serde::Serialize;
 use socle_engine::files::FileKind;
 use socle_engine::operation::{Operation, Resource};
+use socle_engine::pdfium;
 use socle_engine::registry::Registry;
 use tauri::{App, Manager, State};
 use ts_rs::TS;
@@ -28,12 +30,29 @@ impl ToolInfo {
     }
 }
 
+/// The folder `tauri.build.conf.json` bundles the libraries under, and `pnpm fetch-deps` fills.
+const LIBRARIES: &str = "libraries";
+
 /// A duplicate operation id stops the start-up: the id is also the MCP tool name.
 pub fn start(app: &App) -> anyhow::Result<()> {
+    pdfium::set_library_folder(library_folder(app)?);
     let registry = Registry::builtin().context("cannot list the operations")?;
     // Shared with the job queue (`jobs::start`).
     app.manage(Arc::new(registry));
     Ok(())
+}
+
+/// Only builds made with `tauri.build.conf.json` carry the libraries; `pnpm tauri dev` reads the
+/// folder `pnpm fetch-deps` filled.
+fn library_folder(app: &App) -> anyhow::Result<PathBuf> {
+    if cfg!(debug_assertions) {
+        return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(LIBRARIES));
+    }
+    let resources = app
+        .path()
+        .resource_dir()
+        .context("cannot find the app's resources folder")?;
+    Ok(resources.join(LIBRARIES))
 }
 
 #[tauri::command]
@@ -87,6 +106,20 @@ mod tests {
         ) -> RunFuture<'a> {
             Box::pin(async { Ok(Vec::new()) })
         }
+    }
+
+    #[test]
+    fn build_config_bundles_the_libraries_folder_the_app_reads() {
+        let config_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tauri.build.conf.json");
+        let config: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(config_path).unwrap()).unwrap();
+
+        let resources = config["bundle"]["resources"].as_object().unwrap();
+
+        assert_eq!(
+            resources[&format!("{LIBRARIES}/*")],
+            json!(format!("{LIBRARIES}/"))
+        );
     }
 
     #[test]

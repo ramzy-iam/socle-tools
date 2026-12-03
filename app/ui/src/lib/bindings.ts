@@ -144,7 +144,22 @@ size: number,
  */
 kept_original: boolean, };
 
+/**
+ * The formats a page can be written in.
+ */
+export type PageImageFormat = "png" | "jpg" | "webp";
+
 export type PageSize = "a4" | "letter" | "fit";
+
+export type PdfToImagesOptions = { format?: PageImageFormat, 
+/**
+ * Pixels per inch of the page.
+ */
+dpi?: number, 
+/**
+ * For JPG only: PNG and WEBP are written without loss.
+ */
+quality?: number, };
 
 /**
  * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.
