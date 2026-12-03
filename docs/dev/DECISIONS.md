@@ -207,3 +207,14 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **`check-locales` fails on a message that names an internal tool** (FFmpeg, ffprobe, yt-dlp, qpdf, Deno, pdfium); comments in `.ftl` files may. Where: `scripts/check-locales.js`.
 - **No interface change**: the plain messages, the folded "Details" with the code, and "Report this problem" on a failed job were already built with FND-03 and FND-08 and have tests. The button opens the report screen; filling the GitHub issue is FEED-04.
 - **The protected-PDF case is tested at the message level**; the end-to-end test with a real protected PDF belongs to PDF-01, whose criteria already say so.
+
+### JOB-09 Free up space used by the app (#25)
+
+- **The three commands return the usage after clearing**, so the interface shows the "space recovered" by diffing before and after; Rust sends no separate "recovered" number. Where: `storage.rs`.
+- **`essential` measures the running executable, the programs bundled next to it (`Tool::ALL` from `socle-sidecar`), `settings.json` and the database**, never the whole folder of the executable, which on Linux is a shared one such as `/usr/bin`. It is the only category with `removable: false`. Where: ARCHITECTURE §11, `storage.rs`.
+- **`job-history` and `assistant-activity` report 0 bytes and `removable: true`**, because their database tables arrive with JOB-07 and MCP-05; clearing them is a no-op. Where: `storage.rs`.
+- **Clearing `essential` is refused with the new code `storage-not-removable`**, and a second new code `storage-failed` covers a panicked worker thread or a folder that could not be emptied; the interface agent adds both to `ERROR_CODES` and the locales. Where: `storage.rs`, `locales.rs`.
+- **Measuring walks folders without following links** (`DirEntry::file_type`), skips a file that disappears mid-walk, and counts an absent folder as zero. Clearing reuses `socle_store::cache::clean` (which never follows links) and a `remove_entry` helper exposed from that module for the log files. Where: `store::cache`, `storage.rs`.
+- **Log clearing keeps the newest log file**, which the logger holds open; the others are removed. The daily file is named `socle-tools.<date>.log` after the logger's clock, so it is found by its last write rather than by name. Where: `storage.rs`.
+- **The paths are resolved once in `storage::start` and kept in a `StoragePaths` managed state**, so the commands touch only the folders the app resolved and never a path the interface sends. Where: `storage.rs`.
+- **Measuring and clearing run in `spawn_blocking`**, so walking the disk stays off the async runtime. Where: `storage.rs`.

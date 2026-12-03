@@ -138,6 +138,8 @@ mod tests {
             TOO_MANY_PATHS,
             CLASSIFY_FAILED,
             crate::logs::FOLDER_UNAVAILABLE,
+            crate::storage::STORAGE_NOT_REMOVABLE,
+            crate::storage::STORAGE_FAILED,
             operation::OPTIONS_INVALID,
             job::CANCELLED,
             queue::UNKNOWN_TOOL,

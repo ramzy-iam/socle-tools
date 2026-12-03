@@ -17,6 +17,9 @@ export const commands = {
   clear_finished: () => invoke<null>('clear_finished'),
   reveal_in_folder: (path: string) => invoke<null>('reveal_in_folder', { path }),
   list_tools: () => invoke<Array<ToolInfo>>('list_tools'),
+  get_storage_usage: () => invoke<StorageUsage>('get_storage_usage'),
+  clear_storage: (category: StorageCategoryId) => invoke<StorageUsage>('clear_storage', { category }),
+  free_up_space: () => invoke<StorageUsage>('free_up_space'),
 };
 
 export const events = {
@@ -131,6 +134,19 @@ export type SettingsChanges = { language?: string | null, theme?: Theme | null, 
  * system language back as a choice.
  */
 export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, };
+
+/**
+ * One category and the space it uses. `bytes` is `u64` to match the interface's `number`.
+ */
+export type StorageCategory = { id: StorageCategoryId, bytes: number, removable: boolean, };
+
+/**
+ * The categories the Storage screen shows, in its order. Their ids are the interface's
+ * `StorageCategoryId`; they never change once released.
+ */
+export type StorageCategoryId = "components" | "temporary" | "logs" | "job-history" | "assistant-activity" | "essential";
+
+export type StorageUsage = { categories: Array<StorageCategory>, };
 
 export type Theme = "system" | "light" | "dark";
 
