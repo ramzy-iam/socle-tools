@@ -13,7 +13,7 @@ use std::sync::Arc;
 use common::{Recorder, wait_for_end};
 use lopdf::content::{Content, Operation};
 use lopdf::{
-    Document, EncryptionState, EncryptionVersion, Object, Permissions, Stream, dictionary,
+    Document, EncryptionState, EncryptionVersion, Object, ObjectId, Permissions, Stream, dictionary,
 };
 use serde_json::json;
 use socle_engine::job::{ItemState, Job, JobOrigin, JobState};
@@ -223,9 +223,8 @@ async fn a_protected_pdf_stops_the_merge_and_says_to_unlock_it_first() {
     );
 }
 
-// It opens without a password, but its restrictions would not carry over to the merged file.
 #[tokio::test]
-async fn a_pdf_protected_by_an_owner_password_only_is_refused_too() {
+async fn a_pdf_protected_by_an_owner_password_only_is_merged() {
     let folder = tempfile::tempdir().unwrap();
     let paths = vec![
         save(pdf(&["a1"]), folder.path(), "annex.pdf"),
@@ -234,11 +233,9 @@ async fn a_pdf_protected_by_an_owner_password_only_is_refused_too() {
 
     let job = merge(paths, json!({})).await;
 
-    let ItemState::Failed { error } = &job.items[0].state else {
-        panic!("item is {:?}", job.items[0].state);
-    };
-    assert_eq!(error.code, "pdf-encrypted");
-    assert_eq!(error.args["name"], "statement.pdf");
+    let document = merged(&job);
+    assert_eq!(page_texts(&document), ["a1", "secret"]);
+    assert!(!document.trailer.has(b"Encrypt"));
 }
 
 #[tokio::test]
@@ -256,4 +253,181 @@ async fn a_damaged_pdf_stops_the_merge_and_is_named() {
     assert_eq!(error.code, "file-damaged");
     assert_eq!(error.args["name"], "scan.pdf");
     assert_eq!(files_in(folder.path()), ["annex.pdf", "scan.pdf"]);
+}
+
+fn link(page_id: ObjectId, destination: (&str, Object)) -> Object {
+    let mut link = dictionary! {
+        "Type" => "Annot",
+        "Subtype" => "Link",
+        "Rect" => vec![0.into(), 0.into(), 100.into(), 20.into()],
+        "P" => page_id,
+    };
+    link.set(destination.0, destination.1);
+    Object::Dictionary(link)
+}
+
+fn fit(page_id: ObjectId) -> Object {
+    Object::Array(vec![page_id.into(), "Fit".into()])
+}
+
+fn destination_page(destination: &Object) -> ObjectId {
+    destination.as_array().unwrap()[0].as_reference().unwrap()
+}
+
+#[tokio::test]
+async fn internal_links_by_name_still_lead_to_their_page_after_the_merge() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut guide = pdf(&["g1", "g2", "g3"]);
+    let pages = guide.get_pages();
+    let (first, second, third) = (pages[&1], pages[&2], pages[&3]);
+    let names_leaf = guide.add_object(dictionary! {
+        "Names" => vec![
+            Object::string_literal("chapter-3"),
+            Object::Dictionary(dictionary! { "D" => fit(third) }),
+        ],
+    });
+    let catalog = guide.catalog_mut().unwrap();
+    catalog.set("Dests", dictionary! { "intro" => fit(second) });
+    catalog.set(
+        "Names",
+        dictionary! { "Dests" => dictionary! { "Kids" => vec![names_leaf.into()] } },
+    );
+    let annotations = vec![
+        link(first, ("Dest", Object::string_literal("chapter-3"))),
+        link(
+            first,
+            (
+                "A",
+                Object::Dictionary(dictionary! { "S" => "GoTo", "D" => "intro" }),
+            ),
+        ),
+        link(first, ("Dest", Object::string_literal("missing"))),
+        link(first, ("Dest", fit(second))),
+    ];
+    let annotations_id = guide.add_object(annotations);
+    guide
+        .get_dictionary_mut(first)
+        .unwrap()
+        .set("Annots", annotations_id);
+    let paths = vec![
+        save(pdf(&["a1"]), folder.path(), "annex.pdf"),
+        save(guide, folder.path(), "guide.pdf"),
+    ];
+
+    let job = merge(paths, json!({})).await;
+
+    let document = merged(&job);
+    let pages = document.get_pages();
+    let page = document.get_dictionary(pages[&2]).unwrap();
+    let annotations = page
+        .get_deref(b"Annots", &document)
+        .unwrap()
+        .as_array()
+        .unwrap();
+    let links: Vec<&lopdf::Dictionary> = annotations
+        .iter()
+        .map(|annotation| annotation.as_dict().unwrap())
+        .collect();
+    assert_eq!(destination_page(links[0].get(b"Dest").unwrap()), pages[&4]);
+    let action = links[1].get(b"A").unwrap().as_dict().unwrap();
+    assert_eq!(destination_page(action.get(b"D").unwrap()), pages[&3]);
+    assert_eq!(
+        links[2].get(b"Dest").unwrap(),
+        &Object::string_literal("missing")
+    );
+    assert_eq!(destination_page(links[3].get(b"Dest").unwrap()), pages[&3]);
+}
+
+/// A one-page form with a text field named `total`, filled in by the viewer.
+fn invoice_form() -> Document {
+    let mut document = pdf(&["invoice"]);
+    let page_id = document.get_pages()[&1];
+    let font_id = document.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type1",
+        "BaseFont" => "Helvetica",
+    });
+    let field_id = document.add_object(dictionary! {
+        "Type" => "Annot",
+        "Subtype" => "Widget",
+        "FT" => "Tx",
+        "T" => Object::string_literal("total"),
+        "Rect" => vec![100.into(), 500.into(), 300.into(), 520.into()],
+        "P" => page_id,
+    });
+    document
+        .get_dictionary_mut(page_id)
+        .unwrap()
+        .set("Annots", vec![field_id.into()]);
+    document.catalog_mut().unwrap().set(
+        "AcroForm",
+        dictionary! {
+            "Fields" => vec![field_id.into()],
+            "NeedAppearances" => true,
+            "DR" => dictionary! { "Font" => dictionary! { "Helv" => font_id } },
+            "DA" => Object::string_literal("/Helv 0 Tf 0 g"),
+        },
+    );
+    document
+}
+
+/// Every field that holds a value, by its full name: the names of its parents and its own,
+/// joined by periods.
+fn field_names(document: &Document, fields: &[Object], prefix: &str) -> Vec<String> {
+    fields
+        .iter()
+        .flat_map(|field| {
+            let field = document
+                .get_dictionary(field.as_reference().unwrap())
+                .unwrap();
+            let own =
+                String::from_utf8(field.get(b"T").unwrap().as_str().unwrap().to_vec()).unwrap();
+            let name = if prefix.is_empty() {
+                own
+            } else {
+                format!("{prefix}.{own}")
+            };
+            match field.get(b"Kids") {
+                Ok(kids) => field_names(document, kids.as_array().unwrap(), &name),
+                Err(_) => vec![name],
+            }
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn form_fields_stay_fillable_and_two_copies_of_one_form_get_distinct_names() {
+    let folder = tempfile::tempdir().unwrap();
+    let paths = vec![
+        save(invoice_form(), folder.path(), "invoice.pdf"),
+        save(invoice_form(), folder.path(), "invoice-2.pdf"),
+    ];
+
+    let job = merge(paths, json!({})).await;
+
+    let document = merged(&job);
+    let catalog = document.catalog().unwrap();
+    let acro_form = document.get_dict_in_dict(catalog, b"AcroForm").unwrap();
+    let fields = acro_form.get(b"Fields").unwrap().as_array().unwrap();
+    assert_eq!(
+        field_names(&document, fields, ""),
+        ["total", "invoice-2.total"]
+    );
+    assert_eq!(
+        acro_form.get(b"NeedAppearances").unwrap(),
+        &Object::Boolean(true)
+    );
+    let fonts = document
+        .get_dict_in_dict(acro_form.get(b"DR").unwrap().as_dict().unwrap(), b"Font")
+        .unwrap();
+    assert!(fonts.has(b"Helv"));
+    for page_id in document.get_pages().into_values() {
+        let page = document.get_dictionary(page_id).unwrap();
+        let widget_id = page.get(b"Annots").unwrap().as_array().unwrap()[0]
+            .as_reference()
+            .unwrap();
+        let widget = document.get_dictionary(widget_id).unwrap();
+        assert_eq!(widget.get(b"FT").unwrap().as_name().unwrap(), b"Tx");
+        assert_eq!(widget.get(b"P").unwrap().as_reference().unwrap(), page_id);
+    }
 }
