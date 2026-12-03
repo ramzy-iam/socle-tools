@@ -318,7 +318,9 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **A4 (595.28 x 841.89 pt) and Letter (612 x 792 pt) pages turn landscape when the image is wider than tall.** The image is scaled up or down to fit inside the margins (10 mm by default, 0–50 mm), aspect kept, centred. Where: `images_to_pdf.rs`.
 - **"Fit image" makes the page exactly the image at 96 dpi** (1 px = 0.75 pt), with no margin. Where: `images_to_pdf.rs`.
 - **`lopdf` builds the document instead of `printpdf`**, which ARCHITECTURE §5.4 had planned: lopdf is already a dependency (PDF-01), so images → PDF adds no crate, and it gives the fine control the embedding rules need (raw JPEG `DCTDecode` versus Flate RGB). Where: ARCHITECTURE §5.4, `images_to_pdf.rs`.
-- **Open point: metadata.** An upright JPEG embedded as its original bytes keeps its EXIF (GPS included), while the re-encoded paths keep only the date taken (through `picture::encode`). PDF-05 defines no metadata rule, so a document built from upright JPEGs can still carry a position; the maintainer may want the image tools' "dates only" promise here too, which would mean reading and rewriting the embedded JPEG's EXIF.
+- **No position leaves in the document.** An upright JPEG embedded as its own bytes goes through `picture::without_personal_exif` first, like the copy IMG-02 keeps: dates stay, GPS and the rest go; the re-encoded paths already keep only the date taken. Where: `images_to_pdf.rs`.
+- **CMYK and YCCK JPEGs are re-encoded**, not embedded as their own bytes: their frame header is read directly, since the `image` decoder reports them as RGB after converting them. Where: `images_to_pdf.rs`.
+- **Open point: memory.** Pixels are decoded one image at a time, but every encoded image stays in the document until it is saved, so 200 phone photos hold about their total size (around 1 GB) in memory. Streaming pages to disk would need a PDF writer of our own; worth it only if users hit it.
 - **Open point: the margin is a whole number of millimetres** (0–50). Fractional margins can come later if users ask.
 
 ### Faster checks (#33)

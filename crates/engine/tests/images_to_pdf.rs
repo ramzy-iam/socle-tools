@@ -5,8 +5,6 @@
 // Only the queue helpers are used here; the probes serve the other test files.
 #[allow(dead_code)]
 mod common;
-// `exif_tags` is used by the convert and compress tests, not this one.
-#[allow(dead_code)]
 mod pictures;
 
 use std::fs;
@@ -14,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use common::{Recorder, wait_for_end};
+use exif::Tag;
 use image::{ImageFormat, Rgb, RgbImage};
 use lopdf::{Document, ObjectId};
 use pictures::camera_jpeg;
@@ -224,4 +223,21 @@ async fn a4_letter_and_fit_pages_use_their_size_and_margins() {
     let fit = media_box(&pdf, page);
     assert!(near(fit[2], 60.0) && near(fit[3], 30.0), "{fit:?}");
     assert_eq!(image_filter(&pdf, page), "DCTDecode");
+}
+
+#[tokio::test]
+async fn an_upright_photo_keeps_its_date_but_not_its_position_in_the_pdf() {
+    let folder = tempfile::tempdir().unwrap();
+    let photo = folder.path().join("receipt.jpg");
+    camera_jpeg(&photo, 40, 30, 1);
+
+    let job = to_pdf(vec![photo], json!({})).await;
+
+    let document = document(&job);
+    let page = page_ids(&document)[0];
+    let embedded = folder.path().join("embedded.jpg");
+    fs::write(&embedded, &image_stream(&document, page).content).unwrap();
+    let tags = pictures::exif_tags(&embedded);
+    assert!(tags.contains(&Tag::DateTimeOriginal), "{tags:?}");
+    assert!(!tags.contains(&Tag::GPSLatitude), "{tags:?}");
 }

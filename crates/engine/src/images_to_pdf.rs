@@ -274,7 +274,7 @@ fn embed_jpeg(item: &Item) -> Result<Embedded, OpError> {
         OpError::new(IMAGE_UNREADABLE)
     })?;
     let header = jpeg_header(&bytes)?;
-    if header.needs_rotation {
+    if header.needs_rotation || !is_gray_or_rgb(&bytes) {
         let picture = picture::decode(&item.path, item.kind)?;
         let (width, height) = (picture.pixels.width(), picture.pixels.height());
         let mut encoded = Vec::new();
@@ -290,12 +290,28 @@ fn embed_jpeg(item: &Item) -> Result<Embedded, OpError> {
         } else {
             "DeviceRGB"
         };
+        let bytes = picture::without_personal_exif(bytes, Format::Jpg)?;
         Ok(Embedded {
             stream: jpeg_stream(header.width, header.height, color_space, bytes),
             width: header.width,
             height: header.height,
         })
     }
+}
+
+/// A CMYK or YCCK JPEG, from print workflows and some scanners, would show wrong colours if
+/// embedded as RGB: only one- and three-component JPEGs keep their own bytes. The `image` decoder
+/// reports CMYK files as RGB after converting them, so the frame header is read here.
+fn is_gray_or_rgb(bytes: &[u8]) -> bool {
+    let mut at = 2;
+    while let Some(&[0xFF, marker, high, low]) = bytes.get(at..at + 4) {
+        let is_frame = matches!(marker, 0xC0..=0xCF) && !matches!(marker, 0xC4 | 0xC8 | 0xCC);
+        if is_frame {
+            return matches!(bytes.get(at + 9), Some(1 | 3));
+        }
+        at += 2 + usize::from(u16::from_be_bytes([high, low]));
+    }
+    false
 }
 
 /// The size and colour space of a JPEG from its header, without decoding its pixels, and whether
@@ -467,6 +483,23 @@ mod tests {
                 ..ImagesToPdfOptions::default()
             }
         );
+    }
+
+    #[test]
+    fn only_a_grey_or_rgb_jpeg_keeps_its_own_bytes() {
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
+            .encode(&[200; 4 * 4 * 3], 4, 4, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        assert!(is_gray_or_rgb(&jpeg));
+
+        let frame = jpeg
+            .windows(2)
+            .position(|pair| pair == [0xFF, 0xC0])
+            .unwrap();
+        jpeg[frame + 9] = 4;
+        assert!(!is_gray_or_rgb(&jpeg), "a CMYK frame is re-encoded");
+        assert!(!is_gray_or_rgb(b"not a jpeg"));
     }
 
     #[test]
