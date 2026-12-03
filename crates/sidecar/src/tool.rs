@@ -8,6 +8,9 @@ pub enum Tool {
 }
 
 impl Tool {
+    /// Every program the app ships.
+    pub const ALL: [Self; 2] = [Self::Ffmpeg, Self::Qpdf];
+
     /// The file name without extension, as in `deps/sidecars.json` and Tauri's `externalBin`.
     pub fn binary(self) -> &'static str {
         match self {
@@ -17,9 +20,7 @@ impl Tool {
     }
 
     pub(crate) fn from_binary(binary: &str) -> Option<Self> {
-        [Self::Ffmpeg, Self::Qpdf]
-            .into_iter()
-            .find(|tool| tool.binary() == binary)
+        Self::ALL.into_iter().find(|tool| tool.binary() == binary)
     }
 
     /// Put before the operation's arguments. FFmpeg reads nothing from the terminal, refuses to

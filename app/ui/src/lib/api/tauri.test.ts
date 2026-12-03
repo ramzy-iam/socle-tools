@@ -14,6 +14,7 @@ import type {
   JobItemState as EngineJobItemState,
   JobProgress as EngineJobProgress,
   SettingsView,
+  StorageUsage,
   ToolInfo,
 } from '../bindings'
 import type { FileDragEvent, JobItemStateEvent, JobProgressEvent } from './api'
@@ -39,6 +40,9 @@ const { commands, events } = vi.hoisted(() => ({
     list_jobs: vi.fn(),
     clear_finished: vi.fn(),
     reveal_in_folder: vi.fn(),
+    get_storage_usage: vi.fn(),
+    clear_storage: vi.fn(),
+    free_up_space: vi.fn(),
   },
   events: {
     job_progress: vi.fn(),
@@ -70,6 +74,9 @@ const USED_COMMANDS = [
   'list_jobs',
   'clear_finished',
   'reveal_in_folder',
+  'get_storage_usage',
+  'clear_storage',
+  'free_up_space',
 ] as const
 
 beforeEach(() => {
@@ -832,12 +839,50 @@ describe('JOB-04: the tool screen chooses where results go', () => {
   })
 })
 
+describe('JOB-09: the storage commands go through Rust', () => {
+  it('storage commands call Rust', async () => {
+    const usage: StorageUsage = {
+      categories: [
+        { id: 'components', bytes: 74_000_000, removable: true },
+        { id: 'temporary', bytes: 41_000_000, removable: true },
+        { id: 'logs', bytes: 16_000_000, removable: true },
+        { id: 'job-history', bytes: 7_000_000, removable: true },
+        { id: 'assistant-activity', bytes: 5_000_000, removable: true },
+        { id: 'essential', bytes: 169_000_000, removable: false },
+      ],
+    }
+    const cleared: StorageUsage = {
+      categories: usage.categories.map((category) =>
+        category.id === 'temporary' ? { ...category, bytes: 0 } : category,
+      ),
+    }
+    const freed: StorageUsage = {
+      categories: usage.categories.map((category) =>
+        category.removable ? { ...category, bytes: 0 } : category,
+      ),
+    }
+    commands.get_storage_usage.mockResolvedValue(usage)
+    commands.clear_storage.mockResolvedValue(cleared)
+    commands.free_up_space.mockResolvedValue(freed)
+
+    const api = createTauriApi(createMockApi())
+
+    expect(await api.get_storage_usage()).toEqual(usage)
+    expect(await api.clear_storage('temporary')).toEqual(cleared)
+    expect(await api.free_up_space()).toEqual(freed)
+
+    expect(commands.get_storage_usage).toHaveBeenCalledOnce()
+    expect(commands.clear_storage).toHaveBeenCalledWith('temporary')
+    expect(commands.free_up_space).toHaveBeenCalledOnce()
+  })
+})
+
 describe('the mock keeps answering everything the backend does not do yet', () => {
   it('reaches the mock for a command the backend does not have', async () => {
     const api = createTauriApi(createMockApi())
     commands.list_tools.mockClear()
 
-    expect((await api.get_storage_usage()).categories.length).toBeGreaterThan(0)
+    expect((await api.list_assistants()).length).toBeGreaterThan(0)
     expect(commands.list_tools).not.toHaveBeenCalled()
   })
 

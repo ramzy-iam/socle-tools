@@ -557,7 +557,6 @@ storage-remove-category = Supprimer { $name }
 storage-clearing = Suppression…
 storage-cleared = { $size } libérés. Vos fichiers et résultats n'ont pas été touchés.
 storage-nothing-to-free = Plus rien à libérer. Vos fichiers et résultats n'ont pas été touchés.
-storage-error = Impossible de libérer l'espace. Vos fichiers n'ont pas été touchés. Réessayez.
 storage-components-name = Composants téléchargés
 storage-components-description = Des éléments ajoutés plus tard par certains outils. Téléchargés à nouveau seulement si vous en avez besoin.
 storage-temporary-name = Fichiers temporaires
@@ -580,6 +579,8 @@ storage-confirm-title = Libérer { $size } ?
 storage-confirm-body = Les fichiers temporaires, les journaux, l'historique des tâches, l'activité des assistants et les composants téléchargés seront supprimés. Vos fichiers et résultats ne sont jamais touchés. Les composants seront téléchargés à nouveau seulement si un outil en a besoin.
 storage-confirm-cancel = Annuler
 storage-confirm-action = Libérer
+error-storage-not-removable = L'application elle-même ne peut pas être supprimée.
+error-storage-failed = Certains fichiers n'ont pas pu être supprimés. Réessayez, ou redémarrez l'application.
 dialog-close = Fermer
 
 output-folder-title = Destination des résultats

@@ -99,7 +99,7 @@ _Acceptance criteria are written when this version starts._
 Refs: PLAN §5
 
 ### JOB-09 Free up space used by the app
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-07
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-07
 
 As a user, I see how much space Socle Tools uses and clear what is not essential, so that I get disk space back without breaking the app or touching my files.
 

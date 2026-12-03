@@ -554,7 +554,6 @@ storage-remove-category = Remove { $name }
 storage-clearing = Clearing…
 storage-cleared = { $size } freed. Your files and results were not touched.
 storage-nothing-to-free = Nothing left to free. Your files and results were not touched.
-storage-error = Could not free space. Your files are untouched. Try again.
 storage-components-name = Downloaded components
 storage-components-description = Extra parts some tools added later. Downloaded again only if you need them.
 storage-temporary-name = Temporary files
@@ -577,6 +576,8 @@ storage-confirm-title = Free up { $size }?
 storage-confirm-body = Temporary files, logs, job history, assistant activity and downloaded components will be deleted. Your files and results are never touched. Components download again only if a tool needs them.
 storage-confirm-cancel = Cancel
 storage-confirm-action = Free up
+error-storage-not-removable = The app itself cannot be removed.
+error-storage-failed = Some files could not be removed. Try again, or restart the app.
 dialog-close = Close
 
 output-folder-title = Where results go

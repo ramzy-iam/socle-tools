@@ -29,6 +29,8 @@ import type {
   Settings,
   SettingsChanges,
   StartJobInput,
+  StorageCategoryId,
+  StorageUsage,
   ToolDescriptor,
 } from './api'
 
@@ -246,6 +248,18 @@ export function createTauriApi(fallback: AppApi): AppApi {
 
     async set_settings(changes: SettingsChanges): Promise<Settings> {
       return toSettings(await commands.set_settings(toSettingsChanges(changes)))
+    },
+
+    async get_storage_usage(): Promise<StorageUsage> {
+      return commands.get_storage_usage()
+    },
+
+    async clear_storage(category: StorageCategoryId): Promise<StorageUsage> {
+      return commands.clear_storage(category)
+    },
+
+    async free_up_space(): Promise<StorageUsage> {
+      return commands.free_up_space()
     },
 
     async open_logs_folder(): Promise<void> {

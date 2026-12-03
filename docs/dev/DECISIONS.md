@@ -4,16 +4,8 @@ Decisions taken while building, story by story, with why. Product decisions agre
 
 ## Open points for the maintainer
 
-- Welcome light/dark toggle: the code and its tests have it, the prototype and the story do not; decide whether it stays or goes. (#13)
-- "Browse all tools" opens an "All tools" page listing every tool by category; the prototype opens the PDF category page. (#14)
-- Sidebar "Download" opens a Download category page; the prototype opens the Download video tool directly. (#14)
-- The prototype sidebar shows "Privacy" (a 0.3 category); the app leaves it out, as criterion 5 asks. (#14)
-- The palette field is named "Command palette" with the placeholder "Search tools and actions"; the prototype names it "Search" with no placeholder. (#14)
-- Home shows Ctrl then K on Windows/Linux, Cmd then K on macOS; the prototype always shows the macOS keys. (#14)
-- Home drop card active icon: the prototype draws it white on pink, the code uses `pine-950` on pink (white on pink is only about 2.3:1). (#15)
-- Dropped screen summary: the prototype writes the format ("2 images (HEIC)"), the code writes "2 images". (#15)
-- The prototype has no state for drag feedback on non-Home screens or the drop notices; if wanted, the prototype and story need that state first. (#15)
-- Folders are not opened on drop; a dropped folder is listed as unreadable. (#15)
+- Sidebar "Download": decided, the app opens the Download video tool directly as the prototype does (a category page with one tool is a wasted click); interface change pending. (#14, #25)
+- Dropped screen summary: decided, the app shows the format as the prototype does ("2 images (HEIC)"); interface change pending. (#15, #25)
 - A brief system-theme flash before the saved theme applies at start, and a light flash before settings load for a forced-dark user, are left as is. (#12, #13)
 - Panics are not written to the logs; the maintainer chose to leave it out. (#4)
 - Sidecar licences are not checked against the allow list; FFmpeg is GPL by design and no story owns that list yet. (#8)
@@ -222,6 +214,30 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **Exact paths, no folders for inputs**: a file is accepted only if that exact path was given. A picked folder is only accepted as an output folder (tool screen or Settings), never as a source of input files.
 - **`classify_files` answers `path-not-allowed` per file**, like its other per-file errors; `start_job` and `set_settings` refuse the whole call. The folder saved in Settings is trusted at job time because it was checked when saved.
 - **Device paths are refused even when given** (`path-not-local`, through the engine's `is_device`); a network share the user drops or picks is accepted (PLAN §14).
+
+### Settled open points (#25)
+
+The maintainer asked to settle the points that had a clear answer, choosing what keeps the app intuitive and fast, without updating the prototype. Where the app and the prototype differ on the points below, the app is the reference.
+
+- **The welcome light/dark switch stays**: the user sets the theme once, at the moment it matters. START-02 now has the criterion.
+- **"Browse all tools" opens the "All tools" page**: one place shows every tool.
+- **The sidebar lists only categories with a tool in the current release** (Privacy comes with 0.3): no empty page.
+- **The command palette keeps its accessible name "Command palette" and the placeholder "Search tools and actions"**: a screen reader needs the name, sighted users the hint.
+- **Home shows Ctrl then K on Windows and Linux, Cmd then K on macOS**: the keys of the system in use.
+- **The active Home drop card icon stays `pine-950` on pink**: white on pink is only about 2.3:1.
+- **Drag feedback on other screens and the drop notices stay as the app draws them**; the prototype is not extended for them.
+- **A dropped folder stays refused in 0.1**, listed as unreadable with its message; opening it is START-10 (0.2).
+
+### JOB-09 Free up space used by the app (#26)
+
+- **The three commands return the usage after clearing**, so the interface shows the "space recovered" by diffing before and after; Rust sends no separate "recovered" number. Where: `storage.rs`.
+- **`essential` measures the running executable, the programs bundled next to it (`Tool::ALL` from `socle-sidecar`), `settings.json` and the database**, never the whole folder of the executable, which on Linux is a shared one such as `/usr/bin`. It is the only category with `removable: false`. Where: ARCHITECTURE §11, `storage.rs`.
+- **`job-history` and `assistant-activity` report 0 bytes and `removable: true`**, because their database tables arrive with JOB-07 and MCP-05; clearing them is a no-op. Where: `storage.rs`.
+- **Clearing `essential` is refused with the new code `storage-not-removable`**, and a second new code `storage-failed` covers a panicked worker thread or a folder that could not be emptied; the interface agent adds both to `ERROR_CODES` and the locales. Where: `storage.rs`, `locales.rs`.
+- **Measuring walks folders without following links** (`DirEntry::file_type`), skips a file that disappears mid-walk, and counts an absent folder as zero. Clearing reuses `socle_store::cache::clean` (which never follows links) and a `remove_entry` helper exposed from that module for the log files. Where: `store::cache`, `storage.rs`.
+- **Log clearing keeps the newest log file**, which the logger holds open; the others are removed. The daily file is named `socle-tools.<date>.log` after the logger's clock, so it is found by its last write rather than by name. Where: `storage.rs`.
+- **The paths are resolved once in `storage::start` and kept in a `StoragePaths` managed state**, so the commands touch only the folders the app resolved and never a path the interface sends. Where: `storage.rs`.
+- **Measuring and clearing run in `spawn_blocking`**, so walking the disk stays off the async runtime. Where: `storage.rs`.
 
 ### START-06 Use the app with the keyboard and a screen reader (#27)
 
