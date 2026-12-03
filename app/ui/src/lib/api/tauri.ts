@@ -58,26 +58,34 @@ export function mediaKindOf(kind: EngineFileKind | null): FileKind {
   return kind ? MEDIA_KIND[kind] : 'other'
 }
 
+// The engine knows its operations; the screens know their tool ids.
+function screenToolId(operation: string): string {
+  return findToolByOperation(operation)?.tool.id ?? operation
+}
+
 interface TrackedJob {
   createdAt: string
   finished: boolean
+  /** The screen id of the tool, so a retry can give the new job the same tool. */
+  toolId: string
 }
 
 // Inside Tauri the job commands and events come from the Rust core; the fallback
 // keeps answering the commands the backend does not have yet.
 export function createTauriApi(fallback: AppApi): AppApi {
-  // Keeps createdAt stable while a job is in the queue, and remembers which jobs have
-  // finished so `clear_finished` can forget them.
+  // Keeps createdAt stable while a job is in the queue, and remembers its tool and
+  // which jobs have finished so `clear_finished` can forget them.
   const tracked = new Map<string, TrackedJob>()
   let failedStarts = 0
 
-  function remember(id: string, finished: boolean): TrackedJob {
+  function remember(id: string, toolId: string, finished: boolean): TrackedJob {
     const meta = tracked.get(id)
     if (meta) {
       meta.finished = finished
+      meta.toolId = toolId
       return meta
     }
-    const created = { createdAt: new Date().toISOString(), finished }
+    const created = { createdAt: new Date().toISOString(), finished, toolId }
     tracked.set(id, created)
     return created
   }
@@ -90,11 +98,12 @@ export function createTauriApi(fallback: AppApi): AppApi {
   }
 
   function toJob(job: EngineJob): Job {
-    const meta = remember(job.id, isFinished(job.state))
+    const toolId = screenToolId(job.tool_id)
+    const meta = remember(job.id, toolId, isFinished(job.state))
     const items = job.items.map(toJobItem)
     return {
       id: job.id,
-      toolId: findToolByOperation(job.tool_id)?.tool.id ?? job.tool_id,
+      toolId,
       state: job.state,
       origin: job.origin,
       items,
@@ -129,6 +138,31 @@ export function createTauriApi(fallback: AppApi): AppApi {
     }
   }
 
+  // A job the engine has just accepted: the queue shows it as soon as Rust returns its
+  // id, and `list_jobs` refreshes its items as they move on.
+  function queuedJob(id: string, toolId: string, files: readonly string[], origin: Job['origin']): Job {
+    const meta = remember(id, toolId, false)
+    return {
+      id,
+      toolId,
+      state: 'queued',
+      origin,
+      items: files.map((path) => ({
+        path,
+        state: 'queued',
+        progress: null,
+        output: null,
+        keptOriginal: false,
+        largerThanOriginal: false,
+        inputSize: null,
+        outputSize: null,
+        error: null,
+      })),
+      createdAt: meta.createdAt,
+      error: null,
+    }
+  }
+
   return {
     ...fallback,
 
@@ -154,31 +188,22 @@ export function createTauriApi(fallback: AppApi): AppApi {
           toOptions(input.options),
           input.outputFolder ?? null,
         )
-        const meta = remember(id, false)
-        return {
-          id,
-          toolId: input.toolId,
-          state: 'queued',
-          origin: 'user',
-          items: input.files.map((path) => ({
-            path,
-            state: 'queued',
-            progress: null,
-            output: null,
-            keptOriginal: false,
-            largerThanOriginal: false,
-            inputSize: null,
-            outputSize: null,
-            error: null,
-          })),
-          createdAt: meta.createdAt,
-          error: null,
-        }
+        return queuedJob(id, input.toolId, input.files, 'user')
       } catch (rejection) {
         // The command rejects with a bare code, and the tool pages do not surface a
         // thrown error: hand them a failed job so the queue shows the message.
         return failedStart(input, rejection)
       }
+    },
+
+    async retry_items(jobId: string, paths: string[]): Promise<Job> {
+      const source = tracked.get(jobId)
+      if (!source) {
+        // The queue only retries a job it is showing, which start_job or list_jobs recorded.
+        throw new Error(`retry_items: job ${jobId} is not in the queue`)
+      }
+      const id = await commands.retry_items(jobId, paths)
+      return queuedJob(id, source.toolId, paths, 'user')
     },
 
     async cancel_job(jobId: string): Promise<void> {

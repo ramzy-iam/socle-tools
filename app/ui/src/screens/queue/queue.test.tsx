@@ -382,7 +382,7 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
     expect(screen.getByRole('button', { name: 'Retry 2' })).toBeTruthy()
   })
 
-  it('retries only the failed files', async () => {
+  it('JOB-06 criterion 2: Retry runs only the failed item again', async () => {
     const retry = vi.spyOn(api, 'retry_items').mockResolvedValue(
       job({
         id: 'retried',
@@ -401,6 +401,17 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
       expect(retry).toHaveBeenCalledWith('batch', ['/photos/IMG_4031.HEIC', '/photos/IMG_4044.HEIC'])
     })
     expect(await screen.findByText('2 files')).toBeTruthy()
+  })
+
+  it('Retry says when there is nothing left to retry', async () => {
+    vi.spyOn(api, 'retry_items').mockRejectedValue('nothing-to-retry')
+    await showQueue([batch()])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry 2' }))
+
+    expect(
+      await screen.findByText('These files no longer need to be tried again. Start a new job if needed.'),
+    ).toBeTruthy()
   })
 })
 

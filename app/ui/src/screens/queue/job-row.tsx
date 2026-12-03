@@ -12,7 +12,8 @@ import { fileName, remainingMinutes } from './format'
 interface JobRowProps {
   job: Job
   busy: boolean
-  revealError: EngineError | null
+  /** The code Rust refused the last action on this row with; the row translates it. */
+  rowError: EngineError | null
   onCancel(job: Job): void
   onRetry(job: Job): void
   onReveal(job: Job): void
@@ -20,7 +21,7 @@ interface JobRowProps {
 
 const VISIBLE_OUTPUTS = 5
 
-export function JobRow({ job, busy, revealError, onCancel, onRetry, onReveal }: JobRowProps) {
+export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: JobRowProps) {
   const translator = useFluent()
   const { t } = translator
   const tool = findTool(job.toolId)
@@ -142,11 +143,11 @@ export function JobRow({ job, busy, revealError, onCancel, onRetry, onReveal }: 
         </ul>
       ) : null}
 
-      {revealError ? (
+      {rowError ? (
         <ul className="ms-11 flex flex-col gap-1.5 text-[13px]">
           <li className="flex items-center gap-2 text-destructive-text">
             <X className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 truncate">{describeError(revealError, t)}</span>
+            <span className="min-w-0 truncate">{describeError(rowError, t)}</span>
           </li>
         </ul>
       ) : null}

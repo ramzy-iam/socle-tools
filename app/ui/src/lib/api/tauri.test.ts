@@ -34,6 +34,7 @@ const { commands, events } = vi.hoisted(() => ({
     pick_files: vi.fn(),
     pick_folder: vi.fn(),
     start_job: vi.fn(),
+    retry_items: vi.fn(),
     cancel_job: vi.fn(),
     list_jobs: vi.fn(),
     clear_finished: vi.fn(),
@@ -64,6 +65,7 @@ const USED_COMMANDS = [
   'pick_files',
   'pick_folder',
   'start_job',
+  'retry_items',
   'cancel_job',
   'list_jobs',
   'clear_finished',
@@ -102,6 +104,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     commands.pick_files.mockResolvedValue([])
     commands.pick_folder.mockResolvedValue(null)
     commands.start_job.mockResolvedValue('7')
+    commands.retry_items.mockResolvedValue('8')
     commands.cancel_job.mockResolvedValue(null)
     commands.list_jobs.mockResolvedValue([])
     commands.clear_finished.mockResolvedValue(null)
@@ -117,6 +120,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.pick_files()
     await api.pick_folder()
     await api.start_job({ toolId: 'convert-images', files: ['/home/you/a.png'], options: {} })
+    await api.retry_items('7', ['/home/you/a.png'])
     await api.cancel_job('7')
     await api.list_jobs()
     await api.clear_finished()
@@ -131,6 +135,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.pick_files).toHaveBeenCalledOnce()
     expect(commands.pick_folder).toHaveBeenCalledOnce()
     expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/a.png'], {}, null)
+    expect(commands.retry_items).toHaveBeenCalledWith('7', ['/home/you/a.png'])
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
     expect(commands.list_jobs).toHaveBeenCalledOnce()
     expect(commands.clear_finished).toHaveBeenCalledOnce()
@@ -751,6 +756,47 @@ describe('JOB-03: a finished job opens its result inside Tauri', () => {
     await createTauriApi(createMockApi()).reveal_in_folder('/home/you/report-result.pdf')
 
     expect(commands.reveal_in_folder).toHaveBeenCalledWith('/home/you/report-result.pdf')
+  })
+})
+
+describe('JOB-06: retry the failed items through Rust', () => {
+  it('retry_items calls the Rust command and lists the new job', async () => {
+    commands.list_jobs.mockResolvedValue([
+      {
+        id: 'batch',
+        tool_id: 'image_convert',
+        origin: 'user',
+        state: 'done',
+        items: [
+          {
+            path: '/photos/IMG_4031.HEIC',
+            size: 1_000,
+            state: { state: 'failed', error: { code: 'file-damaged', args: {} } },
+            outputs: [],
+          },
+          {
+            path: '/photos/IMG_4020.HEIC',
+            size: 1_000,
+            state: { state: 'done' },
+            outputs: [],
+          },
+        ],
+      },
+    ] satisfies EngineJob[])
+    commands.retry_items.mockResolvedValue('retried')
+
+    const api = createTauriApi(createMockApi())
+    await api.list_jobs()
+    const retried = await api.retry_items('batch', ['/photos/IMG_4031.HEIC'])
+
+    expect(commands.retry_items).toHaveBeenCalledWith('batch', ['/photos/IMG_4031.HEIC'])
+    expect(retried).toMatchObject({
+      id: 'retried',
+      toolId: 'convert-images',
+      state: 'queued',
+      origin: 'user',
+    })
+    expect(retried.items.map((item) => item.path)).toEqual(['/photos/IMG_4031.HEIC'])
   })
 })
 
