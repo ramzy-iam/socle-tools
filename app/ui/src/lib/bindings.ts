@@ -7,6 +7,7 @@ export const commands = {
   pick_files: () => invoke<Array<string>>('pick_files'),
   pick_folder: () => invoke<string | null>('pick_folder'),
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),
+  count_pdf_pages: (path: string) => invoke<number>('count_pdf_pages', { path }),
   open_third_party_licenses: () => invoke<null>('open_third_party_licenses'),
   open_logs_folder: () => invoke<null>('open_logs_folder'),
   get_settings: () => invoke<SettingsView>('get_settings'),

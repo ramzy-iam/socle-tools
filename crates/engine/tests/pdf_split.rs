@@ -13,7 +13,9 @@ use std::time::Duration;
 
 use common::{Probe, Recorder, queue, wait_for_end};
 use lopdf::content::{Content, Operation as ContentOperation};
-use lopdf::{Document, Object, Stream, dictionary};
+use lopdf::{
+    Document, EncryptionState, EncryptionVersion, Object, Permissions, Stream, dictionary,
+};
 use serde_json::json;
 use socle_engine::files::FileKind;
 use socle_engine::job::{ItemState, Job, JobOrigin, JobState};
@@ -82,6 +84,23 @@ fn save(mut document: Document, folder: &Path, name: &str) -> PathBuf {
     let path = folder.join(name);
     document.save(&path).unwrap();
     path
+}
+
+fn protected(folder: &Path, name: &str, user_password: &str) -> PathBuf {
+    let mut document = pdf(&["secret".to_owned()]);
+    // The encryption key is derived from the file identifier.
+    let id = Object::string_literal(b"socle-test-file-id".to_vec());
+    document.trailer.set("ID", vec![id.clone(), id]);
+    let version = EncryptionVersion::V2 {
+        document: &document,
+        owner_password: "owner",
+        user_password,
+        key_length: 128,
+        permissions: Permissions::all(),
+    };
+    let state = EncryptionState::try_from(version).unwrap();
+    document.encrypt(&state).unwrap();
+    save(document, folder, name)
 }
 
 fn page_texts(document: &Document) -> Vec<String> {
@@ -233,4 +252,23 @@ async fn a_cancelled_split_leaves_no_folder() {
 
     assert_eq!(job.state, JobState::Cancelled);
     assert_eq!(files_in(folder.path()), ["report.pdf"]);
+}
+
+#[test]
+fn page_count_of_a_twenty_page_pdf_is_twenty() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = save(pdf(&labels(20)), folder.path(), "report.pdf");
+
+    assert_eq!(socle_engine::pdf::page_count(&path).unwrap(), 20);
+}
+
+#[test]
+fn page_count_of_an_encrypted_pdf_gives_pdf_encrypted() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = protected(folder.path(), "locked.pdf", "open-me");
+
+    assert_eq!(
+        socle_engine::pdf::page_count(&path).unwrap_err().code,
+        "pdf-encrypted"
+    );
 }

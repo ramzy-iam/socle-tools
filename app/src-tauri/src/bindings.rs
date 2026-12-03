@@ -69,6 +69,7 @@ commands! {
     dialogs::pick_files() -> Vec<PathBuf>;
     dialogs::pick_folder() -> Option<PathBuf>;
     files::classify_files(paths: Vec<PathBuf>) -> Vec<ClassifiedFile>;
+    files::count_pdf_pages(path: PathBuf) -> u32;
     licenses::open_third_party_licenses() -> ();
     logs::open_logs_folder() -> ();
     settings::get_settings() -> SettingsView;

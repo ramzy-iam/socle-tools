@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::future::Future;
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 
 use serde::Serialize;
@@ -103,16 +103,21 @@ pub struct Item {
 impl Item {
     /// Opens the original read-only.
     pub fn open(&self) -> Result<File, OpError> {
-        File::open(&self.path).map_err(|error| {
-            tracing::debug!(error = %error, "original not opened");
-            let code = match error.kind() {
-                ErrorKind::NotFound => "file-missing",
-                ErrorKind::PermissionDenied => "permission-denied",
-                _ => FILE_UNREADABLE,
-            };
-            OpError::new(code)
-        })
+        open_read_only(&self.path)
     }
+}
+
+/// Opens a file read-only; the codes are the ones the interface already translates.
+pub fn open_read_only(path: &Path) -> Result<File, OpError> {
+    File::open(path).map_err(|error| {
+        tracing::debug!(error = %error, "original not opened");
+        let code = match error.kind() {
+            ErrorKind::NotFound => "file-missing",
+            ErrorKind::PermissionDenied => "permission-denied",
+            _ => FILE_UNREADABLE,
+        };
+        OpError::new(code)
+    })
 }
 
 /// A file an item produced, under its final name.

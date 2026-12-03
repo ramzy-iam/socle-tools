@@ -94,8 +94,8 @@ fn split(
 }
 
 fn every_page(item: &Item, ctx: &JobContext) -> Result<Vec<OutputFile>, OpError> {
+    let count = pdf::page_count(&item.path)?;
     let source = load(item)?;
-    let count = page_count(&source)?;
     let width = digits(count);
     let mut folder = ctx.create_output_folder(&pdf::title(&item.path))?;
     let mut outputs = Vec::with_capacity(count as usize);
@@ -114,8 +114,8 @@ fn every_page(item: &Item, ctx: &JobContext) -> Result<Vec<OutputFile>, OpError>
 }
 
 fn chosen_pages(item: &Item, ctx: &JobContext, pages: &[u32]) -> Result<Vec<OutputFile>, OpError> {
+    let count = pdf::page_count(&item.path)?;
     let source = load(item)?;
-    let count = page_count(&source)?;
     if pages.is_empty() || pages.iter().any(|number| !(1..=count).contains(number)) {
         return Err(OpError::new(OPTIONS_INVALID));
     }
@@ -125,16 +125,6 @@ fn chosen_pages(item: &Item, ctx: &JobContext, pages: &[u32]) -> Result<Vec<Outp
         .map_err(|error| output_error(&error))?;
     ctx.report(Progress::Percent(100));
     Ok(vec![output])
-}
-
-/// The page count of a document; a PDF with no pages cannot be split and is refused as damaged.
-fn page_count(source: &Document) -> Result<u32, OpError> {
-    let count = source.get_pages().len() as u32;
-    if count == 0 {
-        tracing::debug!("PDF without pages");
-        return Err(OpError::new(FILE_DAMAGED));
-    }
-    Ok(count)
 }
 
 /// A new document holding `numbers`, the one-based pages to keep, in that order, under one flat
