@@ -12,7 +12,6 @@ pub use crate::picture::Format;
 use crate::picture::{self, Encoding};
 use crate::queue::JOB_FAILED;
 
-/// HEIC and AVIF are read through libheif; the others through `image`.
 const ACCEPTS: &[FileKind] = &[
     FileKind::Jpeg,
     FileKind::Png,
@@ -24,8 +23,6 @@ const ACCEPTS: &[FileKind] = &[
     FileKind::Bmp,
 ];
 
-/// The options of `image_convert`. One struct with defaults gives both the JSON Schema (MCP) and
-/// the TypeScript type.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(default, deny_unknown_fields)]
 // The TypeScript type describes what the interface sends, where every field may be left out.
@@ -71,7 +68,6 @@ fn encoding(options: &serde_json::Value) -> Result<Encoding, OpError> {
     })
 }
 
-/// `#rrggbb` into a colour; anything else is refused.
 fn parse_colour(text: &str) -> Option<Rgb<u8>> {
     let hex = text.strip_prefix('#').filter(|hex| hex.len() == 6)?;
     let channel = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();

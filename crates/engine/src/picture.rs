@@ -72,7 +72,6 @@ impl Format {
     }
 }
 
-/// Upright pixels with what travels with them.
 pub struct Picture {
     pub pixels: DynamicImage,
     /// The colour profile, so colours stay right (iPhone photos are Display P3).
@@ -80,12 +79,10 @@ pub struct Picture {
     pub exif: Option<Exif>,
 }
 
-/// How a picture is written.
 pub struct Encoding {
     pub format: Format,
     /// 1 to 100, for JPG and AVIF.
     pub quality: u8,
-    /// What transparent areas become in a format without transparency.
     pub background: Rgb<u8>,
     /// Every metadata field, the position included; otherwise only the dates are kept.
     pub keep_metadata: bool,
@@ -160,8 +157,6 @@ fn decode_heif(path: &Path, exif: Option<Exif>) -> Result<Picture, OpError> {
     Ok(Picture { pixels, icc, exif })
 }
 
-/// The EXIF block of the original, if it has one that can be read; a picture without it is
-/// converted all the same.
 fn read_exif(path: &Path) -> Option<Exif> {
     // An unreadable file fails right after, when its pixels are decoded.
     let file = match File::open(path) {
@@ -180,7 +175,6 @@ fn read_exif(path: &Path) -> Option<Exif> {
     }
 }
 
-/// Writes the picture in its format into `output`.
 pub fn encode(
     picture: Picture,
     encoding: &Encoding,
@@ -206,7 +200,6 @@ pub fn encode(
         .map_err(|error| crate::output::output_error(&error))
 }
 
-/// Lays the picture on the background, for a format without transparency.
 fn flatten(pixels: DynamicImage, background: Rgb<u8>) -> DynamicImage {
     if !pixels.color().has_alpha() {
         return DynamicImage::ImageRgb8(pixels.into_rgb8());
