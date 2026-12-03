@@ -80,6 +80,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-images-pdf-description',
         icon: FileImage,
         accepts: ['image'],
+        operation: 'images_to_pdf',
       },
     ],
   },
