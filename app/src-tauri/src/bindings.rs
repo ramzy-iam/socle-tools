@@ -12,6 +12,7 @@ use ts_rs::{Config, TS, TypeVisitor};
 
 use crate::files::ClassifiedFile;
 use crate::settings::SettingsView;
+use crate::storage::{StorageCategoryId, StorageUsage};
 use crate::tools::ToolInfo;
 
 const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/src/lib/bindings.ts");
@@ -75,6 +76,9 @@ commands! {
     jobs::clear_finished() -> ();
     jobs::reveal_in_folder(path: PathBuf) -> ();
     tools::list_tools() -> Vec<ToolInfo>;
+    storage::get_storage_usage() -> StorageUsage;
+    storage::clear_storage(category: StorageCategoryId) -> StorageUsage;
+    storage::free_up_space() -> StorageUsage;
 }
 
 /// The one list of events Rust sends to the interface: each payload type under its name. It gives

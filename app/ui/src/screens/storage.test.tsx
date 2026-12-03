@@ -44,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('criterion 1: Settings → Storage shows every category and what is not removable', () => {
+describe('JOB-09 criterion 1: Storage lists each category with its size and the essential part as not removable', () => {
   it('lists temporary files, job history, assistant activity, logs, components and essential with their sizes', async () => {
     stubbedStorage()
     resetStores()
@@ -79,7 +79,7 @@ describe('criterion 1: Settings → Storage shows every category and what is not
   })
 })
 
-describe('criterion 2: Clear and Remove touch only their own category', () => {
+describe('JOB-09 criterion 2: Clear deletes only that category and updates its size', () => {
   it('clears temporary files alone and updates their size', async () => {
     stubbedStorage()
     resetStores()
@@ -115,7 +115,7 @@ describe('criterion 2: Clear and Remove touch only their own category', () => {
   })
 })
 
-describe('criterion 3: Free up space clears everything that can be freed after a confirmation', () => {
+describe('JOB-09 criterion 3: Free up space clears everything removable and shows the space recovered', () => {
   it('asks first, then clears every non-essential category and shows the space recovered', async () => {
     stubbedStorage()
     resetStores()
@@ -146,7 +146,23 @@ describe('criterion 3: Free up space clears everything that can be freed after a
   })
 })
 
-describe('criterion 4: files and results are never deleted', () => {
+describe('a refused clear shows its message', () => {
+  it('shows the translated reason the backend gives instead of swallowing it', async () => {
+    stubbedStorage()
+    vi.mocked(api.clear_storage).mockRejectedValueOnce('storage-failed')
+    resetStores()
+    renderApp('/settings/storage')
+
+    await screen.findByText('Socle Tools uses 312 MB')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Technical logs' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('Some files could not be removed. Try again, or restart the app.')
+    expect(within(rowOf('Clear Technical logs')).getByText(/^16 MB$/)).toBeTruthy()
+  })
+})
+
+describe('JOB-09 criterion 4: files and results are never deleted', () => {
   it('keeps the promise visible and only calls the storage commands', async () => {
     stubbedStorage()
     const pickFiles = vi.spyOn(api, 'pick_files')
