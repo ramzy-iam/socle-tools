@@ -285,14 +285,14 @@ The `sidecar` crate starts a tool with fixed arguments (never through a shell), 
 
 An operation describes a run with `Invocation`: options with `arg`, the job's files with `input` and `output`. Every argument reaches the tool on its own (`std::process::Command`, never a shell). Every file path must be absolute, so it never starts with `-` and a tool never reads it as an option (`-input.mp4` arrives as `C:\Videos\-input.mp4`); this also keeps FFmpeg from reading a name such as `concat:a` as a protocol. A relative path is refused rather than prefixed. On Windows the tool starts without a console window.
 
-The runner reports a percentage that only grows, 100 once the tool has finished, through a callback the operation connects to `JobContext::report`. Its errors are typed (`SidecarError`); the engine turns them into codes in one place (`engine::sidecar`): a missing, unpinned, altered or unstartable binary is `tool-missing`, a refusal by the guard `sidecar-unsafe-arguments`, a failed run `job-failed`. The app gives the engine its runner once at start (`sidecar::set_runner`).
+The runner reports a percentage that only grows, 100 once the tool has finished, through a callback the operation connects to `JobContext::report`. Its errors are typed (`SidecarError`); the engine turns them into codes in one place (`engine::sidecar`): a missing, unpinned, altered or unstartable binary is `tool-missing`, a refusal by the guard or a failed run `job-failed`. The app gives the engine its runner once at start (`sidecar::set_runner`).
 
 **Guard before every start.** An operation builds the argument list, but the runner checks it before starting the tool, so a mistake in one operation cannot reach an original:
 
 - The binary must match the SHA-256 that `deps/sidecars.json` pins for the target the app was built for. The manifest is embedded in the `sidecar` crate at build time and the binary is hashed before every start, so a sidecar replaced on disk is refused.
 - The runner receives the job's inputs and outputs separately from the options. It refuses to start if a path is not absolute, or if an output already exists: a fresh path reserved by the output rules (section 5.2) cannot be an original.
 - Options that write over a file are refused: `--replace-input` for qpdf; `-y` for FFmpeg (outputs are fresh paths that do not exist yet, so FFmpeg runs with `-n` and stops rather than overwrite).
-- A refusal is an internal error (`sidecar-unsafe-arguments`), logged with the operation id, and fails the job without touching any file.
+- A refusal is an internal error, logged as `sidecar-unsafe-arguments` with the operation id, and fails the item with `job-failed` without touching any file.
 - Tests run every preset of every operation through the guard, and check the originals' SHA-256 before and after (section 15).
 
 ### 6.2 Where sidecars live

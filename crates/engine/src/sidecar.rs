@@ -6,10 +6,6 @@ use crate::job::{CANCELLED, JobContext, Progress};
 use crate::operation::{OpError, TOOL_MISSING};
 use crate::queue::JOB_FAILED;
 
-/// Refused by the runner's guard before the tool started: a bug in the operation, never the
-/// user's doing (ARCHITECTURE §6.1).
-pub const SIDECAR_UNSAFE_ARGUMENTS: &str = "sidecar-unsafe-arguments";
-
 static RUNNER: OnceLock<Runner> = OnceLock::new();
 
 /// Tells the engine how to start the sidecars. The app calls it once at start; a later call is
@@ -49,9 +45,11 @@ fn op_error(operation: &'static str, error: &SidecarError) -> OpError {
             tracing::error!(operation, error = %error, "sidecar not started");
             TOOL_MISSING
         }
+        // A bug in the operation, never the user's doing: the log names it, the user sees a
+        // failed job (ARCHITECTURE §6.1).
         SidecarError::UnsafeArguments { .. } => {
-            tracing::error!(operation, error = %error, "sidecar refused by its guard");
-            SIDECAR_UNSAFE_ARGUMENTS
+            tracing::error!(operation, error = %error, "sidecar-unsafe-arguments");
+            JOB_FAILED
         }
         SidecarError::Cancelled { .. } => CANCELLED,
         SidecarError::Io { .. } | SidecarError::Failed { .. } => {
