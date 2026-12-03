@@ -143,14 +143,16 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
         </ul>
       ) : null}
 
-      {rowError ? (
-        <ul className="ms-11 flex flex-col gap-1.5 text-[13px]">
-          <li className="flex items-center gap-2 text-destructive-text">
-            <X className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 truncate">{describeError(rowError, t)}</span>
-          </li>
-        </ul>
-      ) : null}
+      <div role="status" className="ms-11 text-[13px]">
+        {rowError ? (
+          <ul className="flex flex-col gap-1.5">
+            <li className="flex items-center gap-2 text-destructive-text">
+              <X className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">{describeError(rowError, t)}</span>
+            </li>
+          </ul>
+        ) : null}
+      </div>
 
       {job.state === 'done' && outputs.length > 0 ? <OutputList items={outputs} /> : null}
 

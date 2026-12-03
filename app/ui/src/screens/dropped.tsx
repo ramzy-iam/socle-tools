@@ -65,7 +65,7 @@ export function DroppedScreen() {
       )}
 
       {unsupported.length > 0 ? (
-        <p className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
+        <p role="status" className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
           {t('dropped-unsupported', {
             names: unsupported.map((file) => fileName(file.path)).join(', '),
           })}
@@ -73,7 +73,7 @@ export function DroppedScreen() {
       ) : null}
 
       {unreadable.length > 0 ? (
-        <p className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
+        <p role="status" className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
           {t('dropped-unreadable', {
             names: unreadable.map((file) => fileName(file.path)).join(', '),
           })}
@@ -81,7 +81,7 @@ export function DroppedScreen() {
       ) : null}
 
       {error !== null ? (
-        <p className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
+        <p role="status" className="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning-text">
           {t(errorMessageKey(error))}
         </p>
       ) : null}

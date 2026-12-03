@@ -82,52 +82,58 @@ export function HomeSearch() {
         </span>
       </div>
 
-      {visible ? (
+      {visible && results.length === 0 ? (
+        <p
+          id={listId}
+          role="status"
+          className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-[14px] bg-popover px-2.5 py-2 text-start text-sm text-muted-foreground shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
+        >
+          {t('home-search-no-results')}
+        </p>
+      ) : null}
+
+      {visible && results.length > 0 ? (
         <div
           id={listId}
           role="listbox"
           aria-label={t('home-results-label')}
           className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-[14px] bg-popover p-1.5 text-start shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
         >
-          {results.length === 0 ? (
-            <p className="px-2.5 py-2 text-sm text-muted-foreground">{t('home-search-no-results')}</p>
-          ) : (
-            results.map((entry, index) => {
-              const Icon = entry.tool.icon
-              const isActive = index === active
-              return (
-                <button
-                  key={entry.tool.id}
-                  id={`${listId}-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={isActive}
-                  tabIndex={-1}
-                  className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-start hover:bg-accent ${
-                    isActive ? 'bg-accent' : ''
-                  }`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => openTool(index)}
-                  onMouseEnter={() => setActive(index)}
-                >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
-                    <Icon className="size-4" aria-hidden />
+          {results.map((entry, index) => {
+            const Icon = entry.tool.icon
+            const isActive = index === active
+            return (
+              <button
+                key={entry.tool.id}
+                id={`${listId}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={isActive}
+                tabIndex={-1}
+                className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-start hover:bg-accent ${
+                  isActive ? 'bg-accent' : ''
+                }`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => openTool(index)}
+                onMouseEnter={() => setActive(index)}
+              >
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{t(entry.tool.nameKey)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {t(entry.tool.descriptionKey)}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{t(entry.tool.nameKey)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {t(entry.tool.descriptionKey)}
-                    </span>
+                </span>
+                {isActive ? (
+                  <span className="shrink-0" aria-hidden>
+                    <Kbd>{t('palette-key-enter')}</Kbd>
                   </span>
-                  {isActive ? (
-                    <span className="shrink-0" aria-hidden>
-                      <Kbd>{t('palette-key-enter')}</Kbd>
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })
-          )}
+                ) : null}
+              </button>
+            )
+          })}
         </div>
       ) : null}
     </div>

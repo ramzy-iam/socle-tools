@@ -7,6 +7,7 @@ import { CATEGORIES, TOOLS } from '@/lib/catalog'
 import { createTranslator } from '@/lib/i18n/messages'
 import type { Job } from '@/lib/api/api'
 import { mockApi } from '@/lib/api/mock'
+import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { setReducedMotion } from '@/test/setup'
 import { renderApp, resetStores } from '@/test/render-app'
@@ -114,6 +115,56 @@ describe('criterion 3: light and dark meet WCAG 2.1 AA, and reduced motion remov
     const reduced =
       /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?animation: none !important;[\s\S]*?transition: none !important;/
     expect(styles).toMatch(reduced)
+  })
+
+  it('has no axe violation on Home with the search results open, in light and dark', async () => {
+    for (const theme of ['light', 'dark'] as const) {
+      resetStores({ theme })
+      const { container, unmount } = renderApp('/')
+      const input = await screen.findByRole('combobox', { name: 'What do you want to do?' })
+
+      fireEvent.change(input, { target: { value: 'smaller' } })
+      await screen.findByRole('listbox', { name: 'Matching tools' })
+
+      expect(document.documentElement.dataset.theme).toBe(theme)
+      expect(await violationsIn(container)).toEqual([])
+      unmount()
+    }
+  })
+
+  it('has no axe violation on a tool screen with dropped files listed, in light and dark', async () => {
+    for (const theme of ['light', 'dark'] as const) {
+      resetStores({ theme })
+      useDroppedFilesStore.getState().setFiles([
+        { path: 'C:\\Users\\you\\Documents\\scan.pdf', kind: 'pdf', format: 'pdf', error: null },
+        { path: 'C:\\Users\\you\\Documents\\photo.png', kind: 'image', format: 'png', error: null },
+      ])
+      useDroppedFilesStore.getState().assignToTool('compress-pdf')
+
+      const { container, unmount } = renderApp('/tools/pdf/compress-pdf')
+      await screen.findByRole('heading', { name: 'Compress PDF' })
+      await screen.findAllByTestId('file-row')
+
+      expect(document.documentElement.dataset.theme).toBe(theme)
+      expect(await violationsIn(container)).toEqual([])
+      unmount()
+    }
+  })
+
+  it('keeps the files-arriving highlight still when reduced motion is on', async () => {
+    setReducedMotion(true)
+    resetStores()
+    renderApp('/')
+    const card = (await screen.findByRole('heading', { name: 'Drop your files here' })).closest('section')
+
+    act(() => {
+      mockApi.simulateFileDrag({ type: 'enter' })
+    })
+
+    expect(card?.getAttribute('data-dragging')).toBe('true')
+    expect(card?.getAttribute('style')).toBeNull()
+    expect(card?.className).toContain('transition-[box-shadow]')
+    expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?transition: none !important;/)
   })
 
   it('shows the still mark without Replay when reduced motion is on', async () => {

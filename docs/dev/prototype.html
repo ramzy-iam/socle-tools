@@ -818,11 +818,12 @@ function metaTags(){const all=document.querySelector('input[name=clean][value=ev
 
 /* ---------- Screens ---------- */
 const S={};
-S.home={nav:'home',label:'Home',note:'<b>Home.</b> One place to start: drop files, or type what you want to do. Four common tasks as shortcuts; every tool stays one click away in the sidebar.',html:()=>`<div class="home">
+S.home={nav:'home',label:'Home',note:'<b>Home.</b> One place to start: drop files or choose them, or type what you want to do. Four common tasks as shortcuts; every tool stays one click away in the sidebar.',html:()=>`<div class="home">
  <h1 class="hello">Good afternoon</h1>
  <div class="launch" id="drop">
   <span class="big-ico">${ic('upload','xl')}</span>
   <h2>Drop your files here</h2><p>PDF, images or video. Nothing leaves this computer.</p>
+  <button class="btn btn-outline btn-sm" data-go="dropped">${ic('folder')}Choose files</button>
   <div class="or">or</div>
   <div class="ask" id="ask"><div class="input">${ic('search','lg')}<input id="ask-in" role="combobox" aria-expanded="false" aria-controls="ask-list" aria-label="What do you want to do?" placeholder="What do you want to do? Try “compress”, “HEIC”, “WhatsApp”…" autocomplete="off"><span class="keys"><kbd>⌘</kbd><kbd>K</kbd></span></div>
    <div class="results" id="ask-list" role="listbox" aria-label="Matching tools"></div></div>
@@ -973,9 +974,9 @@ S.palette={nav:'home',label:'Command palette',note:'<b>Command palette.</b> Ctrl
 /* other tool screens reuse the compress layout with their own options */
 const simple=(id,cat,catL,name,sub,icon,files,opts,cta)=>S[id]={nav:cat,label:name,hidden:true,note:`<b>${name}.</b> Same layout as every 0.1 tool.`,html:()=>`<div class="page">${crumb(cat,catL,name)}<div class="ph"><h1>${name}</h1><span class="sub">${sub}</span></div><div class="tool-layout"><div class="panel"><h2>Files</h2><div class="files">${files}</div><button class="add">${ic('plus')}Add files</button></div><div class="panel">${opts}${outRow()}<div class="actionbar"><button class="btn btn-primary btn-lg" data-go="queue" style="flex:1">${ic(icon)}${cta}</button></div></div></div></div>`};
 const seg=(l,a)=>`<h2>${l}</h2><div class="segmented" role="radiogroup" aria-label="${l}"><span class="thumb"></span>${a.map((x,i)=>`<button ${i?'tabindex="-1"':'class="on"'} role="radio" aria-checked="${!i}">${x}</button>`).join('')}</div>`;
-simple('merge-pdf','cat-pdf','PDF','Merge PDF','Drag to set the order.','layers',fileRow('part-1.pdf','6 pages')+fileRow('part-2.pdf','14 pages')+fileRow('annex.pdf','3 pages'),'<h2>Options</h2><div class="opt"><button class="switch on" role="switch" aria-checked="true" aria-labelledby="bm"></button><span id="bm">Add a bookmark per file</span></div>','Merge 3 PDFs');
+simple('merge-pdf','cat-pdf','PDF','Merge PDF','Drag, or use the arrow keys, to set the order.','layers',fileRow('part-1.pdf','6 pages')+fileRow('part-2.pdf','14 pages')+fileRow('annex.pdf','3 pages'),'<h2>Options</h2><div class="opt"><button class="switch on" role="switch" aria-checked="true" aria-labelledby="bm"></button><span id="bm">Add a bookmark per file</span></div>','Merge 3 PDFs');
 simple('pdf-images','cat-pdf','PDF','PDF to images','One image per page.','image',fileRow('brochure.pdf','5 pages'),seg('Format',['PNG','JPG','WEBP'])+seg('Resolution',['72 dpi','150 dpi','300 dpi']),'Make 5 images');
-simple('images-pdf','cat-pdf','PDF','Images to PDF','Photos of documents into one PDF.','image-pdf',fileRow('page-1.jpg','photo','image')+fileRow('page-2.jpg','photo','image'),seg('Page size',['A4','Letter','Fit image']),'Create PDF');
+simple('images-pdf','cat-pdf','PDF','Images to PDF','Photos of documents into one PDF. Drag, or use the arrow keys, to set the order.','image-pdf',fileRow('page-1.jpg','photo','image')+fileRow('page-2.jpg','photo','image'),seg('Page size',['A4','Letter','Fit image']),'Create PDF');
 simple('compress-images','cat-images','Images','Compress images','Lighter, same look.','shrink',fileRow('beach.jpg','5.2 MB','image')+fileRow('logo.png','840 KB','image'),'<h2>Level</h2>'+seg('Level',['Recommended','Strong']).replace('<h2>Level</h2>',''),'Compress 2 images');
 simple('resize-images','cat-images','Images','Resize images','Keep proportions.','resize',fileRow('beach.jpg','4032 × 3024','image'),seg('Resize by',['Longest side','Width','Percent'])+'<div class="field"><label for="px">Longest side</label><div class="input"><input id="px" value="1920"><span class="mono">px</span></div></div>','Resize 1 image');
 simple('convert-video','cat-video','Video and audio','Convert video','Play it on any device.','convert',fileRow('clip.mov','1080p · 2 min','film'),seg('Convert to',['MP4','MOV','MKV','WEBM','AVI']),'Convert video');
