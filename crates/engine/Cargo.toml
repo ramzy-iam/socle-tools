@@ -18,6 +18,7 @@ imagequant.workspace = true
 img-parts.workspace = true
 kamadak-exif.workspace = true
 libheif-rs.workspace = true
+lopdf.workspace = true
 mozjpeg.workspace = true
 oxipng.workspace = true
 infer.workspace = true

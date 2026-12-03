@@ -86,7 +86,11 @@ export type JobItem = { path: string,
 /**
  * The size of the original in bytes, so the interface can show what a job saved.
  */
-size: number, state: ItemState, outputs: Array<Output>, };
+size: number, state: ItemState, 
+/**
+ * In a job that combines its files into one (merge), that output is on the first item.
+ */
+outputs: Array<Output>, };
 
 /**
  * Sent when an item starts and when it ends.
@@ -109,6 +113,12 @@ export type JobProgress = { job_id: string, items: Array<ItemProgress>, };
 export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
+
+export type MergeOptions = { 
+/**
+ * Each original becomes a bookmark named after its file, pointing at its first page.
+ */
+bookmarks?: boolean, };
 
 export type Mode = "longest-side" | "width" | "height" | "percentage";
 

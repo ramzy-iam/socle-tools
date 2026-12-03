@@ -9,6 +9,7 @@ pub mod image_resize;
 pub mod job;
 pub mod operation;
 pub mod output;
+pub mod pdf_merge;
 mod picture;
 mod progress;
 pub mod queue;
