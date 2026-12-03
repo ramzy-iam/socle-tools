@@ -320,7 +320,9 @@ function checkInternalToolNames(localeFiles, report) {
       if (/^\s*#/.test(line)) return
       const match = INTERNAL_TOOL_NAMES.exec(line)
       if (match) {
-        report.errors.push(`locales/${file.locale}/main.ftl line ${index + 1}: names the internal tool "${match[1]}"`)
+        report.errors.push(
+          `locales/${file.locale}/main.ftl line ${index + 1}: names the internal tool "${match[1]}"`,
+        )
       }
     })
   }

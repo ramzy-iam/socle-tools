@@ -288,8 +288,10 @@ test('JOB-05 criterion 4: fails on an error code sent by Rust that has no messag
     'locales/en/main.ftl': 'error-disk-full = The disk is full.\n',
     'locales/fr/main.ftl': 'error-disk-full = Le disque est plein.\n',
     'app/ui/src/lib/errors.ts': errorsTs(['disk-full']),
-    'crates/engine/src/output.rs': 'pub const DISK_FULL: &str = "disk-full";\nconst SOURCE_LANGUAGE: &str = "en";\n',
-    'crates/engine/src/pdf.rs': 'fn run() -> Result<(), OpError> {\n    Err(OpError::new("pdf-encrypted"))\n}\n',
+    'crates/engine/src/output.rs':
+      'pub const DISK_FULL: &str = "disk-full";\nconst SOURCE_LANGUAGE: &str = "en";\n',
+    'crates/engine/src/pdf.rs':
+      'fn run() -> Result<(), OpError> {\n    Err(OpError::new("pdf-encrypted"))\n}\n',
     'crates/store/src/settings.rs': [
       'impl SettingsError {',
       '    pub fn code(&self) -> &str {',
