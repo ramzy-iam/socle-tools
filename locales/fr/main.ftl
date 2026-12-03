@@ -642,6 +642,7 @@ error-network-error = Le téléchargement s'est arrêté car la connexion a ét�
 error-download-failed = La vidéo n'a pas pu être téléchargée. Vérifiez le lien, puis réessayez.
 error-tool-missing = Une partie de l'application manque. Réinstallez Socle Tools, puis réessayez.
 error-job-failed = La tâche s'est arrêtée avant la fin. Réessayez.
+error-nothing-to-retry = Ces fichiers n’ont plus besoin d’être relancés. Lancez une nouvelle tâche si besoin.
 error-operation-panicked = L'outil s'est arrêté de façon inattendue pendant le traitement du fichier. Le fichier n'a pas été modifié. Réessayez, et signalez le problème s'il persiste.
 error-cancelled = Le travail a été annulé avant la fin.
 error-unknown = Un problème est survenu. Réessayez, et signalez-le s'il persiste.

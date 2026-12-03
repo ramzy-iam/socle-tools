@@ -428,3 +428,117 @@ async fn finished_job_lists_output_names_and_sizes_and_the_original_size() {
     assert!(queue.is_output(&folder.path().join("notes-compressed.txt")));
     assert!(!queue.is_output(&folder.path().join("notes.txt")));
 }
+
+#[cfg(debug_assertions)]
+#[tokio::test(start_paused = true)]
+async fn batch_of_twenty_with_two_damaged_writes_eighteen_results_and_lists_the_two_failures() {
+    let queue = Queue::new(
+        Arc::new(socle_engine::registry::Registry::builtin().unwrap()),
+        Recorder::default().sink(),
+    );
+    let folder = tempfile::tempdir().unwrap();
+    let names: Vec<String> = (0..20)
+        .map(|index| match index {
+            3 | 11 => format!("photo-{index}-fail.txt"),
+            _ => format!("photo-{index}.txt"),
+        })
+        .collect();
+    let paths = text_files(folder.path(), &names);
+
+    let job_id = queue
+        .submit(
+            "test_wait",
+            JobOrigin::User,
+            paths,
+            json!({ "seconds": 1 }),
+            None,
+        )
+        .await
+        .unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    let written: Vec<&PathBuf> = job
+        .items
+        .iter()
+        .flat_map(|item| &item.outputs)
+        .map(|output| &output.path)
+        .collect();
+    assert_eq!(written.len(), 18);
+    assert!(written.iter().all(|path| path.is_file()));
+    let failed: Vec<(usize, &str)> = job
+        .items
+        .iter()
+        .enumerate()
+        .filter_map(|(index, item)| match &item.state {
+            ItemState::Failed { error } => Some((index, error.code)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(failed, [(3, "test-wait-failed"), (11, "test-wait-failed")]);
+    assert_eq!(job.state, JobState::Done);
+}
+
+/// Fails on a file that says "broken", so a test can mend the file and retry it.
+fn copy_unless_broken() -> Box<dyn Operation> {
+    probe("text_mend", Resource::Cpu, |item, ctx| {
+        Box::pin(async move {
+            if fs::read_to_string(&item.path).unwrap() == "broken" {
+                return Err(OpError::new("file-damaged"));
+            }
+            Ok(vec![write_copy(&item, &ctx, "txt")?])
+        })
+    })
+}
+
+#[tokio::test(start_paused = true)]
+async fn retry_runs_only_the_failed_item_again_into_the_same_folder() {
+    let queue = queue(vec![copy_unless_broken()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let results = tempfile::tempdir().unwrap();
+    let paths = text_files(
+        folder.path(),
+        &["good.txt".to_owned(), "bad.txt".to_owned()],
+    );
+    fs::write(&paths[1], "broken").unwrap();
+    let first = run_to_end(
+        &queue,
+        "text_mend",
+        paths.clone(),
+        Some(results.path().to_path_buf()),
+    )
+    .await;
+    assert!(matches!(first.items[1].state, ItemState::Failed { .. }));
+
+    fs::write(&paths[1], "mended").unwrap();
+    let retried_id = queue
+        .retry(&first.id, &paths, JobOrigin::User)
+        .await
+        .unwrap();
+    let retried = wait_for_end(&queue, &retried_id).await;
+
+    let retried_paths: Vec<&PathBuf> = retried.items.iter().map(|item| &item.path).collect();
+    assert_eq!(retried_paths, [&paths[1]]);
+    assert_eq!(retried.items[0].state, ItemState::Done);
+    assert_eq!(
+        retried.items[0].outputs[0].path.parent(),
+        Some(results.path())
+    );
+    assert_eq!(entries(results.path()).len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn retry_refuses_a_path_that_did_not_fail_in_that_job() {
+    let queue = queue(vec![copy_unless_broken()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["good.txt".to_owned()]);
+    let job = run_to_end(&queue, "text_mend", paths.clone(), None).await;
+
+    let elsewhere = folder.path().join("other.txt");
+    let refused = queue
+        .retry(&job.id, &[paths[0].clone(), elsewhere], JobOrigin::User)
+        .await
+        .unwrap_err();
+
+    assert_eq!(refused.code, "nothing-to-retry");
+    assert_eq!(queue.list().len(), 1);
+}

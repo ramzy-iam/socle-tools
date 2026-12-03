@@ -25,6 +25,7 @@ pub const JOB_NO_FILES: &str = "job-no-files";
 pub const JOB_UNKNOWN: &str = "job-unknown";
 pub const JOB_FAILED: &str = "job-failed";
 pub const OPERATION_PANICKED: &str = "operation-panicked";
+pub const NOTHING_TO_RETRY: &str = "nothing-to-retry";
 
 /// How many items of one resource kind run at the same time, across every job
 /// (ARCHITECTURE §5.3).
@@ -87,6 +88,9 @@ impl Slots {
 struct JobRecord {
     job: Mutex<Job>,
     cancellation: CancellationToken,
+    /// Kept so that failed items can run again with the same settings.
+    options: serde_json::Value,
+    output_folder: Option<PathBuf>,
 }
 
 impl JobRecord {
@@ -192,7 +196,7 @@ impl Queue {
             Arc::clone(&operation),
             paths,
             options.clone(),
-            output_folder,
+            output_folder.clone(),
         )
         .await?;
 
@@ -210,6 +214,8 @@ impl Queue {
                 items: items.iter().map(queued_item).collect(),
             }),
             cancellation: CancellationToken::new(),
+            options: options.clone(),
+            output_folder,
         });
         lock(&self.shared.jobs).push(Arc::clone(&record));
         tracing::info!(
@@ -227,6 +233,44 @@ impl Queue {
             options,
         ));
         Ok(id)
+    }
+
+    /// Runs the chosen failed items of a job again, as a new job with the same tool, options and
+    /// destination; the items already done stay as they are. Only paths of items that failed in
+    /// that job are taken, so a caller cannot slip another file in.
+    pub async fn retry(
+        &self,
+        job_id: &str,
+        paths: &[PathBuf],
+        origin: JobOrigin,
+    ) -> Result<String, OpError> {
+        let (tool_id, failed, options, output_folder) = {
+            let jobs = lock(&self.shared.jobs);
+            let record = jobs
+                .iter()
+                .find(|record| lock(&record.job).id == job_id)
+                .ok_or_else(|| OpError::new(JOB_UNKNOWN))?;
+            let job = lock(&record.job);
+            let failed: Vec<PathBuf> = job
+                .items
+                .iter()
+                .filter(|item| matches!(item.state, ItemState::Failed { .. }))
+                .filter(|item| paths.contains(&item.path))
+                .map(|item| item.path.clone())
+                .collect();
+            (
+                job.tool_id,
+                failed,
+                record.options.clone(),
+                record.output_folder.clone(),
+            )
+        };
+        if failed.is_empty() {
+            return Err(OpError::new(NOTHING_TO_RETRY));
+        }
+        tracing::info!(job = %job_id, items = failed.len(), "failed items retried");
+        self.submit(tool_id, origin, failed, options, output_folder)
+            .await
     }
 
     /// Items not started yet never start; running items stop at their next step. Cancelling a

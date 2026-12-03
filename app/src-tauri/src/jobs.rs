@@ -70,6 +70,27 @@ async fn submit(
         })
 }
 
+/// Runs the chosen failed items of a job again as a new job, with the same tool, options and
+/// destination; returns the new job id.
+#[tauri::command]
+pub async fn retry_items(
+    queue: State<'_, Queue>,
+    job_id: String,
+    paths: Vec<PathBuf>,
+) -> Result<String, String> {
+    retry(&queue, &job_id, &paths).await
+}
+
+async fn retry(queue: &Queue, job_id: &str, paths: &[PathBuf]) -> Result<String, String> {
+    queue
+        .retry(job_id, paths, JobOrigin::User)
+        .await
+        .map_err(|error| {
+            tracing::warn!(job = %job_id, code = error.code, "retry refused");
+            error.code.to_owned()
+        })
+}
+
 #[tauri::command]
 pub fn cancel_job(queue: State<'_, Queue>, job_id: String) -> Result<(), String> {
     cancel(&queue, &job_id)
