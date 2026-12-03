@@ -1,9 +1,7 @@
-use std::io::{self, Read, Write};
-use std::panic::{self, AssertUnwindSafe};
+use std::io::{Read, Write};
 
 use image::Rgb;
 use imagequant::RGBA;
-use mozjpeg::{ColorSpace, Compress};
 use oxipng::{BitDepth, ColorType, RawImage};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -13,9 +11,7 @@ use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
 use crate::operation::{Item, OpError, Operation, Resource, RunFuture, parse_options};
 use crate::output::{OutputFile, output_error};
-use crate::picture::{
-    self, Encoding, Format, IMAGE_ENCODE_FAILED, IMAGE_FORMAT_UNSUPPORTED, Picture,
-};
+use crate::picture::{self, Encoding, Format, IMAGE_FORMAT_UNSUPPORTED, Picture};
 use crate::queue::JOB_FAILED;
 
 const ACCEPTS: &[FileKind] = &[FileKind::Jpeg, FileKind::Png];
@@ -149,35 +145,7 @@ fn compress(
 /// The decoded pixels are re-encoded, so the orientation is already applied, as in a conversion.
 fn jpeg(picture: Picture, options: &CompressOptions) -> Result<Vec<u8>, OpError> {
     let Picture { pixels, icc, exif } = picture;
-    let (width, height) = (pixels.width() as usize, pixels.height() as usize);
-    let (color_space, bytes) = if pixels.color().has_color() {
-        (ColorSpace::JCS_RGB, pixels.to_rgb8().into_raw())
-    } else {
-        (ColorSpace::JCS_GRAYSCALE, pixels.to_luma8().into_raw())
-    };
-    let quality = options.level.jpeg_quality();
-    // mozjpeg reports a libjpeg error by unwinding: it is caught here so that it fails this
-    // picture with its own code (https://docs.rs/mozjpeg/0.10.13/mozjpeg/#panics).
-    let encoded = panic::catch_unwind(AssertUnwindSafe(|| -> io::Result<Vec<u8>> {
-        let mut compress = Compress::new(color_space);
-        compress.set_size(width, height);
-        compress.set_quality(quality);
-        let mut started = compress.start_compress(Vec::new())?;
-        // libjpeg refuses an empty profile.
-        if let Some(icc) = icc.as_deref().filter(|icc| !icc.is_empty()) {
-            started.write_icc_profile(icc);
-        }
-        started.write_scanlines(&bytes)?;
-        started.finish()
-    }));
-    let encoded = match encoded {
-        Ok(Ok(encoded)) => encoded,
-        Ok(Err(error)) => return Err(picture::encode_failed(&error)),
-        Err(_) => {
-            tracing::warn!("mozjpeg stopped on an error");
-            return Err(OpError::new(IMAGE_ENCODE_FAILED));
-        }
-    };
+    let encoded = picture::mozjpeg(&pixels, options.level.jpeg_quality(), icc.as_deref())?;
     picture::add_kept_exif(encoded, exif.as_ref(), Format::Jpg, options.keep_metadata)
 }
 

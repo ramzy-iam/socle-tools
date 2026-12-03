@@ -292,7 +292,7 @@ async fn batch_of_ten_with_one_failure_has_nine_done_and_one_failed_with_its_cod
     let done = job
         .items
         .iter()
-        .filter(|item| item.state == ItemState::Done)
+        .filter(|item| item.state == ItemState::Done { notice: None })
         .count();
     assert_eq!(done, 9);
     let ItemState::Failed { error } = &job.items[4].state else {
@@ -368,7 +368,7 @@ async fn operation_that_panics_fails_its_item_with_operation_panicked() {
         .unwrap();
     let job = wait_for_end(&queue, &job_id).await;
 
-    assert_eq!(job.items[0].state, ItemState::Done);
+    assert_eq!(job.items[0].state, ItemState::Done { notice: None });
     assert_eq!(
         job.items[1].state,
         ItemState::Failed {
@@ -519,7 +519,7 @@ async fn test_operation_fails_a_file_named_fail_with_its_code() {
         .unwrap();
     let job = wait_for_end(&queue, &job_id).await;
 
-    assert_eq!(job.items[0].state, ItemState::Done);
+    assert_eq!(job.items[0].state, ItemState::Done { notice: None });
     let copy = folder.path().join("photo-waited.txt");
     assert_eq!(
         job.items[0].outputs,
@@ -828,7 +828,7 @@ async fn combining_job_runs_once_on_every_file_in_order_and_gives_one_output() {
     assert_eq!(*calls.lock().unwrap(), [paths]);
     assert_eq!(job.state, JobState::Done);
     let states: Vec<&ItemState> = job.items.iter().map(|item| &item.state).collect();
-    assert_eq!(states, [&ItemState::Done; 3]);
+    assert_eq!(states, [&ItemState::Done { notice: None }; 3]);
     let outputs: Vec<&Output> = job.items.iter().flat_map(|item| &item.outputs).collect();
     assert_eq!(outputs.len(), 1);
     assert_eq!(

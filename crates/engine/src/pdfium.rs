@@ -4,10 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use pdfium_render::prelude::Pdfium;
 
 use crate::lock;
-use crate::operation::OpError;
-
-/// The code the app already gives for a part of itself that is missing.
-pub const TOOL_MISSING: &str = "tool-missing";
+use crate::operation::{OpError, TOOL_MISSING};
 
 static LIBRARY_FOLDER: OnceLock<PathBuf> = OnceLock::new();
 

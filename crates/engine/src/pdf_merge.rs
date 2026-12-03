@@ -1,5 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 
 use lopdf::{Bookmark, Dictionary, Document, Object, ObjectId, dictionary};
 use schemars::JsonSchema;
@@ -99,7 +98,7 @@ fn merge(
         let title = title(&item.path);
         let first_page = load(item)
             .and_then(|source| merged.append(source, &title))
-            .map_err(|error| named(error, &item.path))?;
+            .map_err(|error| error.named(&item.path))?;
         if bookmarks {
             merged
                 .document
@@ -448,16 +447,6 @@ fn merge_resources(merged: &mut Dictionary, source: &Document, resources: &Dicti
             }
         }
     }
-}
-
-/// Every item of a merge shares its error, so the error names the file that caused it.
-fn named(mut error: OpError, path: &Path) -> OpError {
-    if let Some(name) = path.file_name() {
-        error
-            .args
-            .insert("name", name.to_string_lossy().into_owned());
-    }
-    error
 }
 
 fn read_percent(read: usize, total: usize) -> u8 {

@@ -68,7 +68,12 @@ export type ItemProgress = { item: number, progress: Progress, };
  * The state of one item; a failed item carries its error, so one broken file does not stop a
  * batch.
  */
-export type ItemState = { "state": "queued" } | { "state": "running" } | { "state": "done" } | { "state": "failed", error: OpError, } | { "state": "cancelled" };
+export type ItemState = { "state": "queued" } | { "state": "running" } | { "state": "done", 
+/**
+ * Why a done item has no output: `not-smaller` when the result would not have been
+ * lighter than the original, so none was kept. Absent otherwise.
+ */
+notice?: OpError, } | { "state": "failed", error: OpError, } | { "state": "cancelled" };
 
 /**
  * A job as `list_jobs` returns it.
@@ -150,6 +155,10 @@ kept_original: boolean, };
 export type PageImageFormat = "png" | "jpg" | "webp";
 
 export type PageSize = "a4" | "letter" | "fit";
+
+export type PdfCompressLevel = "light" | "recommended" | "strong";
+
+export type PdfCompressOptions = { level?: PdfCompressLevel, };
 
 export type PdfToImagesOptions = { format?: PageImageFormat, 
 /**

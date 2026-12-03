@@ -15,6 +15,12 @@ use crate::output::OutputFile;
 use crate::queue::JOB_FAILED;
 
 pub const OPTIONS_INVALID: &str = "options-invalid";
+/// Returned by an operation whose result would not be lighter than the original, with the file's
+/// `name`: the queue ends the item done, with no output and this code as its notice, rather than
+/// failed. The operation keeps no output.
+pub const NOT_SMALLER: &str = "not-smaller";
+/// The code the app already gives for a part of itself that is missing: PDFium or a sidecar.
+pub const TOOL_MISSING: &str = "tool-missing";
 
 /// One feature of the engine, registered once in the [`Registry`](crate::registry::Registry).
 pub trait Operation: Send + Sync {
@@ -146,5 +152,15 @@ impl OpError {
             code,
             args: BTreeMap::new(),
         }
+    }
+
+    /// Names the file the error is about in the `name` argument, for the messages that show it.
+    #[must_use]
+    pub fn named(mut self, path: &Path) -> Self {
+        if let Some(name) = path.file_name() {
+            self.args
+                .insert("name", name.to_string_lossy().into_owned());
+        }
+        self
     }
 }

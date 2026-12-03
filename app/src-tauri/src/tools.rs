@@ -5,8 +5,9 @@ use anyhow::Context;
 use serde::Serialize;
 use socle_engine::files::FileKind;
 use socle_engine::operation::{Operation, Resource};
-use socle_engine::pdfium;
 use socle_engine::registry::Registry;
+use socle_engine::{pdfium, sidecar};
+use socle_sidecar::{Pins, Runner};
 use tauri::{App, Manager, State};
 use ts_rs::TS;
 
@@ -32,10 +33,13 @@ impl ToolInfo {
 
 /// The folder `tauri.build.conf.json` bundles the libraries under, and `pnpm fetch-deps` fills.
 const LIBRARIES: &str = "libraries";
+/// The folder `pnpm fetch-deps` places the sidecars in.
+const BINARIES: &str = "binaries";
 
 /// A duplicate operation id stops the start-up: the id is also the MCP tool name.
 pub fn start(app: &App) -> anyhow::Result<()> {
     pdfium::set_library_folder(library_folder(app)?);
+    sidecar::set_runner(runner()?);
     let registry = Registry::builtin().context("cannot list the operations")?;
     // Shared with the job queue (`jobs::start`).
     app.manage(Arc::new(registry));
@@ -53,6 +57,21 @@ fn library_folder(app: &App) -> anyhow::Result<PathBuf> {
         .resource_dir()
         .context("cannot find the app's resources folder")?;
     Ok(resources.join(LIBRARIES))
+}
+
+/// `pnpm tauri dev` runs the sidecars `pnpm fetch-deps` placed; an installed app, the ones Tauri's
+/// `externalBin` puts next to its executable (ARCHITECTURE §6.2).
+fn runner() -> anyhow::Result<Runner> {
+    let pins = Pins::bundled().context("cannot read the sidecar pins")?;
+    if cfg!(debug_assertions) {
+        let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(BINARIES);
+        return Ok(Runner::fetched(folder, pins));
+    }
+    let executable = std::env::current_exe().context("cannot find the running executable")?;
+    let folder = executable
+        .parent()
+        .context("the running executable has no folder")?;
+    Ok(Runner::new(folder.to_path_buf(), pins))
 }
 
 #[tauri::command]

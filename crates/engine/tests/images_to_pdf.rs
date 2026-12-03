@@ -168,7 +168,11 @@ async fn four_photos_become_one_pdf_with_one_upright_page_each_in_order() {
         folder.path().join("scan-1-document.pdf")
     );
     assert!(job.items[1..].iter().all(|item| item.outputs.is_empty()));
-    assert!(job.items.iter().all(|item| item.state == ItemState::Done));
+    assert!(
+        job.items
+            .iter()
+            .all(|item| item.state == ItemState::Done { notice: None })
+    );
     for (path, before) in [&first, &rotated, &third, &fourth].iter().zip(originals) {
         assert_eq!(fs::read(path).unwrap(), before, "original untouched");
     }

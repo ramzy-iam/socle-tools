@@ -11,6 +11,7 @@ pub mod job;
 pub mod operation;
 pub mod output;
 pub mod pdf;
+pub mod pdf_compress;
 pub mod pdf_merge;
 pub mod pdf_split;
 pub mod pdf_to_images;
@@ -19,6 +20,7 @@ mod picture;
 mod progress;
 pub mod queue;
 pub mod registry;
+pub mod sidecar;
 #[cfg(debug_assertions)]
 pub mod test_wait;
 
