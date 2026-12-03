@@ -79,14 +79,20 @@ impl Runner {
             () = cancellation.cancelled() => None,
             status = follow(child.as_mut(), tool, &mut on_progress) => Some(status.map_err(io_error)?),
         };
-        let Some(status) = status else {
+        let Some(exit) = status else {
             Box::into_pin(child.kill()).await.map_err(io_error)?;
             return Err(SidecarError::Cancelled { tool });
         };
-        if !status.success() {
-            return Err(SidecarError::Failed { tool, status });
+        if exit.status.success() {
+            return Ok(());
         }
-        Ok(())
+        if exit.unreadable_input {
+            return Err(SidecarError::UnreadableInput { tool });
+        }
+        Err(SidecarError::Failed {
+            tool,
+            status: exit.status,
+        })
     }
 
     fn program(&self, tool: Tool) -> PathBuf {
@@ -127,18 +133,25 @@ fn spawn(program: PathBuf, invocation: &Invocation) -> io::Result<Box<dyn ChildW
     command.spawn()
 }
 
+/// How the tool ended, and whether it said it could not read its input.
+struct Exit {
+    status: ExitStatus,
+    unreadable_input: bool,
+}
+
 /// Reads both outputs line by line until the tool closes them, then waits for its exit. Both are
 /// always read, so that a full pipe never blocks the tool.
 async fn follow(
     child: &mut dyn ChildWrapper,
     tool: Tool,
     on_progress: &mut (impl FnMut(u8) + Send),
-) -> io::Result<ExitStatus> {
+) -> io::Result<Exit> {
     let mut stdout = lines(child.stdout().take())?;
     let mut stderr = lines(child.stderr().take())?;
     let mut progress = FfmpegProgress::default();
     let mut reported: Option<u8> = None;
     let mut stderr_tail = VecDeque::with_capacity(STDERR_TAIL);
+    let mut unreadable_input = false;
     let (mut stdout_open, mut stderr_open) = (true, true);
 
     while stdout_open || stderr_open {
@@ -158,6 +171,10 @@ async fn follow(
                 None => stderr_open = false,
                 Some(line) => {
                     progress.read_stderr(&line);
+                    unreadable_input |= tool
+                        .unreadable_input_messages()
+                        .iter()
+                        .any(|message| line.contains(message));
                     if stderr_tail.len() == STDERR_TAIL {
                         stderr_tail.pop_front();
                     }
@@ -172,7 +189,10 @@ async fn follow(
         // Standard error names the files, so it is logged at debug level only (ARCHITECTURE §11).
         tracing::debug!(%tool, %status, stderr = ?stderr_tail, "sidecar failed");
     }
-    Ok(status)
+    Ok(Exit {
+        status,
+        unreadable_input,
+    })
 }
 
 fn lines<R: AsyncRead + Unpin>(stream: Option<R>) -> io::Result<Split<BufReader<R>>> {

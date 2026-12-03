@@ -19,6 +19,8 @@ pub const OPTIONS_INVALID: &str = "options-invalid";
 /// `name`: the queue ends the item done, with no output and this code as its notice, rather than
 /// failed. The operation keeps no output.
 pub const NOT_SMALLER: &str = "not-smaller";
+/// A file whose content the engine or a sidecar cannot read as its kind, with the file's `name`.
+pub const FILE_DAMAGED: &str = "file-damaged";
 /// The code the app already gives for a part of itself that is missing: PDFium or a sidecar.
 pub const TOOL_MISSING: &str = "tool-missing";
 

@@ -4,10 +4,9 @@ use std::path::Path;
 use lopdf::{Dictionary, Document, Object, ObjectId};
 
 use crate::files::FILE_UNREADABLE;
-use crate::operation::{Item, OpError, open_read_only};
+use crate::operation::{FILE_DAMAGED, Item, OpError, open_read_only};
 
 pub const PDF_ENCRYPTED: &str = "pdf-encrypted";
-pub const FILE_DAMAGED: &str = "file-damaged";
 
 /// What a page may take from the page tree above it. The originals' trees are replaced by one
 /// new tree, so each page first gets its own copy.

@@ -9,6 +9,7 @@ use socle_engine::image_convert::ConvertOptions;
 use socle_engine::image_resize::ResizeOptions;
 use socle_engine::images_to_pdf::ImagesToPdfOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
+use socle_engine::media_convert::MediaConvertOptions;
 use socle_engine::pdf_compress::PdfCompressOptions;
 use socle_engine::pdf_merge::MergeOptions;
 use socle_engine::pdf_split::SplitOptions;
@@ -133,6 +134,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<PdfCompressOptions>();
     visitor.visit::<SplitOptions>();
     visitor.visit::<PdfToImagesOptions>();
+    visitor.visit::<MediaConvertOptions>();
 }
 
 struct Command {
@@ -502,5 +504,9 @@ mod tests {
         assert!(
             bindings.contains("export type PdfCompressOptions = { level?: PdfCompressLevel, };")
         );
+        assert!(bindings.contains(
+            "export type VideoFormat = \"mp4\" | \"mov\" | \"mkv\" | \"avi\" | \"webm\";"
+        ));
+        assert!(bindings.contains("export type MediaConvertOptions = { format?: VideoFormat, };"));
     }
 }

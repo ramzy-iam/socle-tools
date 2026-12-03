@@ -8,6 +8,7 @@ pub mod image_convert;
 pub mod image_resize;
 pub mod images_to_pdf;
 pub mod job;
+pub mod media_convert;
 pub mod operation;
 pub mod output;
 pub mod pdf;

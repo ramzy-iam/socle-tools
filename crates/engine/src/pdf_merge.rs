@@ -7,9 +7,11 @@ use ts_rs::TS;
 
 use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
-use crate::operation::{Item, OpError, Operation, Resource, RunFuture, parse_options};
+use crate::operation::{
+    FILE_DAMAGED, Item, OpError, Operation, Resource, RunFuture, parse_options,
+};
 use crate::output::{OutputFile, output_error};
-use crate::pdf::{FILE_DAMAGED, MAX_TREE_DEPTH, carry_inherited, load, page, title};
+use crate::pdf::{MAX_TREE_DEPTH, carry_inherited, load, page, title};
 use crate::queue::JOB_FAILED;
 
 const ACCEPTS: &[FileKind] = &[FileKind::Pdf];
