@@ -223,7 +223,7 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **`classify_files` answers `path-not-allowed` per file**, like its other per-file errors; `start_job` and `set_settings` refuse the whole call. The folder saved in Settings is trusted at job time because it was checked when saved.
 - **Device paths are refused even when given** (`path-not-local`, through the engine's `is_device`); a network share the user drops or picks is accepted (PLAN §14).
 
-### JOB-09 Free up space used by the app (#25)
+### JOB-09 Free up space used by the app (#26)
 
 - **The three commands return the usage after clearing**, so the interface shows the "space recovered" by diffing before and after; Rust sends no separate "recovered" number. Where: `storage.rs`.
 - **`essential` measures the running executable, the programs bundled next to it (`Tool::ALL` from `socle-sidecar`), `settings.json` and the database**, never the whole folder of the executable, which on Linux is a shared one such as `/usr/bin`. It is the only category with `removable: false`. Where: ARCHITECTURE §11, `storage.rs`.
