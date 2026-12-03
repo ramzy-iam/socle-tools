@@ -31,6 +31,8 @@ const { commands, events } = vi.hoisted(() => ({
     set_settings: vi.fn(),
     open_logs_folder: vi.fn(),
     open_third_party_licenses: vi.fn(),
+    pick_files: vi.fn(),
+    pick_folder: vi.fn(),
     start_job: vi.fn(),
     cancel_job: vi.fn(),
     list_jobs: vi.fn(),
@@ -51,12 +53,16 @@ const { webview } = vi.hoisted(() => ({ webview: { onDragDropEvent: vi.fn() } })
 vi.mock('@tauri-apps/api/webview', () => ({ getCurrentWebview: () => webview }))
 
 const USED_COMMANDS = [
+  'pick_files',
+  'pick_folder',
   'list_tools',
   'classify_files',
   'get_settings',
   'set_settings',
   'open_logs_folder',
   'open_third_party_licenses',
+  'pick_files',
+  'pick_folder',
   'start_job',
   'cancel_job',
   'list_jobs',
@@ -85,12 +91,16 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
       expect(generated[name]).toBeTypeOf('function')
     }
 
+    commands.pick_files.mockResolvedValue([])
+    commands.pick_folder.mockResolvedValue(null)
     commands.list_tools.mockResolvedValue([])
     commands.classify_files.mockResolvedValue([])
     commands.get_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.set_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.open_logs_folder.mockResolvedValue(null)
     commands.open_third_party_licenses.mockResolvedValue(null)
+    commands.pick_files.mockResolvedValue([])
+    commands.pick_folder.mockResolvedValue(null)
     commands.start_job.mockResolvedValue('7')
     commands.cancel_job.mockResolvedValue(null)
     commands.list_jobs.mockResolvedValue([])
@@ -104,6 +114,8 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
     await api.open_third_party_licenses()
+    await api.pick_files()
+    await api.pick_folder()
     await api.start_job({ toolId: 'convert-images', files: ['/home/you/a.png'], options: {} })
     await api.cancel_job('7')
     await api.list_jobs()
@@ -116,7 +128,9 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.set_settings).toHaveBeenCalledWith({ theme: 'dark' })
     expect(commands.open_logs_folder).toHaveBeenCalledOnce()
     expect(commands.open_third_party_licenses).toHaveBeenCalledOnce()
-    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/a.png'], {})
+    expect(commands.pick_files).toHaveBeenCalledOnce()
+    expect(commands.pick_folder).toHaveBeenCalledOnce()
+    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/a.png'], {}, null)
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
     expect(commands.list_jobs).toHaveBeenCalledOnce()
     expect(commands.clear_finished).toHaveBeenCalledOnce()
@@ -448,9 +462,12 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
       options: { quality: 80 },
     })
 
-    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/photo.png'], {
-      quality: 80,
-    })
+    expect(commands.start_job).toHaveBeenCalledWith(
+      'image_convert',
+      ['/home/you/photo.png'],
+      { quality: 80 },
+      null,
+    )
     expect(started).toMatchObject({ id: '7', toolId: 'convert-images', state: 'queued', origin: 'user' })
     expect(started.items.map((item) => item.state)).toEqual(['queued'])
   })
@@ -650,9 +667,12 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
       options: { format: 'jpg' },
     })
 
-    expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/photo.png'], {
-      format: 'jpg',
-    })
+    expect(commands.start_job).toHaveBeenCalledWith(
+      'image_convert',
+      ['/home/you/photo.png'],
+      { format: 'jpg' },
+      null,
+    )
     expect(started).toMatchObject({ id: '9', toolId: 'convert-images', origin: 'user' })
   })
 
@@ -734,12 +754,44 @@ describe('JOB-03: a finished job opens its result inside Tauri', () => {
   })
 })
 
+describe('JOB-04: the tool screen chooses where results go', () => {
+  it('pick_files and pick_folder call the Rust commands', async () => {
+    commands.pick_files.mockResolvedValue(['/home/you/report.pdf'])
+    commands.pick_folder.mockResolvedValue('/home/you/Results')
+
+    const api = createTauriApi(createMockApi())
+
+    expect(await api.pick_files()).toEqual(['/home/you/report.pdf'])
+    expect(await api.pick_folder()).toBe('/home/you/Results')
+    expect(commands.pick_files).toHaveBeenCalledOnce()
+    expect(commands.pick_folder).toHaveBeenCalledOnce()
+  })
+
+  it('start_job passes the folder chosen on the tool screen', async () => {
+    commands.start_job.mockResolvedValue('12')
+
+    await createTauriApi(createMockApi()).start_job({
+      toolId: 'convert-images',
+      files: ['/home/you/photo.png'],
+      options: {},
+      outputFolder: '/home/you/Results',
+    })
+
+    expect(commands.start_job).toHaveBeenCalledWith(
+      'image_convert',
+      ['/home/you/photo.png'],
+      {},
+      '/home/you/Results',
+    )
+  })
+})
+
 describe('the mock keeps answering everything the backend does not do yet', () => {
   it('reaches the mock for a command the backend does not have', async () => {
     const api = createTauriApi(createMockApi())
     commands.list_tools.mockClear()
 
-    expect(await api.pick_folder()).toBeNull()
+    expect((await api.get_storage_usage()).categories.length).toBeGreaterThan(0)
     expect(commands.list_tools).not.toHaveBeenCalled()
   })
 

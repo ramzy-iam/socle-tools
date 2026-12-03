@@ -263,6 +263,7 @@ file-dimensions = { $width } × { $height } px
 remove-file = Remove { $name }
 move-file = Move { $name }
 output-folder = Saved next to the originals, never overwritten
+output-folder-in = Saved in { $folder }, never overwritten
 job-queued = Waiting to start
 job-progress = { $progress } %
 job-cancel = Cancel

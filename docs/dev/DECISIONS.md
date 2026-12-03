@@ -193,3 +193,10 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - **The opener plugin is called from Rust, not from the interface**, so the check above cannot be bypassed. Where: `app/src-tauri/src/jobs.rs`.
 - **Sizes come from Rust**: `JobItem.size` is read when the job is submitted, `Output.size` when the output is committed. The interface sums the outputs of an item for the "4.2 MB → 1.1 MB" line. Where: `crates/engine/src/queue.rs`, `crates/engine/src/output.rs`.
 - **A refused "Show in folder" shows its message in the job row**, in the row's existing error style; the prototype is unchanged.
+
+### JOB-04 Choose where results go (#21)
+
+- **System dialogs through `rfd`, not `tauri-plugin-dialog`**: `rfd` was already a dependency (startup failure dialog), so no new crate. `pick_files` and `pick_folder` open over the app window. FND-12 will record the picked paths in these same commands. Where: `app/src-tauri/src/dialogs.rs`.
+- **A folder chosen on a tool screen applies to that job only**: `start_job` takes an optional `output_folder`; when it is null, Rust uses the Settings folder, else writes next to each original. Settings is not changed from a tool screen. Where: `app/src-tauri/src/jobs.rs`, `app/ui/src/components/tool/use-tool-job.ts`.
+- **The output row shows where results will go**: the folder chosen on the screen, else the Settings folder ("Saved in …, never overwritten"), else "Saved next to the originals". Where: `OutputRow` in `app/ui/src/components/tool/tool-page.tsx`, prototype `outRow`.
+- **The output folder is not yet checked against the paths the user picked**; that is FND-12.

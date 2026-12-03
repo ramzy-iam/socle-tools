@@ -44,7 +44,7 @@ export function CompressPdfPage() {
             onChange={setLevel}
             columns={1}
           />
-          <OutputRow />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
           <Button
             className="w-full"

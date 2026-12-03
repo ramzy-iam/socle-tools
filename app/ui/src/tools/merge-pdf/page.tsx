@@ -36,7 +36,7 @@ export function MergePdfPage() {
             onChange={setBookmarks}
             disabled={tool.running}
           />
-          <OutputRow />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
           <Button
             className="w-full"

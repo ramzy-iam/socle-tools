@@ -70,6 +70,8 @@ export interface StartJobInput {
   files: string[]
   options?: Record<string, unknown>
   origin?: JobOrigin
+  /** The folder chosen on the tool screen; null means the Settings folder or next to the originals. */
+  outputFolder?: string | null
 }
 
 export interface DownloadQuality {
