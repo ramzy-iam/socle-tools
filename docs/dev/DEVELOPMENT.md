@@ -29,12 +29,14 @@ winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait
 winget install --id Rustlang.Rustup -e
 winget install --id OpenJS.NodeJS.LTS -e
 winget install --id pnpm.pnpm -e
+winget install --id Mozilla.sccache -e
 git config --global core.longpaths true
 ```
 
 - WebView2 is already present on Windows 11 and up-to-date Windows 10; otherwise `winget install --id Microsoft.EdgeWebView2Runtime -e`.
 - Close and reopen PowerShell, then check that `rustup default` shows a `-pc-windows-msvc` toolchain.
 - On Windows 11, a Dev Drive (Settings → System → Storage → Disks & volumes) makes Rust builds and `pnpm install` noticeably faster.
+- sccache shares one Rust build cache across every worktree: set the user environment variable `RUSTC_WRAPPER` to `sccache` (`[Environment]::SetEnvironmentVariable('RUSTC_WRAPPER', 'sccache', 'User')`), then close and reopen PowerShell.
 
 The engine reads HEIC and AVIF through libheif, a C library linked into the app (ARCHITECTURE §5.4). On Windows it comes from vcpkg, built statically with the libde265 (HEIC) and dav1d (AVIF) decoders; building it needs CMake and NASM:
 
@@ -90,7 +92,7 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 | Run the app with live reload | `pnpm tauri dev` |
 | Rust tests | `cargo test --workspace` |
 | Interface tests | `pnpm test` |
-| Everything CI checks, locally | `pnpm check` (`cargo fmt --check`, clippy with warnings as errors, cargo test, Prettier, type check, lint, interface tests, the tests of the scripts, locale check, licence check); it stops at the first failure |
+| Everything CI checks, locally | `pnpm check` (rust and scripts in parallel, then ui: `cargo fmt --check`, clippy with warnings as errors, cargo test, Prettier, type check, lint, interface tests, the tests of the scripts, locale check, licence check); `pnpm check --changed` runs only the groups the branch touched compared with `origin/dev` |
 | Locale check alone | `pnpm check-locales` |
 | Licence check alone | `pnpm check-licenses`: `cargo-deny` (licences, advisories, sources; duplicate crates only warn) and every npm package, against the one allow list in `deny.toml`. Needs the network for the advisory database |
 | Third-party notices | `pnpm third-party-licenses` writes `target/notices/THIRD_PARTY_LICENSES.txt` (Rust crates through `cargo-about`, npm production packages, fonts, sidecars from `deps/sidecars.json`) |
@@ -98,7 +100,11 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 | Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise. `cargo test` fails when the committed file is out of date |
 | Build an installer for this computer | `pnpm build`: `tauri build` with `app/src-tauri/tauri.build.conf.json`, which generates the third-party notices first and bundles them. A plain `pnpm tauri build` has no notices, and About cannot open them |
 
-FND-01 creates these scripts, except `fetch-deps` (FND-05), `bindings` (FND-06), `check-licenses`, `third-party-licenses` and `build` (FND-09); this table is their contract. A change to a command updates this table in the same pull request.
+FND-01 creates these scripts, except `fetch-deps` (FND-05), `bindings` (FND-06), `check-licenses`, `third-party-licenses` and `build` (FND-09), and `check` (a later build chore); this table is their contract. A change to a command updates this table in the same pull request.
+
+### Checks
+
+Run the smallest check for what you changed while working: `cargo test -p <crate> --test <file>` for a Rust test, `pnpm --filter socle-tools-ui exec vitest run <path>` for an interface test. Before committing, run `pnpm check --changed`, which runs only the groups (rust, ui, scripts) the branch touched compared with `origin/dev`. Run the full `pnpm check` once, before the pull request. Never run two full checks at the same time on one machine: the parallel load makes Vitest workers time out.
 
 The repository root is a pnpm workspace (`pnpm-workspace.yaml`) whose only package is `app/ui`; run every command from the root. Prettier leaves the brand assets, Markdown and generated bindings untouched (`.prettierignore`). Every text file uses LF line endings, whatever the local Git settings (`.gitattributes`).
 

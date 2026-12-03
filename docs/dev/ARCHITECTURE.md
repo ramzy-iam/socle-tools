@@ -114,6 +114,7 @@ socle-tools/
   scripts/
     fetch-deps                  downloads sidecars for a target and checks their SHA-256 (`pnpm fetch-deps`)
     update-sidecar-manifest     run by deps.yml: pins a new deps-<date> release in deps/sidecars.json
+    check                       the rust, ui and scripts groups of `pnpm check`, with `--changed`
     check-locales               reports missing or unused translation keys
     check-licenses              cargo-deny and the npm licence check (`pnpm check-licenses`)
     third-party-licenses        writes THIRD_PARTY_LICENSES.txt for installers (`pnpm third-party-licenses`)
