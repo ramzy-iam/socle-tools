@@ -12,6 +12,7 @@ use ts_rs::TS;
 use crate::files::{FILE_UNREADABLE, FileKind};
 use crate::job::JobContext;
 use crate::output::OutputFile;
+use crate::queue::JOB_FAILED;
 
 pub const OPTIONS_INVALID: &str = "options-invalid";
 
@@ -43,6 +44,27 @@ pub trait Operation: Send + Sync {
         options: serde_json::Value,
         ctx: &'a JobContext,
     ) -> RunFuture<'a>;
+    /// True for an operation that combines every file of a job into one output (merge): the
+    /// queue then calls [`run_combined`](Self::run_combined) once instead of `run` on each item.
+    fn combines_inputs(&self) -> bool {
+        false
+    }
+    /// Runs once on every item of a job, in the job's order, for an operation whose
+    /// `combines_inputs` is true. Outputs are named after the first item and go to its folder.
+    fn run_combined<'a>(
+        &'a self,
+        _items: Vec<Item>,
+        _options: serde_json::Value,
+        _ctx: &'a JobContext,
+    ) -> RunFuture<'a> {
+        Box::pin(async move {
+            tracing::error!(
+                operation = self.id(),
+                "operation that does not combine its inputs was run as one"
+            );
+            Err(OpError::new(JOB_FAILED))
+        })
+    }
 }
 
 /// `run` returns a boxed future so that operations stay usable as `dyn Operation`.

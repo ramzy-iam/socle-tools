@@ -27,6 +27,10 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - The IJG licence asks that the documentation of a binary say "this software is based in part on the work of the Independent JPEG Group"; the sentence is in `THIRD_PARTY_LICENSES.txt` with the licence, and may also belong in About. (IMG-02)
 - Hand test still open: compress real phone JPGs and screenshots (PNG) in the window, with and without lossy PNG, and check the saved size and the "kept the original" note once the screen is wired. (IMG-02)
 - Interface tests can time out when the machine is loaded: `assistants.test.tsx` "shows the access and offers Ask first or Full access" (JOB-01) and `extract-audio/page.test.tsx` MEDIA-03 (FND-12, while another build ran) each timed out once and passed on every rerun; to watch, and to fix (a longer timeout or lighter rendering) if CI (FND-11) shows it again.
+- A PDF protected by an owner password only (it opens without a password, with restrictions) is refused by Merge like any protected PDF, so that the author's restrictions are never dropped silently; the maintainer may prefer to merge such files. (PDF-01)
+- Merge drops the originals' own bookmarks, forms (AcroForm), named destinations and tags; links inside a file that use named destinations stop working in the result. Nesting the original bookmarks under each file's bookmark is possible later if users ask. (PDF-01)
+- lopdf brings second versions of `brotli-decompressor` (with `alloc-no-stdlib` and `alloc-stdlib`), `weezl` and `getrandom`; cargo-deny now warns of 17 duplicated crates. (PDF-01)
+- Hand test still open: merge real PDFs (a scan, a form, one with bookmarks) once the screen is wired, and open the result in Edge and Acrobat Reader. (PDF-01)
 
 ## By story
 
@@ -290,3 +294,15 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **The resize is a `picture` operation** (`picture::resize`), run in `spawn_blocking` like decode and encode, with cancellation checked between the three steps. Where: `picture.rs`, `image_resize.rs`.
 - **Existing error codes reused**: a resize failure maps to `image-encode-failed` ("The new picture could not be prepared"), and out-of-range options to `options-invalid`; no new locale key was added. Where: `image_resize.rs`.
 - **Dependencies are optimised in development builds** (`[profile.dev.package."*"] opt-level = 3`): unoptimised, the image libraries need minutes for one phone photo, which made both the tests and `pnpm tauri dev` unusable on real pictures. The app's own crates stay unoptimised, quick to rebuild and to debug; the first build after a clean takes longer. Where: workspace `Cargo.toml`.
+
+### PDF-01 Merge PDFs
+
+- **Combining operations are a flag and a second run method on `Operation`** (`combines_inputs`, `run_combined`), rather than a second trait or a `run` that takes a list: per-item operations and their tests stay unchanged, and PDF-05 (images to PDF) reuses it. Where: `operation.rs`, ARCHITECTURE §5.1.
+- **A combining job is one run in the queue, and its items share one state**: all done with the output on the first item, all failed with the same error, or all cancelled. The `Job` and `JobItem` shapes do not change, so the queue screen lists the one output as it does for any job; `JobContext` now covers a range of items and reports progress for each. Where: `queue.rs`, `job.rs`, ARCHITECTURE §5.3.
+- **The merged file is `<first file>-merged.pdf`, where the first file's outputs would go** (next to it, or in the chosen output folder), through the usual output rules: written to a hidden partial file, renamed only when the whole merge succeeded, never over an existing name. Where: `pdf_merge.rs`, ARCHITECTURE §5.2.
+- **The error of a merge names the file at fault** in its `name` argument (`pdf-encrypted`, `file-damaged`, and the file-opening codes), since every item carries it and the interface would otherwise name the first file. Where: `pdf_merge.rs`.
+- **Retrying a failed merge retries every file, in order**, as soon as one of its files is chosen: merging only the chosen ones would give another document. Where: `Queue::retry`.
+- **Bookmarks are on by default**, as on the screen; each original is a top-level bookmark titled with its file name without extension (UTF-16 when not ASCII), pointing at its first page, and the result opens with the bookmarks panel (`PageMode /UseOutlines`). The originals' bookmarks are dropped. Where: `pdf_merge.rs`.
+- **Any encrypted PDF is refused with `pdf-encrypted`**, including one lopdf can open with an empty password; lopdf's own decryption errors map to the same code, its I/O errors to `file-unreadable`, every other error to `file-damaged`. lopdf's messages are not logged, as they may quote the file's content. Where: `pdf_merge.rs`.
+- **Inherited page attributes are copied onto each page before renumbering** (MediaBox, CropBox, Resources, Rotate), since each original's page tree is replaced; the walk up the tree stops after 64 levels so a damaged file cannot loop. The result keeps the highest PDF version of its originals. Where: `pdf_merge.rs`.
+- **New dependency: `lopdf` 0.47 (MIT), without its default features except `rayon`** (no `chrono`), as ARCHITECTURE §5.4 planned: pure Rust, reads, writes and encrypts PDF. Where: workspace `Cargo.toml`.

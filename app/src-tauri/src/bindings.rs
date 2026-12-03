@@ -8,6 +8,7 @@ use socle_engine::image_compress::CompressOptions;
 use socle_engine::image_convert::ConvertOptions;
 use socle_engine::image_resize::ResizeOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
+use socle_engine::pdf_merge::MergeOptions;
 use socle_store::settings::SettingsChanges;
 use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
@@ -122,6 +123,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<ConvertOptions>();
     visitor.visit::<CompressOptions>();
     visitor.visit::<ResizeOptions>();
+    visitor.visit::<MergeOptions>();
 }
 
 struct Command {
@@ -469,5 +471,7 @@ mod tests {
         assert!(bindings.contains("background?: string, keep_metadata?: boolean, };"));
         assert!(bindings.contains("export type ResizeOptions = { mode?: Mode, "));
         assert!(bindings.contains("format?: Format | null, quality?: number, };"));
+        assert!(bindings.contains("export type MergeOptions = {"));
+        assert!(bindings.contains("bookmarks?: boolean, };"));
     }
 }

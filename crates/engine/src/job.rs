@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -73,6 +74,7 @@ pub struct JobItem {
     #[ts(type = "number")]
     pub size: u64,
     pub state: ItemState,
+    /// In a job that combines its files into one (merge), that output is on the first item.
     pub outputs: Vec<Output>,
 }
 
@@ -123,11 +125,12 @@ pub enum JobEvent {
 /// Receives every job event; the app forwards them to the interface.
 pub type EventSink = Arc<dyn Fn(JobEvent) + Send + Sync>;
 
-/// What an operation gets, for one item, to report progress, notice cancellation and create its
-/// outputs.
+/// What an operation gets, for one item or for every item of a combining job, to report
+/// progress, notice cancellation and create its outputs.
 #[derive(Clone)]
 pub struct JobContext {
-    item: usize,
+    /// The indices of the items this run works on; a combining run reports for each of them.
+    items: Range<usize>,
     cancellation: CancellationToken,
     progress: Arc<ProgressThrottle>,
     original: PathBuf,
@@ -136,14 +139,14 @@ pub struct JobContext {
 
 impl JobContext {
     pub(crate) fn new(
-        item: usize,
+        items: Range<usize>,
         cancellation: CancellationToken,
         progress: Arc<ProgressThrottle>,
         original: PathBuf,
         destination: PathBuf,
     ) -> Self {
         Self {
-            item,
+            items,
             cancellation,
             progress,
             original,
@@ -172,7 +175,9 @@ impl JobContext {
             Progress::Percent(value) => Progress::Percent(value.min(100)),
             Progress::Unknown => Progress::Unknown,
         };
-        self.progress.report(self.item, progress);
+        for item in self.items.clone() {
+            self.progress.report(item, progress);
+        }
     }
 
     /// Called between steps: once the job is cancelled, the operation returns this error and

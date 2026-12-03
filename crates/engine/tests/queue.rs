@@ -8,15 +8,17 @@
 mod common;
 
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use common::{Recorder, probe, queue, text_files, wait_for_end};
 use serde_json::json;
-use socle_engine::job::{ItemState, JobEvent, JobOrigin, JobState, Progress};
-use socle_engine::operation::{OpError, Operation, Output, Resource};
+use socle_engine::files::FileKind;
+use socle_engine::job::{ItemState, JobContext, JobEvent, JobOrigin, JobState, Progress};
+use socle_engine::operation::{Item, OpError, Operation, Output, Resource, RunFuture};
 use socle_engine::queue::{Queue, parallel_items};
 use socle_engine::registry::Registry;
 use tempfile::TempDir;
@@ -721,4 +723,235 @@ async fn running_job_cancelled_stops_within_two_seconds_and_is_marked_cancelled(
     assert!(cancelled_at.elapsed() < Duration::from_secs(2));
     assert_eq!(job.state, JobState::Cancelled);
     assert_eq!(job.items[0].state, ItemState::Cancelled);
+}
+
+type CombinedRun = Box<dyn Fn(Vec<Item>, JobContext) -> RunFuture<'static> + Send + Sync>;
+
+/// An operation that combines every file of a job, with its work given by each test.
+struct Combining {
+    run: CombinedRun,
+}
+
+impl Operation for Combining {
+    fn id(&self) -> &'static str {
+        "probe_combine"
+    }
+
+    fn accepts(&self) -> &'static [FileKind] {
+        &[FileKind::Unknown]
+    }
+
+    fn options_schema(&self) -> schemars::Schema {
+        schemars::json_schema!({ "type": "object" })
+    }
+
+    fn check_options(&self, _options: &serde_json::Value) -> Result<(), OpError> {
+        Ok(())
+    }
+
+    fn resource(&self) -> Resource {
+        Resource::Cpu
+    }
+
+    fn run<'a>(
+        &'a self,
+        item: Item,
+        _options: serde_json::Value,
+        ctx: &'a JobContext,
+    ) -> RunFuture<'a> {
+        (self.run)(vec![item], ctx.clone())
+    }
+
+    fn combines_inputs(&self) -> bool {
+        true
+    }
+
+    fn run_combined<'a>(
+        &'a self,
+        items: Vec<Item>,
+        _options: serde_json::Value,
+        ctx: &'a JobContext,
+    ) -> RunFuture<'a> {
+        (self.run)(items, ctx.clone())
+    }
+}
+
+fn combining(
+    run: impl Fn(Vec<Item>, JobContext) -> RunFuture<'static> + Send + Sync + 'static,
+) -> Box<dyn Operation> {
+    Box::new(Combining { run: Box::new(run) })
+}
+
+async fn combine(queue: &Queue, paths: Vec<PathBuf>) -> String {
+    queue
+        .submit("probe_combine", JobOrigin::User, paths, json!({}), None)
+        .await
+        .unwrap()
+}
+
+#[tokio::test(start_paused = true)]
+async fn combining_job_runs_once_on_every_file_in_order_and_gives_one_output() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let joining = {
+        let calls = Arc::clone(&calls);
+        combining(move |items, ctx| {
+            calls.lock().unwrap().push(
+                items
+                    .iter()
+                    .map(|item| item.path.clone())
+                    .collect::<Vec<_>>(),
+            );
+            Box::pin(async move {
+                let mut output = ctx.create_output("joined", "txt")?;
+                for item in &items {
+                    output.write_all(&fs::read(&item.path).unwrap()).unwrap();
+                }
+                ctx.report(Progress::Percent(100));
+                sleep(Duration::from_millis(50)).await;
+                Ok(vec![output])
+            })
+        })
+    };
+    let recorder = Recorder::default();
+    let queue = queue(vec![joining], &recorder);
+    let first = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let mut paths = text_files(first.path(), &["c.txt".to_owned()]);
+    paths.extend(text_files(
+        other.path(),
+        &["a.txt".to_owned(), "b.txt".to_owned()],
+    ));
+
+    let job_id = combine(&queue, paths.clone()).await;
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(*calls.lock().unwrap(), [paths]);
+    assert_eq!(job.state, JobState::Done);
+    let states: Vec<&ItemState> = job.items.iter().map(|item| &item.state).collect();
+    assert_eq!(states, [&ItemState::Done; 3]);
+    let outputs: Vec<&Output> = job.items.iter().flat_map(|item| &item.outputs).collect();
+    assert_eq!(outputs.len(), 1);
+    assert_eq!(
+        job.items[0].outputs[0].path,
+        first.path().join("c-joined.txt")
+    );
+    assert_eq!(
+        fs::read_to_string(first.path().join("c-joined.txt")).unwrap(),
+        "plain text".repeat(3)
+    );
+    let reported: Vec<usize> = recorder
+        .events()
+        .into_iter()
+        .filter_map(|(_, event)| match event {
+            JobEvent::Progress(progress) => Some(progress.items),
+            _ => None,
+        })
+        .flatten()
+        .map(|progress| progress.item)
+        .collect();
+    assert_eq!(reported, [0, 1, 2]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn failed_combining_job_fails_every_item_with_the_same_error_and_keeps_no_output() {
+    let failing = combining(|_items, ctx| {
+        Box::pin(async move {
+            let mut output = ctx.create_output("joined", "txt")?;
+            output.write_all(b"half").unwrap();
+            let mut error = OpError::new("pdf-encrypted");
+            error.args.insert("name", "b.txt".to_owned());
+            Err(error)
+        })
+    });
+    let recorder = Recorder::default();
+    let queue = queue(vec![failing], &recorder);
+    let folder = tempfile::tempdir().unwrap();
+    let paths = numbered_files(&folder, "a", 3);
+
+    let job_id = combine(&queue, paths).await;
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Failed);
+    for item in &job.items {
+        let ItemState::Failed { error } = &item.state else {
+            panic!("item is {:?}", item.state);
+        };
+        assert_eq!(error.code, "pdf-encrypted");
+        assert_eq!(error.args["name"], "b.txt");
+    }
+    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 3);
+    let (_, last) = recorder.events().pop().unwrap();
+    assert!(matches!(last, JobEvent::Failed(failed) if failed.job_id == job_id));
+}
+
+#[tokio::test(start_paused = true)]
+async fn cancelled_combining_job_stops_at_the_next_step_and_cancels_every_item() {
+    let steps = Arc::new(AtomicUsize::new(0));
+    let stepping = {
+        let steps = Arc::clone(&steps);
+        combining(move |items, ctx| {
+            let steps = Arc::clone(&steps);
+            Box::pin(async move {
+                let output = ctx.create_output("joined", "txt")?;
+                for _ in &items {
+                    ctx.check_cancelled()?;
+                    steps.fetch_add(1, Ordering::SeqCst);
+                    sleep(Duration::from_millis(10)).await;
+                }
+                Ok(vec![output])
+            })
+        })
+    };
+    let recorder = Recorder::default();
+    let queue = queue(vec![stepping], &recorder);
+    let folder = tempfile::tempdir().unwrap();
+    let job_id = combine(&queue, numbered_files(&folder, "a", 100)).await;
+
+    while steps.load(Ordering::SeqCst) < 3 {
+        sleep(Duration::from_millis(5)).await;
+    }
+    queue.cancel(&job_id).unwrap();
+    let steps_at_cancel = steps.load(Ordering::SeqCst);
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(steps.load(Ordering::SeqCst), steps_at_cancel);
+    assert_eq!(job.state, JobState::Cancelled);
+    assert!(
+        job.items
+            .iter()
+            .all(|item| item.state == ItemState::Cancelled)
+    );
+    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 100);
+}
+
+#[tokio::test(start_paused = true)]
+async fn failed_combining_job_is_retried_whole_in_its_order() {
+    let joining = combining(|items, ctx| {
+        Box::pin(async move {
+            if items
+                .iter()
+                .any(|item| fs::read_to_string(&item.path).unwrap() == "broken")
+            {
+                return Err(OpError::new("file-damaged"));
+            }
+            Ok(vec![ctx.create_output("joined", "txt")?])
+        })
+    });
+    let queue = queue(vec![joining], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = numbered_files(&folder, "a", 3);
+    fs::write(&paths[1], "broken").unwrap();
+    let first = wait_for_end(&queue, &combine(&queue, paths.clone()).await).await;
+    assert_eq!(first.state, JobState::Failed);
+
+    fs::write(&paths[1], "mended").unwrap();
+    let retried_id = queue
+        .retry(&first.id, &paths[1..2], JobOrigin::User)
+        .await
+        .unwrap();
+    let retried = wait_for_end(&queue, &retried_id).await;
+
+    let retried_paths: Vec<PathBuf> = retried.items.iter().map(|item| item.path.clone()).collect();
+    assert_eq!(retried_paths, paths);
+    assert_eq!(retried.state, JobState::Done);
 }
