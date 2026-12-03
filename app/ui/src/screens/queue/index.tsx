@@ -15,7 +15,7 @@ export function QueueScreen() {
   const addJob = useJobsStore((state) => state.addJob)
   const removeFinished = useJobsStore((state) => state.removeFinished)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [revealErrors, setRevealErrors] = useState<Record<string, EngineError>>({})
+  const [rowErrors, setRowErrors] = useState<Record<string, EngineError>>({})
   const canClear = jobs.some((job) => !isActive(job))
 
   async function handleCancel(job: Job): Promise<void> {
@@ -38,8 +38,9 @@ export function QueueScreen() {
     setBusyId(job.id)
     try {
       addJob(await api.retry_items(job.id, paths))
-    } catch {
-      // Nothing to retry means the job already moved on.
+      clearRowError(job.id)
+    } catch (rejection) {
+      setRowErrors((current) => ({ ...current, [job.id]: rejectedError(rejection) }))
     } finally {
       setBusyId(null)
     }
@@ -52,14 +53,14 @@ export function QueueScreen() {
     }
     try {
       await api.reveal_in_folder(output)
-      clearRevealError(job.id)
+      clearRowError(job.id)
     } catch (rejection) {
-      setRevealErrors((current) => ({ ...current, [job.id]: revealError(rejection) }))
+      setRowErrors((current) => ({ ...current, [job.id]: rejectedError(rejection) }))
     }
   }
 
-  function clearRevealError(jobId: string): void {
-    setRevealErrors((current) => {
+  function clearRowError(jobId: string): void {
+    setRowErrors((current) => {
       if (!(jobId in current)) {
         return current
       }
@@ -109,7 +110,7 @@ export function QueueScreen() {
               key={job.id}
               job={job}
               busy={busyId === job.id}
-              revealError={revealErrors[job.id] ?? null}
+              rowError={rowErrors[job.id] ?? null}
               onCancel={(entry) => void handleCancel(entry)}
               onRetry={(entry) => void handleRetry(entry)}
               onReveal={(entry) => void handleReveal(entry)}
@@ -122,7 +123,7 @@ export function QueueScreen() {
 }
 
 // Rust rejects with a bare error code; the row translates it with Fluent.
-function revealError(rejection: unknown): EngineError {
+function rejectedError(rejection: unknown): EngineError {
   return { code: typeof rejection === 'string' ? rejection : 'job-failed', args: {} }
 }
 

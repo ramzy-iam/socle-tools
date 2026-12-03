@@ -146,6 +146,7 @@ mod tests {
             queue::JOB_UNKNOWN,
             queue::JOB_FAILED,
             queue::OPERATION_PANICKED,
+            queue::NOTHING_TO_RETRY,
         ];
         #[cfg(debug_assertions)]
         codes.push(socle_engine::test_wait::TEST_WAIT_FAILED);
