@@ -58,6 +58,8 @@ fn check_link(tool: Tool, url: &str, index: usize, args: &[Arg]) -> Result<(), &
 enum Takes {
     Nothing,
     Text,
+    /// One of the values the app uses, and no other.
+    Fixed(&'static str),
     /// An existing folder, given as [`Arg::Folder`].
     Folder,
     /// A file name template inside that folder: never `-` (standard output) and no folder of its
@@ -74,6 +76,9 @@ const YT_DLP_OPTIONS: &[(&str, Takes)] = &[
     ("--skip-download", Takes::Nothing),
     ("--write-thumbnail", Takes::Nothing),
     ("--no-mtime", Takes::Nothing),
+    ("--extract-audio", Takes::Nothing),
+    ("--audio-format", Takes::Fixed("mp3")),
+    ("--audio-quality", Takes::Fixed("192K")),
     ("--format", Takes::Text),
     ("--merge-output-format", Takes::Text),
     ("--remux-video", Takes::Text),
@@ -97,6 +102,9 @@ fn check_yt_dlp_options(args: &[Arg]) -> Result<(), &'static str> {
         let valid = match takes {
             Takes::Nothing => true,
             Takes::Text => matches!(args.next(), Some(Arg::Text(_))),
+            Takes::Fixed(expected) => {
+                matches!(args.next(), Some(Arg::Text(value)) if value.as_str() == *expected)
+            }
             Takes::Folder => matches!(args.next(), Some(Arg::Folder(_))),
             Takes::FileName => {
                 matches!(args.next(), Some(Arg::Text(name)) if is_plain_file_name(name))
@@ -251,6 +259,45 @@ mod tests {
             .arg(".socle-download-0123.%(ext)s")
             .link("https://www.example.org/watch?v=1");
         assert!(check_arguments(&invocation).is_ok());
+    }
+
+    #[test]
+    fn yt_dlp_accepts_the_options_of_an_audio_only_download() {
+        let folder = tempfile::tempdir().unwrap();
+        let invocation = yt_dlp(&[
+            "--format",
+            "ba/b",
+            "--extract-audio",
+            "--audio-format",
+            "mp3",
+            "--audio-quality",
+            "192K",
+            "--no-mtime",
+            "--paths",
+        ])
+        .folder(folder.path())
+        .arg("--output")
+        .arg(".socle-download-0123.%(ext)s")
+        .link("https://www.example.org/watch?v=1");
+        assert!(check_arguments(&invocation).is_ok());
+    }
+
+    #[test]
+    fn yt_dlp_refuses_an_audio_format_or_quality_the_app_does_not_use() {
+        let link = "https://www.example.org/watch?v=1";
+        for options in [
+            &["--extract-audio", "--audio-format", "m4a"][..],
+            &[
+                "--extract-audio",
+                "--audio-format",
+                "mp3",
+                "--audio-quality",
+                "320K",
+            ],
+        ] {
+            let invocation = yt_dlp(options).link(link);
+            assert!(refused(&invocation), "{options:?} was accepted");
+        }
     }
 
     #[test]

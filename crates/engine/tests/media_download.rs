@@ -17,7 +17,7 @@ use std::thread;
 use common::{Recorder, wait_for_end};
 use image::codecs::jpeg::JpegEncoder;
 use image::{ExtendedColorType, ImageEncoder};
-use media::{files_in, phone_mov, probe, use_fetched_ffmpeg};
+use media::{ffmpeg, files_in, phone_mov, probe, use_fetched_ffmpeg};
 use serde_json::json;
 use socle_engine::job::{ItemState, Job, JobEvent, JobOrigin, JobState, Progress};
 use socle_engine::media_download::{
@@ -48,17 +48,30 @@ struct SiteState {
 
 struct Pages {
     watch: String,
+    audio_page: String,
     video: Vec<u8>,
+    audio: Vec<u8>,
     thumbnail: Vec<u8>,
 }
 
 impl Site {
     fn start(video: Vec<u8>) -> Self {
+        Self::start_site(video, Vec::new())
+    }
+
+    /// A site that serves a sound only, with a JSON-LD `AudioObject` describing it.
+    fn start_audio(audio: Vec<u8>) -> Self {
+        Self::start_site(Vec::new(), audio)
+    }
+
+    fn start_site(video: Vec<u8>, audio: Vec<u8>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = format!("http://{}", listener.local_addr().unwrap());
         let pages = Arc::new(Pages {
             watch: watch_page(&address),
+            audio_page: audio_page(&address),
             video,
+            audio,
             thumbnail: thumbnail(),
         });
         let state = Arc::new(Mutex::new(SiteState::default()));
@@ -94,6 +107,21 @@ fn watch_page(address: &str) -> String {
     )
 }
 
+fn audio_page(address: &str) -> String {
+    let audio = json!({
+        "@context": "https://schema.org",
+        "@type": "AudioObject",
+        "name": TITLE,
+        "duration": format!("PT{SECONDS}S"),
+        "uploadDate": "2026-12-01",
+        "contentUrl": format!("{address}/audio.m4a"),
+    });
+    format!(
+        "<!DOCTYPE html><html><head><title>{TITLE}</title>\
+         <script type=\"application/ld+json\">{audio}</script></head><body></body></html>"
+    )
+}
+
 fn answer(stream: TcpStream, pages: &Pages, state: &Mutex<SiteState>) {
     let mut reader = BufReader::new(stream.try_clone().unwrap());
     let mut request = String::new();
@@ -115,6 +143,7 @@ fn answer(stream: TcpStream, pages: &Pages, state: &Mutex<SiteState>) {
     let mut stream = stream;
     match path {
         "/watch" => send(&mut stream, head, "text/html", pages.watch.as_bytes()),
+        "/audio" => send(&mut stream, head, "text/html", pages.audio_page.as_bytes()),
         "/no-video" => send(
             &mut stream,
             head,
@@ -123,6 +152,7 @@ fn answer(stream: TcpStream, pages: &Pages, state: &Mutex<SiteState>) {
         ),
         "/thumbnail.jpg" => send(&mut stream, head, "image/jpeg", &pages.thumbnail),
         "/clip.mp4" => send_video(&mut stream, head, &pages.video, range, state),
+        "/audio.m4a" => send(&mut stream, head, "audio/mp4", &pages.audio),
         _ => not_found(&mut stream),
     }
 }
@@ -214,6 +244,50 @@ async fn download(queue: &Queue, link: &str, folder: &Path) -> Job {
 fn video_on_site(scratch: &Path) -> Vec<u8> {
     use_fetched_ffmpeg();
     fs::read(phone_mov(scratch, WIDTH, HEIGHT, 30, SECONDS)).unwrap()
+}
+
+/// The same sound only, as an M4A a site serves when its link has no picture.
+fn audio_on_site(scratch: &Path) -> Vec<u8> {
+    use_fetched_ffmpeg();
+    let mov = phone_mov(scratch, WIDTH, HEIGHT, 30, SECONDS);
+    let m4a = scratch.join("clip.m4a");
+    let stderr = ffmpeg(&[
+        "-i",
+        mov.to_str().unwrap(),
+        "-vn",
+        "-c:a",
+        "copy",
+        m4a.to_str().unwrap(),
+    ]);
+    assert!(m4a.exists(), "the audio was not made: {stderr}");
+    fs::read(&m4a).unwrap()
+}
+
+/// What FFmpeg says of an audio file's first sound stream.
+struct AudioProbe {
+    codec: String,
+    bitrate_kbps: Option<u64>,
+}
+
+fn probe_audio(path: &Path) -> AudioProbe {
+    let stderr = ffmpeg(&["-i", path.to_str().unwrap()]);
+    let line = stderr
+        .lines()
+        .find(|line| line.contains(": Audio: "))
+        .unwrap_or_else(|| panic!("no audio stream in {stderr}"));
+    let (_, rest) = line.split_once(": Audio: ").unwrap();
+    AudioProbe {
+        codec: rest.split([' ', ',']).next().unwrap().to_owned(),
+        bitrate_kbps: rest
+            .split(" kb/s")
+            .next()
+            .unwrap()
+            .rsplit([' ', ','])
+            .next()
+            .unwrap()
+            .parse()
+            .ok(),
+    }
 }
 
 fn thumbnail() -> Vec<u8> {
@@ -360,4 +434,54 @@ async fn an_unsupported_or_private_link_gives_a_plain_message() {
         ItemState::Failed { error } => assert_eq!(error.code, LINK_PRIVATE),
         other => panic!("the download did not fail: {other:?}"),
     }
+}
+
+#[tokio::test]
+async fn audio_only_saves_the_sound_as_an_mp3_at_192_kbps() {
+    let scratch = tempfile::tempdir().unwrap();
+    let video = video_on_site(scratch.path());
+    let site = Site::start(video);
+    let downloads = tempfile::tempdir().unwrap();
+    let queue = queue(&Recorder::default());
+
+    let job_id = queue
+        .submit(
+            "media_download",
+            JobOrigin::User,
+            vec![PathBuf::from(site.link("/watch"))],
+            json!({ "quality": "audio-only" }),
+            Some(downloads.path().to_path_buf()),
+        )
+        .await
+        .unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Done, "{:?}", job.items[0].state);
+    let output = &job.items[0].outputs[0].path;
+    assert_eq!(output, &downloads.path().join(format!("{TITLE}.mp3")));
+    assert_eq!(files_in(downloads.path()), [format!("{TITLE}.mp3")]);
+    let probed = probe_audio(output);
+    assert_eq!(probed.codec, "mp3");
+    let bitrate = probed.bitrate_kbps.expect("no bitrate reported");
+    assert!(
+        (180..=200).contains(&bitrate),
+        "bitrate is {bitrate} kb/s, not around 192"
+    );
+}
+
+#[tokio::test]
+async fn a_link_without_video_offers_only_audio_only() {
+    let scratch = tempfile::tempdir().unwrap();
+    let audio = audio_on_site(scratch.path());
+    let site = Site::start_audio(audio);
+    let info = analyze_link(&site.link("/audio"), &scratch.path().join("temporary"))
+        .await
+        .unwrap();
+
+    assert!(!info.has_video);
+    assert_eq!(info.qualities.len(), 1);
+    let quality = &info.qualities[0];
+    assert_eq!(quality.id, "audio-only");
+    assert_eq!(quality.height, None);
+    assert_eq!(quality.format, "mp3");
 }

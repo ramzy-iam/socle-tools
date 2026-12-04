@@ -80,15 +80,19 @@ has_video: boolean,
 qualities: Array<DownloadQuality>, };
 
 /**
- * One height a video offers, with the size of what downloading it would give.
+ * One height a video offers, or its sound, with the size of what downloading it would give.
  */
 export type DownloadQuality = { 
 /**
- * The height as text (`"1080"`), stable for DL-05's options.
+ * The height as text (`"1080"`), stable for DL-05's options; `"audio-only"` for the sound.
  */
-id: string, height: number, 
+id: string, 
 /**
- * The container of the result: always MP4.
+ * `None` for the sound only, which has no picture.
+ */
+height: number | null, 
+/**
+ * The container of the result: MP4 for a video, MP3 for the sound only.
  */
 format: string, 
 /**
@@ -289,4 +293,4 @@ export type VideoPreset = "whatsapp" | "discord" | "email" | "smaller";
 /**
  * The quality to download. DL-04 adds the sound only, DL-05 the heights the video offers.
  */
-export type VideoQuality = "best-1080";
+export type VideoQuality = "best-1080" | "audio-only";
