@@ -637,6 +637,7 @@ error-output-name-invalid = The name of { $name } cannot be used for the result.
 error-folder-unavailable = The destination folder cannot be reached. Check that it exists and is available, then try again.
 error-pdf-encrypted = { $name } is protected by a password. Remove the password first, then try again.
 error-file-damaged = { $name } seems damaged. Try another copy of the file.
+error-no-audio-track = { $name } has no sound to extract. Choose a video that has an audio track.
 error-file-missing = { $name } cannot be found any more. Check that it has not been moved or deleted.
 error-permission-denied = Socle Tools is not allowed to read { $name }. Check the file's permissions.
 error-disk-full = There is not enough free space on the disk. Free some space, then try again.

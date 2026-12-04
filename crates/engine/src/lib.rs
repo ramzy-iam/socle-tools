@@ -9,6 +9,7 @@ pub mod image_resize;
 pub mod images_to_pdf;
 pub mod job;
 pub mod media_convert;
+pub mod media_extract_audio;
 pub mod operation;
 pub mod output;
 pub mod pdf;

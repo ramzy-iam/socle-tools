@@ -640,6 +640,7 @@ error-output-name-invalid = Le nom de { $name } ne permet pas de créer le résu
 error-folder-unavailable = Le dossier de destination est inaccessible. Vérifiez qu'il existe et qu'il est disponible, puis réessayez.
 error-pdf-encrypted = { $name } est protégé par un mot de passe. Retirez d'abord le mot de passe, puis réessayez.
 error-file-damaged = { $name } semble endommagé. Essayez une autre copie du fichier.
+error-no-audio-track = { $name } n'a pas de son à extraire. Choisissez une vidéo qui contient une piste audio.
 error-file-missing = { $name } est introuvable. Vérifiez qu'il n'a pas été déplacé ou supprimé.
 error-permission-denied = Socle Tools n'a pas l'autorisation de lire { $name }. Vérifiez les permissions du fichier.
 error-disk-full = Il n'y a pas assez d'espace libre sur le disque. Libérez de l'espace, puis réessayez.

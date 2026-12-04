@@ -10,6 +10,7 @@ use socle_engine::image_resize::ResizeOptions;
 use socle_engine::images_to_pdf::ImagesToPdfOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_engine::media_convert::MediaConvertOptions;
+use socle_engine::media_extract_audio::ExtractAudioOptions;
 use socle_engine::pdf_compress::PdfCompressOptions;
 use socle_engine::pdf_merge::MergeOptions;
 use socle_engine::pdf_split::SplitOptions;
@@ -135,6 +136,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<SplitOptions>();
     visitor.visit::<PdfToImagesOptions>();
     visitor.visit::<MediaConvertOptions>();
+    visitor.visit::<ExtractAudioOptions>();
 }
 
 struct Command {
@@ -508,5 +510,7 @@ mod tests {
             "export type VideoFormat = \"mp4\" | \"mov\" | \"mkv\" | \"avi\" | \"webm\";"
         ));
         assert!(bindings.contains("export type MediaConvertOptions = { format?: VideoFormat, };"));
+        assert!(bindings.contains("export type AudioFormat = \"mp3\" | \"m4a\" | \"wav\";"));
+        assert!(bindings.contains("export type ExtractAudioOptions = { format?: AudioFormat, };"));
     }
 }

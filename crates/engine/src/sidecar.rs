@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::OnceLock;
 
 use socle_sidecar::{Invocation, Runner, SidecarError};
@@ -31,6 +32,24 @@ pub(crate) async fn run(
         .run(invocation, ctx.cancellation(), |percent| {
             ctx.report(Progress::Percent(percent));
         })
+        .await
+        .map_err(|error| op_error(operation, &error))
+}
+
+/// Runs FFmpeg once to read its description of the input, for an operation to decide how to treat
+/// it (copy or re-encode, and whether it has a sound at all). Same runner and error mapping as
+/// [`run`].
+pub(crate) async fn describe(
+    operation: &'static str,
+    input: &Path,
+    ctx: &JobContext,
+) -> Result<String, OpError> {
+    let Some(runner) = RUNNER.get() else {
+        tracing::error!(operation, "sidecar runner not set");
+        return Err(OpError::new(TOOL_MISSING));
+    };
+    runner
+        .describe(input, ctx.cancellation())
         .await
         .map_err(|error| op_error(operation, &error))
 }
