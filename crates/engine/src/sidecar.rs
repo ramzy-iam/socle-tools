@@ -1,9 +1,11 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use socle_sidecar::{Invocation, Runner, SidecarError};
+use socle_sidecar::{Invocation, LinkProblem, Runner, SidecarError, Tool};
+use tokio_util::sync::CancellationToken;
 
 use crate::job::{CANCELLED, JobContext, Progress};
+use crate::media_download::{DOWNLOAD_FAILED, LINK_PRIVATE, LINK_UNSUPPORTED, NETWORK_ERROR};
 use crate::operation::{FILE_DAMAGED, OpError, TOOL_MISSING};
 use crate::queue::JOB_FAILED;
 
@@ -45,11 +47,7 @@ pub(crate) async fn duration(
     input: &Path,
     ctx: &JobContext,
 ) -> Result<Option<f64>, OpError> {
-    let Some(runner) = RUNNER.get() else {
-        tracing::error!(operation, "sidecar runner not set");
-        return Err(OpError::new(TOOL_MISSING));
-    };
-    runner
+    runner(operation)?
         .duration(input, ctx.cancellation())
         .await
         .map_err(|error| op_error(operation, &error))
@@ -61,14 +59,23 @@ async fn run_mapped(
     ctx: &JobContext,
     map: impl Fn(u8) -> u8 + Send,
 ) -> Result<(), OpError> {
-    let Some(runner) = RUNNER.get() else {
-        tracing::error!(operation, "sidecar runner not set");
-        return Err(OpError::new(TOOL_MISSING));
-    };
-    runner
-        .run(invocation, ctx.cancellation(), move |percent| {
-            ctx.report(Progress::Percent(map(percent)));
-        })
+    capture(operation, invocation, ctx.cancellation(), move |percent| {
+        ctx.report(Progress::Percent(map(percent)));
+    })
+    .await
+    .map(drop)
+}
+
+/// Like [`run`], returning what the tool printed besides its progress; for work that is not an
+/// item of a job (analysing a link), the caller gives the cancellation and the progress.
+pub(crate) async fn capture(
+    operation: &'static str,
+    invocation: Invocation,
+    cancellation: &CancellationToken,
+    on_progress: impl FnMut(u8) + Send,
+) -> Result<String, OpError> {
+    runner(operation)?
+        .capture(invocation, cancellation, on_progress)
         .await
         .map_err(|error| op_error(operation, &error))
 }
@@ -81,14 +88,27 @@ pub(crate) async fn describe(
     input: &Path,
     ctx: &JobContext,
 ) -> Result<String, OpError> {
-    let Some(runner) = RUNNER.get() else {
-        tracing::error!(operation, "sidecar runner not set");
-        return Err(OpError::new(TOOL_MISSING));
-    };
-    runner
+    runner(operation)?
         .describe(input, ctx.cancellation())
         .await
         .map_err(|error| op_error(operation, &error))
+}
+
+fn runner(operation: &'static str) -> Result<&'static Runner, OpError> {
+    RUNNER.get().ok_or_else(|| {
+        tracing::error!(operation, "sidecar runner not set");
+        OpError::new(TOOL_MISSING)
+    })
+}
+
+/// A removed or blocked video gets the same message as a private one: it does not open, and the
+/// person can check that in a browser.
+fn link_code(problem: LinkProblem) -> &'static str {
+    match problem {
+        LinkProblem::Unsupported => LINK_UNSUPPORTED,
+        LinkProblem::Private | LinkProblem::Unavailable => LINK_PRIVATE,
+        LinkProblem::Network => NETWORK_ERROR,
+    }
 }
 
 fn op_error(operation: &'static str, error: &SidecarError) -> OpError {
@@ -111,7 +131,16 @@ fn op_error(operation: &'static str, error: &SidecarError) -> OpError {
             tracing::debug!(operation, error = %error, "sidecar could not read its input");
             FILE_DAMAGED
         }
+        SidecarError::Link { problem, .. } => {
+            tracing::info!(operation, error = %error, "link not downloaded");
+            link_code(*problem)
+        }
         SidecarError::Cancelled { .. } => CANCELLED,
+        // yt-dlp failed for a reason it did not name: the link is the likely cause, not a bug.
+        SidecarError::Failed { tool, .. } if *tool == Tool::YtDlp => {
+            tracing::warn!(operation, error = %error, "sidecar failed");
+            DOWNLOAD_FAILED
+        }
         SidecarError::Io { .. } | SidecarError::Failed { .. } => {
             tracing::warn!(operation, error = %error, "sidecar failed");
             JOB_FAILED
@@ -124,7 +153,7 @@ fn op_error(operation: &'static str, error: &SidecarError) -> OpError {
 mod tests {
     use std::sync::Arc;
 
-    use socle_sidecar::{Pins, Tool};
+    use socle_sidecar::Pins;
     use tokio_util::sync::CancellationToken;
 
     use super::*;

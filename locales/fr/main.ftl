@@ -141,6 +141,7 @@ download-reminder-title = Respectez la plateforme et le créateur
 download-reminder = Ne téléchargez que ce que vous avez le droit de conserver. Affiché une fois.
 download-extra = Certains sites demandent un petit téléchargement supplémentaire la première fois (environ 40 Mo).
 download-saved = Enregistré dans Téléchargements
+download-duration-unknown = Durée inconnue
 download-meta = { $site } · { $duration } · jusqu'à { $quality }
 download-meta-audio = { $site } · { $duration } · audio seul
 download-action = Télécharger { $quality } · { $size }

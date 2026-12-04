@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
@@ -8,11 +9,11 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader, Split};
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
-use crate::error::SidecarError;
+use crate::error::{LinkProblem, SidecarError};
 use crate::guard::{check_arguments, verified_program};
 use crate::invocation::Invocation;
 use crate::pins::Pins;
-use crate::progress::{FfmpegProgress, duration_seconds};
+use crate::progress::{FfmpegProgress, YT_DLP_PROGRESS_PREFIX, YtDlpProgress, duration_seconds};
 use crate::tool::Tool;
 
 /// The last lines of standard error kept to explain a failure in the log.
@@ -65,13 +66,23 @@ impl Runner {
         &self,
         invocation: Invocation,
         cancellation: &CancellationToken,
-        mut on_progress: impl FnMut(u8) + Send,
+        on_progress: impl FnMut(u8) + Send,
     ) -> Result<(), SidecarError> {
+        self.capture(invocation, cancellation, on_progress)
+            .await
+            .map(drop)
+    }
+
+    /// Like [`run`](Self::run), and returns what the tool printed on standard output, except
+    /// its progress: yt-dlp's description of a link, or the values it was asked to print.
+    pub async fn capture(
+        &self,
+        invocation: Invocation,
+        cancellation: &CancellationToken,
+        mut on_progress: impl FnMut(u8) + Send,
+    ) -> Result<String, SidecarError> {
         let tool = invocation.tool();
-        check_arguments(&invocation)?;
-        let program = verified_program(self.program(tool), &self.pins, tool).await?;
-        let mut child =
-            spawn(program, &invocation).map_err(|source| SidecarError::Start { tool, source })?;
+        let mut child = self.start(&invocation).await?;
         let io_error = |source| SidecarError::Io { tool, source };
 
         let status = tokio::select! {
@@ -84,10 +95,13 @@ impl Runner {
             return Err(SidecarError::Cancelled { tool });
         };
         if exit.status.success() {
-            return Ok(());
+            return Ok(exit.stdout);
         }
         if exit.unreadable_input {
             return Err(SidecarError::UnreadableInput { tool });
+        }
+        if let Some(problem) = exit.link_problem {
+            return Err(SidecarError::Link { tool, problem });
         }
         Err(SidecarError::Failed {
             tool,
@@ -105,10 +119,7 @@ impl Runner {
     ) -> Result<String, SidecarError> {
         let tool = Tool::Ffmpeg;
         let invocation = Invocation::new(tool).arg("-i").input(input);
-        check_arguments(&invocation)?;
-        let program = verified_program(self.program(tool), &self.pins, tool).await?;
-        let mut child =
-            spawn(program, &invocation).map_err(|source| SidecarError::Start { tool, source })?;
+        let mut child = self.start(&invocation).await?;
         let io_error = |source| SidecarError::Io { tool, source };
 
         let stderr = tokio::select! {
@@ -135,6 +146,22 @@ impl Runner {
         Ok(description.lines().find_map(duration_seconds))
     }
 
+    /// Checks the arguments and the binary, then starts the tool. yt-dlp merges a video and its
+    /// sound with FFmpeg: it is given the app's FFmpeg, checked against its pin too, so that it
+    /// never looks for one on the computer.
+    async fn start(&self, invocation: &Invocation) -> Result<Box<dyn ChildWrapper>, SidecarError> {
+        let tool = invocation.tool();
+        check_arguments(invocation)?;
+        let program = verified_program(self.program(tool), &self.pins, tool).await?;
+        let mut leading: Vec<OsString> = tool.leading_args().iter().map(OsString::from).collect();
+        if tool == Tool::YtDlp {
+            let ffmpeg = self.program(Tool::Ffmpeg);
+            let ffmpeg = verified_program(ffmpeg, &self.pins, Tool::Ffmpeg).await?;
+            leading.extend([OsString::from("--ffmpeg-location"), ffmpeg.into_os_string()]);
+        }
+        spawn(program, &leading, invocation).map_err(|source| SidecarError::Start { tool, source })
+    }
+
     fn program(&self, tool: Tool) -> PathBuf {
         program_path(&self.folder, self.naming, tool)
     }
@@ -150,10 +177,14 @@ fn program_path(folder: &Path, naming: Naming, tool: Tool) -> PathBuf {
 
 /// Each argument is passed on its own, never through a shell. The child gets its own job object
 /// (Windows) or process group (elsewhere), so that killing it kills what it started too.
-fn spawn(program: PathBuf, invocation: &Invocation) -> io::Result<Box<dyn ChildWrapper>> {
+fn spawn(
+    program: PathBuf,
+    leading: &[OsString],
+    invocation: &Invocation,
+) -> io::Result<Box<dyn ChildWrapper>> {
     let mut command = Command::new(program);
     command
-        .args(invocation.tool().leading_args())
+        .args(leading)
         .args(invocation.args().iter().map(|arg| arg.as_os_str()))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -173,10 +204,12 @@ fn spawn(program: PathBuf, invocation: &Invocation) -> io::Result<Box<dyn ChildW
     command.spawn()
 }
 
-/// How the tool ended, and whether it said it could not read its input.
+/// How the tool ended, why it said it failed, and what it printed besides its progress.
 struct Exit {
     status: ExitStatus,
     unreadable_input: bool,
+    link_problem: Option<LinkProblem>,
+    stdout: String,
 }
 
 /// Reads both outputs line by line until the tool closes them, then waits for its exit. Both are
@@ -188,33 +221,31 @@ async fn follow(
 ) -> io::Result<Exit> {
     let mut stdout = lines(child.stdout().take())?;
     let mut stderr = lines(child.stderr().take())?;
-    let mut progress = FfmpegProgress::default();
-    let mut reported: Option<u8> = None;
+    let mut progress = Progress::new(tool, on_progress);
+    let mut printed = String::new();
     let mut stderr_tail = VecDeque::with_capacity(STDERR_TAIL);
     let mut unreadable_input = false;
+    let mut link_problem = None;
     let (mut stdout_open, mut stderr_open) = (true, true);
 
     while stdout_open || stderr_open {
         tokio::select! {
             line = next_line(&mut stdout), if stdout_open => match line? {
                 None => stdout_open = false,
-                Some(line) if tool == Tool::Ffmpeg => {
-                    let percent = progress.read_stdout(&line);
-                    if let Some(percent) = percent.filter(|percent| reported < Some(*percent)) {
-                        reported = Some(percent);
-                        on_progress(percent);
-                    }
-                }
-                Some(_) => {}
+                Some(line) if progress.read_stdout(&line) => {}
+                Some(line) => keep_printed(&mut printed, &line)?,
             },
             line = next_line(&mut stderr), if stderr_open => match line? {
                 None => stderr_open = false,
+                Some(line) if progress.read_stderr(&line) => {}
                 Some(line) => {
-                    progress.read_stderr(&line);
                     unreadable_input |= tool
                         .unreadable_input_messages()
                         .iter()
                         .any(|message| line.contains(message));
+                    if tool == Tool::YtDlp {
+                        link_problem = link_problem.or_else(|| LinkProblem::from_line(&line));
+                    }
                     if stderr_tail.len() == STDERR_TAIL {
                         stderr_tail.pop_front();
                     }
@@ -226,13 +257,88 @@ async fn follow(
 
     let status = child.wait().await?;
     if !status.success() {
-        // Standard error names the files, so it is logged at debug level only (ARCHITECTURE §11).
+        // Standard error names the files and links, so it is logged at debug level only
+        // (ARCHITECTURE §11).
         tracing::debug!(%tool, %status, stderr = ?stderr_tail, "sidecar failed");
     }
     Ok(Exit {
         status,
         unreadable_input,
+        link_problem,
+        stdout: printed,
     })
+}
+
+/// A tool's description of a link is a few megabytes at most; more is not a description.
+const MAX_PRINTED: usize = 64 * 1024 * 1024;
+
+fn keep_printed(printed: &mut String, line: &str) -> io::Result<()> {
+    if printed.len() + line.len() >= MAX_PRINTED {
+        return Err(io::Error::other("the sidecar printed too much"));
+    }
+    printed.push_str(line);
+    printed.push('\n');
+    Ok(())
+}
+
+/// Reads each tool's own progress lines and reports a percentage that only grows.
+struct Progress<'a, F> {
+    reader: Reader,
+    reported: Option<u8>,
+    on_progress: &'a mut F,
+}
+
+enum Reader {
+    Ffmpeg(FfmpegProgress),
+    YtDlp(YtDlpProgress),
+    None,
+}
+
+impl<'a, F: FnMut(u8)> Progress<'a, F> {
+    fn new(tool: Tool, on_progress: &'a mut F) -> Self {
+        let reader = match tool {
+            Tool::Ffmpeg => Reader::Ffmpeg(FfmpegProgress::default()),
+            Tool::YtDlp => Reader::YtDlp(YtDlpProgress::default()),
+            Tool::Qpdf => Reader::None,
+        };
+        Self {
+            reader,
+            reported: None,
+            on_progress,
+        }
+    }
+
+    /// True when the line was progress, to be kept out of what the tool printed. FFmpeg's whole
+    /// standard output is progress.
+    fn read_stdout(&mut self, line: &str) -> bool {
+        let (is_progress, percent) = match &mut self.reader {
+            Reader::Ffmpeg(ffmpeg) => (true, ffmpeg.read_stdout(line)),
+            Reader::YtDlp(yt_dlp) => (line.starts_with(YT_DLP_PROGRESS_PREFIX), yt_dlp.read(line)),
+            Reader::None => (false, None),
+        };
+        self.report(percent);
+        is_progress
+    }
+
+    /// FFmpeg gives the total duration on standard error, which is also kept for the log; yt-dlp
+    /// may write its progress there.
+    fn read_stderr(&mut self, line: &str) -> bool {
+        match &mut self.reader {
+            Reader::Ffmpeg(ffmpeg) => {
+                ffmpeg.read_stderr(line);
+                false
+            }
+            Reader::YtDlp(_) => self.read_stdout(line),
+            Reader::None => false,
+        }
+    }
+
+    fn report(&mut self, percent: Option<u8>) {
+        if let Some(percent) = percent.filter(|percent| self.reported < Some(*percent)) {
+            self.reported = Some(percent);
+            (self.on_progress)(percent);
+        }
+    }
 }
 
 /// Reads both of the tool's outputs until they close, returning everything it wrote on standard

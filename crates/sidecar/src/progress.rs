@@ -1,3 +1,10 @@
+use serde::Deserialize;
+
+/// What yt-dlp prints at each step of a download, one JSON object per line after
+/// [`YT_DLP_PROGRESS_PREFIX`]: the fields of its progress that give a percentage.
+pub(crate) const YT_DLP_PROGRESS_TEMPLATE: &str = "download:socle-progress %(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate})j";
+pub(crate) const YT_DLP_PROGRESS_PREFIX: &str = "socle-progress ";
+
 /// Turns FFmpeg's output into a percentage (ARCHITECTURE §6.1). The total duration comes from
 /// FFmpeg's own analysis of the input on standard error (`  Duration: 00:01:02.50, ...`); the
 /// position comes from `-progress pipe:1` on standard output, a block of `key=value` lines that
@@ -70,6 +77,41 @@ fn parse_duration_us(duration: &str) -> Option<u64> {
     Some(whole_us + (seconds * 1_000_000.0).round() as u64)
 }
 
+/// Turns yt-dlp's progress lines into a percentage of every file it downloads. A video and its
+/// sound come as two downloads one after the other, each from 0 to its size; the sizes of the
+/// finished ones are counted with the current one, so the percentage never falls back when the
+/// sound starts. The total of a later file is not known in advance: the percentage stays at 99
+/// until yt-dlp has finished.
+#[derive(Debug, Default)]
+pub(crate) struct YtDlpProgress {
+    finished_bytes: f64,
+}
+
+#[derive(Deserialize)]
+struct YtDlpStep {
+    status: String,
+    downloaded_bytes: Option<f64>,
+    total_bytes: Option<f64>,
+    total_bytes_estimate: Option<f64>,
+}
+
+impl YtDlpProgress {
+    /// `None` for a line that is not a progress line, or a step that gives no size.
+    pub(crate) fn read(&mut self, line: &str) -> Option<u8> {
+        let json = line.strip_prefix(YT_DLP_PROGRESS_PREFIX)?;
+        let step: YtDlpStep = serde_json::from_str(json).ok()?;
+        let downloaded = step.downloaded_bytes.unwrap_or(0.0);
+        let total = step.total_bytes.or(step.total_bytes_estimate);
+        if step.status == "finished" {
+            self.finished_bytes += total.unwrap_or(downloaded);
+            return None;
+        }
+        let total = total.filter(|total| *total > 0.0)?;
+        let percent = (self.finished_bytes + downloaded) * 100.0 / (self.finished_bytes + total);
+        Some(percent.clamp(0.0, 99.0) as u8)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,5 +168,34 @@ mod tests {
             "out_time_us=1200000\nprogress=continue\nprogress=end\n",
         );
         assert_eq!(percents, [99, 100]);
+    }
+
+    #[test]
+    fn recorded_yt_dlp_output_reports_a_percentage_that_only_grows_to_99() {
+        let mut progress = YtDlpProgress::default();
+        let percents: Vec<u8> = include_str!("../../../fixtures/sidecar/yt-dlp-progress.txt")
+            .lines()
+            .filter_map(|line| progress.read(line))
+            .collect();
+
+        assert_eq!(percents.first(), Some(&0));
+        assert_eq!(percents.iter().max(), Some(&99));
+        assert!(percents.iter().any(|percent| (1..99).contains(percent)));
+        let video_end = percents.iter().position(|percent| *percent == 99).unwrap();
+        assert!(
+            percents[video_end..].iter().all(|percent| *percent >= 87),
+            "the sound does not start again from 0: {percents:?}"
+        );
+    }
+
+    #[test]
+    fn other_lines_and_steps_without_a_size_give_nothing() {
+        let mut progress = YtDlpProgress::default();
+        assert_eq!(progress.read("socle-title \"A walk\""), None);
+        assert_eq!(
+            progress.read(r#"socle-progress {"status": "downloading", "downloaded_bytes": 10}"#),
+            None
+        );
+        assert_eq!(progress.read("socle-progress not json"), None);
     }
 }

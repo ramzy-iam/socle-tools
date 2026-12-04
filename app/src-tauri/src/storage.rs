@@ -59,6 +59,13 @@ pub struct StoragePaths {
     database: PathBuf,
 }
 
+impl StoragePaths {
+    /// The app's temporary files folder, emptied at each start and from Settings.
+    pub fn temporary(&self) -> &Path {
+        &self.temporary
+    }
+}
+
 pub fn start(app: &App) -> anyhow::Result<()> {
     let paths = app.path();
     let config = paths.app_config_dir().context("no config folder")?;

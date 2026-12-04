@@ -1,6 +1,7 @@
 import { getCurrentWebview, type DragDropEvent } from '@tauri-apps/api/webview'
 import type {
   ClassifiedFile as ClassifiedFileBinding,
+  DownloadInfo as DownloadInfoBinding,
   FileKind as EngineFileKind,
   ItemState as EngineItemState,
   Job as EngineJob,
@@ -17,6 +18,8 @@ import type {
   AppApi,
   AppEvents,
   ClassifiedFile,
+  DownloadInfo,
+  DownloadQuality,
   EngineError,
   FileDragEvent,
   FileKind,
@@ -26,6 +29,7 @@ import type {
   JobItemStateEvent,
   JobProgressEvent,
   JobState,
+  LinkAnalysis,
   Settings,
   SettingsChanges,
   StartJobInput,
@@ -183,6 +187,14 @@ export function createTauriApi(fallback: AppApi): AppApi {
 
     async count_pdf_pages(path: string): Promise<number> {
       return commands.count_pdf_pages(path)
+    },
+
+    async analyze_link(url: string): Promise<LinkAnalysis> {
+      try {
+        return { ok: true, info: toDownloadInfo(await commands.analyze_link(url)) }
+      } catch (rejection) {
+        return { ok: false, error: analyzeError(rejection) }
+      }
     },
 
     async start_job(input: StartJobInput): Promise<Job> {
@@ -438,6 +450,28 @@ function rejectedStartError(rejection: unknown, firstFile: string | undefined): 
   return { code, args: firstFile ? { name: fileName(firstFile) } : {} }
 }
 
+function toDownloadInfo(info: DownloadInfoBinding): DownloadInfo {
+  return {
+    url: info.url,
+    title: info.title,
+    site: info.site,
+    durationSeconds: info.duration_seconds,
+    thumbnail: info.thumbnail,
+    hasVideo: info.has_video,
+    qualities: info.qualities.map((quality): DownloadQuality => ({
+      id: quality.id,
+      height: quality.height,
+      format: quality.format,
+      sizeBytes: quality.size_bytes,
+    })),
+  }
+}
+
+// The command rejects with a bare error code, as start_job does.
+function analyzeError(rejection: unknown): EngineError {
+  return { code: typeof rejection === 'string' ? rejection : 'download-failed', args: {} }
+}
+
 function toSettings(view: SettingsViewBinding): Settings {
   return {
     theme: view.theme,
@@ -446,6 +480,7 @@ function toSettings(view: SettingsViewBinding): Settings {
     sidebarCollapsed: view.sidebar_collapsed,
     outputFolder: view.output_folder,
     welcomeSeen: view.welcome_seen,
+    downloadReminderSeen: view.download_reminder_seen,
   }
 }
 
@@ -458,6 +493,9 @@ function toSettingsChanges(changes: SettingsChanges): SettingsChangesBinding {
   if (changes.outputFolder !== undefined) result.output_folder = changes.outputFolder
   if (changes.welcomeSeen !== undefined) result.welcome_seen = changes.welcomeSeen
   if (changes.sidebarCollapsed !== undefined) result.sidebar_collapsed = changes.sidebarCollapsed
+  if (changes.downloadReminderSeen !== undefined) {
+    result.download_reminder_seen = changes.downloadReminderSeen
+  }
   return result
 }
 

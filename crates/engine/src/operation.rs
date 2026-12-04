@@ -52,6 +52,12 @@ pub trait Operation: Send + Sync {
         options: serde_json::Value,
         ctx: &'a JobContext,
     ) -> RunFuture<'a>;
+    /// True for an operation whose items are web addresses to download, not files
+    /// (`media_download`): the queue checks each as a link instead of reading it, and its outputs
+    /// go to the job's folder, since there is no original to sit next to.
+    fn takes_links(&self) -> bool {
+        false
+    }
     /// True for an operation that combines every file of a job into one output (merge): the
     /// queue then calls [`run_combined`](Self::run_combined) once instead of `run` on each item.
     fn combines_inputs(&self) -> bool {
@@ -102,6 +108,8 @@ pub enum Resource {
 /// `JobContext::create_output` (ARCHITECTURE §5.2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
+    /// For an operation that [takes links](Operation::takes_links), the web address, checked as
+    /// one; its kind is then `unknown` and its size 0.
     pub path: PathBuf,
     pub kind: FileKind,
     /// In bytes, read when the job was submitted.

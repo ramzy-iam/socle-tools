@@ -53,6 +53,7 @@ pub struct SettingsView {
     output_folder: Option<PathBuf>,
     welcome_seen: bool,
     sidebar_collapsed: bool,
+    download_reminder_seen: bool,
 }
 
 impl SettingsView {
@@ -65,6 +66,7 @@ impl SettingsView {
             output_folder: settings.output_folder.clone(),
             welcome_seen: settings.welcome_seen,
             sidebar_collapsed: settings.sidebar_collapsed,
+            download_reminder_seen: settings.download_reminder_seen,
         }
     }
 }

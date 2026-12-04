@@ -39,6 +39,126 @@ pub enum SidecarError {
     /// damaged, or with nothing it can use (a video with no picture).
     #[error("{tool} could not read its input")]
     UnreadableInput { tool: Tool },
+    /// yt-dlp could not get the video behind a link; its own message is logged, never shown.
+    #[error("{tool} could not get the video: {problem:?}")]
+    Link { tool: Tool, problem: LinkProblem },
     #[error("{tool} was cancelled")]
     Cancelled { tool: Tool },
+}
+
+/// Why yt-dlp could not get the video behind a link, read from its `ERROR:` line. Kept to a few
+/// plain reasons a person can act on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkProblem {
+    /// No site yt-dlp knows, or a page with no video on it.
+    Unsupported,
+    /// The video needs a signed-in account: private, members only, age check.
+    Private,
+    /// Removed, never existed, or blocked in the country of the connection.
+    Unavailable,
+    /// No connection, or the connection broke.
+    Network,
+}
+
+/// Matched in this order on the lowercased line: a page that answered "not found" is about the
+/// video, not the connection, so the network comes after the reasons the site gave.
+const LINK_MESSAGES: &[(LinkProblem, &[&str])] = &[
+    (
+        LinkProblem::Private,
+        &[
+            "private",
+            "sign in",
+            "log in",
+            "login required",
+            "cookies",
+            "members-only",
+            "authentication",
+            "password",
+        ],
+    ),
+    (
+        LinkProblem::Unavailable,
+        &[
+            "unavailable",
+            "not available",
+            "no longer available",
+            "has been removed",
+            "does not exist",
+            "terminated",
+            "geo restrict",
+            "your country",
+            "http error 404",
+            "http error 410",
+        ],
+    ),
+    (
+        LinkProblem::Network,
+        &[
+            "transporterror",
+            "failed to resolve",
+            "getaddrinfo",
+            "failed to establish a new connection",
+            "timed out",
+            "connection reset",
+            "connection aborted",
+            "connection refused",
+            "network is unreachable",
+            "no route to host",
+            "remote end closed connection",
+            "incompleteread",
+            "giving up after",
+        ],
+    ),
+    (
+        LinkProblem::Unsupported,
+        &[
+            "unsupported url",
+            "is not a valid url",
+            "no video formats found",
+            "no video could be found",
+            "requested format is not available",
+        ],
+    ),
+];
+
+impl LinkProblem {
+    /// The reason an `ERROR:` line of yt-dlp gives; other lines, and errors it does not name,
+    /// give `None`.
+    pub(crate) fn from_line(line: &str) -> Option<Self> {
+        let message = line.strip_prefix("ERROR:")?.to_lowercase();
+        LINK_MESSAGES
+            .iter()
+            .find(|(_, words)| words.iter().any(|word| message.contains(word)))
+            .map(|(problem, _)| *problem)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recorded_yt_dlp_errors_give_their_plain_reason() {
+        let recorded = include_str!("../../../fixtures/sidecar/yt-dlp-errors.txt");
+        for line in recorded.lines().filter(|line| !line.trim().is_empty()) {
+            let (expected, message) = line.split_once(' ').unwrap();
+            let expected = match expected {
+                "unsupported" => LinkProblem::Unsupported,
+                "private" => LinkProblem::Private,
+                "unavailable" => LinkProblem::Unavailable,
+                "network" => LinkProblem::Network,
+                other => panic!("unknown reason {other}"),
+            };
+            assert_eq!(LinkProblem::from_line(message), Some(expected), "{message}");
+        }
+    }
+
+    #[test]
+    fn only_error_lines_are_read() {
+        assert_eq!(
+            LinkProblem::from_line("WARNING: [youtube] Sign in to confirm your age"),
+            None
+        );
+        assert_eq!(LinkProblem::from_line("ERROR: something else"), None);
+    }
 }

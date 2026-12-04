@@ -155,6 +155,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-download-video-description',
         icon: Download,
         accepts: ['other'],
+        operation: 'media_download',
       },
     ],
   },

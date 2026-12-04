@@ -32,6 +32,8 @@ pub struct Settings {
     pub output_folder: Option<PathBuf>,
     pub welcome_seen: bool,
     pub sidebar_collapsed: bool,
+    /// The reminder about the platforms' terms, shown once on the first download (DL-01).
+    pub download_reminder_seen: bool,
 }
 
 impl Default for Settings {
@@ -43,6 +45,7 @@ impl Default for Settings {
             output_folder: None,
             welcome_seen: false,
             sidebar_collapsed: false,
+            download_reminder_seen: false,
         }
     }
 }
@@ -62,6 +65,7 @@ pub struct SettingsChanges {
     pub output_folder: Option<Option<PathBuf>>,
     pub welcome_seen: Option<bool>,
     pub sidebar_collapsed: Option<bool>,
+    pub download_reminder_seen: Option<bool>,
 }
 
 fn present<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
@@ -170,6 +174,9 @@ impl SettingsFile {
         }
         if let Some(sidebar_collapsed) = changes.sidebar_collapsed {
             next.sidebar_collapsed = sidebar_collapsed;
+        }
+        if let Some(download_reminder_seen) = changes.download_reminder_seen {
+            next.download_reminder_seen = download_reminder_seen;
         }
 
         write_atomically(&self.path, &next)?;

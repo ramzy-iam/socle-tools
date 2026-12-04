@@ -1,21 +1,25 @@
 use std::fmt;
 
+use crate::progress::YT_DLP_PROGRESS_TEMPLATE;
+
 /// A program shipped with the app and started only through the [`Runner`](crate::Runner).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tool {
     Ffmpeg,
     Qpdf,
+    YtDlp,
 }
 
 impl Tool {
     /// Every program the app ships.
-    pub const ALL: [Self; 2] = [Self::Ffmpeg, Self::Qpdf];
+    pub const ALL: [Self; 3] = [Self::Ffmpeg, Self::Qpdf, Self::YtDlp];
 
     /// The file name without extension, as in `deps/sidecars.json` and Tauri's `externalBin`.
     pub fn binary(self) -> &'static str {
         match self {
             Self::Ffmpeg => "ffmpeg",
             Self::Qpdf => "qpdf",
+            Self::YtDlp => "yt-dlp",
         }
     }
 
@@ -25,7 +29,9 @@ impl Tool {
 
     /// Put before the operation's arguments. FFmpeg reads nothing from the terminal, refuses to
     /// overwrite a file (`-n`) and writes its progress to standard output, one `key=value` per
-    /// line.
+    /// line. yt-dlp reads no configuration file, loads no plugin, starts no JavaScript runtime
+    /// found on the computer, fetches no code, follows one video and never a playlist, and writes
+    /// its progress as one JSON line per step, even when it prints something else.
     pub(crate) fn leading_args(self) -> &'static [&'static str] {
         match self {
             Self::Ffmpeg => &[
@@ -37,6 +43,18 @@ impl Tool {
                 "pipe:1",
             ],
             Self::Qpdf => &[],
+            Self::YtDlp => &[
+                "--ignore-config",
+                "--no-plugin-dirs",
+                "--no-js-runtimes",
+                "--no-remote-components",
+                "--no-playlist",
+                "--no-warnings",
+                "--newline",
+                "--progress",
+                "--progress-template",
+                YT_DLP_PROGRESS_TEMPLATE,
+            ],
         }
     }
 
@@ -46,15 +64,17 @@ impl Tool {
     pub(crate) fn unreadable_input_messages(self) -> &'static [&'static str] {
         match self {
             Self::Ffmpeg => &["Error opening input file", "matches no streams"],
-            Self::Qpdf => &[],
+            Self::Qpdf | Self::YtDlp => &[],
         }
     }
 
-    /// Options that would let the tool write over an existing file (ARCHITECTURE §6.1).
+    /// Options that would let the tool write over an existing file (ARCHITECTURE §6.1). yt-dlp
+    /// is checked against the options it may receive instead (`guard`).
     pub(crate) fn forbidden_args(self) -> &'static [&'static str] {
         match self {
             Self::Ffmpeg => &["-y"],
             Self::Qpdf => &["--replace-input"],
+            Self::YtDlp => &[],
         }
     }
 }

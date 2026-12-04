@@ -10,6 +10,7 @@ use socle_engine::image_resize::ResizeOptions;
 use socle_engine::images_to_pdf::ImagesToPdfOptions;
 use socle_engine::job::{Job, JobDone, JobFailed, JobItemState, JobProgress};
 use socle_engine::media_convert::MediaConvertOptions;
+use socle_engine::media_download::{DownloadInfo, MediaDownloadOptions};
 use socle_engine::media_extract_audio::ExtractAudioOptions;
 use socle_engine::pdf_compress::PdfCompressOptions;
 use socle_engine::pdf_merge::MergeOptions;
@@ -86,6 +87,7 @@ commands! {
     jobs::list_jobs() -> Vec<Job>;
     jobs::clear_finished() -> ();
     jobs::reveal_in_folder(path: PathBuf) -> ();
+    links::analyze_link(url: String) -> DownloadInfo;
     tools::list_tools() -> Vec<ToolInfo>;
     storage::get_storage_usage() -> StorageUsage;
     storage::clear_storage(category: StorageCategoryId) -> StorageUsage;
@@ -139,6 +141,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<MediaConvertOptions>();
     visitor.visit::<ExtractAudioOptions>();
     visitor.visit::<VideoCompressOptions>();
+    visitor.visit::<MediaDownloadOptions>();
 }
 
 struct Command {

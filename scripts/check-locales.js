@@ -26,7 +26,13 @@ const INTERNAL_TOOL_NAMES = /\b(ffmpeg|ffprobe|yt-dlp|qpdf|deno|pdfium)\b/i
 const RUST_SOURCE_DIRS = ['crates', path.join('app', 'src-tauri', 'src')]
 
 // String constants in Rust that look like a code but are not an error code.
-const RUST_CONSTANTS_NOT_CODES = new Set(['SOURCE_LANGUAGE', 'LIBRARIES', 'BINARIES'])
+const RUST_CONSTANTS_NOT_CODES = new Set([
+  'SOURCE_LANGUAGE',
+  'LIBRARIES',
+  'BINARIES',
+  'THUMBNAIL_NAME',
+  'UNTITLED',
+])
 
 function main() {
   const root = process.argv[2] ? path.resolve(process.argv[2]) : ROOT

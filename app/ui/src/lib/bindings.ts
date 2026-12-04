@@ -18,6 +18,7 @@ export const commands = {
   list_jobs: () => invoke<Array<Job>>('list_jobs'),
   clear_finished: () => invoke<null>('clear_finished'),
   reveal_in_folder: (path: string) => invoke<null>('reveal_in_folder', { path }),
+  analyze_link: (url: string) => invoke<DownloadInfo>('analyze_link', { url }),
   list_tools: () => invoke<Array<ToolInfo>>('list_tools'),
   get_storage_usage: () => invoke<StorageUsage>('get_storage_usage'),
   clear_storage: (category: StorageCategoryId) => invoke<StorageUsage>('clear_storage', { category }),
@@ -51,6 +52,49 @@ export type ConvertOptions = { format?: Format, quality?: number,
  * What transparent areas become in a JPG or BMP, as `#rrggbb`.
  */
 background?: string, keep_metadata?: boolean, };
+
+/**
+ * What a link shows before it is downloaded (DL-01), and the qualities DL-05 will offer.
+ */
+export type DownloadInfo = { url: string, title: string, 
+/**
+ * The site's address without `www.` (`youtube.com`), else yt-dlp's name for it.
+ */
+site: string, 
+/**
+ * `None` for a live stream or a site that does not say.
+ */
+duration_seconds: number | null, 
+/**
+ * The picture as a `data:` URL, since the interface never loads remote content; `None` when
+ * the site gives none or it is not a JPEG, PNG or WebP picture.
+ */
+thumbnail: string | null, 
+/**
+ * False for a link with sound only.
+ */
+has_video: boolean, 
+/**
+ * One per picture height the video offers, highest first.
+ */
+qualities: Array<DownloadQuality>, };
+
+/**
+ * One height a video offers, with the size of what downloading it would give.
+ */
+export type DownloadQuality = { 
+/**
+ * The height as text (`"1080"`), stable for DL-05's options.
+ */
+id: string, height: number, 
+/**
+ * The container of the result: always MP4.
+ */
+format: string, 
+/**
+ * Estimated from what the site says, in bytes; `None` when it does not say.
+ */
+size_bytes: number | null, };
 
 export type ExtractAudioOptions = { format?: AudioFormat, };
 
@@ -128,6 +172,8 @@ export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in
 
 export type MediaConvertOptions = { format?: VideoFormat, };
 
+export type MediaDownloadOptions = { quality?: VideoQuality, };
+
 export type MergeOptions = { 
 /**
  * Each original becomes a bookmark named after its file, pointing at its first page.
@@ -200,13 +246,13 @@ export type Resource = "cpu" | "media" | "network" | "ai";
  * An absent field keeps its value. For `language` and `output_folder`, an explicit `null`
  * resets the choice, hence the double options.
  */
-export type SettingsChanges = { language?: string | null, theme?: Theme | null, output_folder?: string | null, welcome_seen?: boolean | null, sidebar_collapsed?: boolean | null, };
+export type SettingsChanges = { language?: string | null, theme?: Theme | null, output_folder?: string | null, welcome_seen?: boolean | null, sidebar_collapsed?: boolean | null, download_reminder_seen?: boolean | null, };
 
 /**
  * `system_language` stays apart from the saved `language`, so the interface never sends the
  * system language back as a choice.
  */
-export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, };
+export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, download_reminder_seen: boolean, };
 
 export type SplitOptions = { "mode": "every-page" } | { "mode": "pages", 
 /**
@@ -239,3 +285,8 @@ export type VideoFormat = "mp4" | "mov" | "mkv" | "avi" | "webm";
  * A ready-made compression recipe for where the video will be sent (ARCHITECTURE §8).
  */
 export type VideoPreset = "whatsapp" | "discord" | "email" | "smaller";
+
+/**
+ * The quality to download. DL-04 adds the sound only, DL-05 the heights the video offers.
+ */
+export type VideoQuality = "best-1080";

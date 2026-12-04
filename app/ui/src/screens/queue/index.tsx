@@ -37,7 +37,8 @@ export function QueueScreen() {
     }
     setBusyId(job.id)
     try {
-      addJob(await api.retry_items(job.id, paths))
+      const retried = await api.retry_items(job.id, paths)
+      addJob(job.title ? { ...retried, title: job.title } : retried)
       clearRowError(job.id)
     } catch (rejection) {
       setRowErrors((current) => ({ ...current, [job.id]: rejectedError(rejection) }))

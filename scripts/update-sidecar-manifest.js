@@ -3,7 +3,8 @@
 // Run by deps.yml once it has published a deps-<date> release: points deps/sidecars.json at it.
 // Each sidecar gets the version that was built (`<BINARY>_VERSION` in deps/sources.sh) and, per
 // target, the address and SHA-256 of its binary (from the sums of the release's binaries, one
-// `<sha256>  <binary>-<target>[.exe]` line each).
+// `<sha256>  <binary>-<target>[.exe]` line each). A sidecar with its own `source` (yt-dlp) is pinned
+// from its upstream release, not built by deps.yml, and is left as it is.
 //
 //   node scripts/update-sidecar-manifest.js <release page> <sums of the binaries>
 
@@ -31,6 +32,7 @@ function updateManifest(manifest, { release, sums, versions }) {
   if (!DEPS_RELEASE.test(release)) throw new Error(`${release} is not the address of a deps-<date> release`)
   const downloads = release.replace('/releases/tag/', '/releases/download/')
   const sidecars = manifest.sidecars.map((sidecar) => {
+    if (sidecar.source) return sidecar
     const version = versions[`${sidecar.binary.toUpperCase()}_VERSION`]
     if (!version) throw new Error(`deps/sources.sh has no version for ${sidecar.binary}`)
     const targets = {}

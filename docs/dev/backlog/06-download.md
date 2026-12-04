@@ -15,7 +15,7 @@ Goal: save a video or its sound from a link, with downloads that keep working wh
 ---
 
 ### DL-01 Download a video from a link
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-05, JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-05, JOB-01
 
 As a user, I paste a link from YouTube, TikTok, Facebook, Instagram, X or Vimeo and download the video, so that I can watch it offline.
 

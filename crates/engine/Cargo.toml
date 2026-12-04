@@ -11,6 +11,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+base64.workspace = true
 fast_image_resize.workspace = true
 fs4.workspace = true
 image.workspace = true
@@ -26,6 +27,7 @@ infer.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 socle-sidecar = { path = "../sidecar" }
 tempfile.workspace = true
 thiserror.workspace = true

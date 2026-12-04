@@ -7,6 +7,7 @@ mod dialogs;
 mod files;
 mod jobs;
 mod licenses;
+mod links;
 mod locales;
 mod logs;
 mod settings;

@@ -15,7 +15,8 @@ use crate::tool::Tool;
 pub(crate) fn check_arguments(invocation: &Invocation) -> Result<(), SidecarError> {
     let tool = invocation.tool();
     let refuse = |reason| Err(SidecarError::UnsafeArguments { tool, reason });
-    for arg in invocation.args() {
+    let args = invocation.args();
+    for (index, arg) in args.iter().enumerate() {
         if let Some(path) = arg.path()
             && !path.is_absolute()
         {
@@ -26,10 +27,94 @@ pub(crate) fn check_arguments(invocation: &Invocation) -> Result<(), SidecarErro
                 return refuse("an option writes over a file");
             }
             Arg::Output(path) if exists(path) => return refuse("an output already exists"),
+            Arg::Folder(path) if !path.is_dir() => return refuse("a folder does not exist"),
+            Arg::Link(url) => check_link(tool, url, index, args).or_else(refuse)?,
             _ => {}
         }
     }
+    if tool == Tool::YtDlp {
+        check_yt_dlp_options(args).or_else(refuse)?;
+    }
     Ok(())
+}
+
+/// Only yt-dlp downloads, from an `http` or `https` address given last, after `--`.
+fn check_link(tool: Tool, url: &str, index: usize, args: &[Arg]) -> Result<(), &'static str> {
+    if tool != Tool::YtDlp {
+        return Err("only yt-dlp is given a link");
+    }
+    let after_dashes = index > 0 && matches!(&args[index - 1], Arg::Text(text) if text == "--");
+    if index + 1 != args.len() || !after_dashes {
+        return Err("a link is not the last argument, after --");
+    }
+    let lowercase = url.to_ascii_lowercase();
+    if !(lowercase.starts_with("https://") || lowercase.starts_with("http://")) {
+        return Err("a link is not an http or https address");
+    }
+    Ok(())
+}
+
+/// What follows one of the options yt-dlp may receive.
+#[derive(Clone, Copy)]
+enum Takes {
+    Nothing,
+    Text,
+    /// An existing folder, given as [`Arg::Folder`].
+    Folder,
+    /// A file name template inside that folder: never `-` (standard output) and no folder of its
+    /// own, so that every file stays where the folder says.
+    FileName,
+}
+
+/// yt-dlp can run commands (`--exec`), read configuration and URL lists from files, write over
+/// files and accepts shortened option names, so it gets only the options the app uses, written
+/// in full, instead of a list of forbidden ones.
+const YT_DLP_OPTIONS: &[(&str, Takes)] = &[
+    ("--dump-single-json", Takes::Nothing),
+    ("--no-simulate", Takes::Nothing),
+    ("--skip-download", Takes::Nothing),
+    ("--write-thumbnail", Takes::Nothing),
+    ("--no-mtime", Takes::Nothing),
+    ("--format", Takes::Text),
+    ("--merge-output-format", Takes::Text),
+    ("--remux-video", Takes::Text),
+    ("--print", Takes::Text),
+    ("--paths", Takes::Folder),
+    ("--output", Takes::FileName),
+];
+
+/// The operation's options, up to the `--` before the link.
+fn check_yt_dlp_options(args: &[Arg]) -> Result<(), &'static str> {
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        let option = match arg {
+            Arg::Text(text) if text == "--" => return Ok(()),
+            Arg::Text(text) => text.as_str(),
+            _ => return Err("a file is not the value of an option"),
+        };
+        let Some((_, takes)) = YT_DLP_OPTIONS.iter().find(|(name, _)| *name == option) else {
+            return Err("an option is not one the app uses");
+        };
+        let valid = match takes {
+            Takes::Nothing => true,
+            Takes::Text => matches!(args.next(), Some(Arg::Text(_))),
+            Takes::Folder => matches!(args.next(), Some(Arg::Folder(_))),
+            Takes::FileName => {
+                matches!(args.next(), Some(Arg::Text(name)) if is_plain_file_name(name))
+            }
+        };
+        if !valid {
+            return Err("an option has a value it may not have");
+        }
+    }
+    Ok(())
+}
+
+fn is_plain_file_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('-')
+        && !name.contains(['/', '\\', ':'])
+        && !name.contains("..")
 }
 
 /// An error other than "not found" (a folder that cannot be read) counts as existing, so that
@@ -144,6 +229,72 @@ mod tests {
             .arg("copy")
             .output(absolute(".socle-not-created-yet.part"));
         assert!(check_arguments(&invocation).is_ok());
+    }
+
+    fn refused(invocation: &Invocation) -> bool {
+        matches!(
+            check_arguments(invocation),
+            Err(SidecarError::UnsafeArguments { .. })
+        )
+    }
+
+    fn yt_dlp(options: &[&str]) -> Invocation {
+        options
+            .iter()
+            .fold(Invocation::new(Tool::YtDlp), |invocation, option| {
+                invocation.arg(*option)
+            })
+    }
+
+    #[test]
+    fn yt_dlp_accepts_the_options_of_a_download_into_an_existing_folder() {
+        let folder = tempfile::tempdir().unwrap();
+        let invocation = yt_dlp(&["--format", "bv*+ba/b", "--no-mtime", "--paths"])
+            .folder(folder.path())
+            .arg("--output")
+            .arg(".socle-download-0123.%(ext)s")
+            .link("https://www.example.org/watch?v=1");
+        assert!(check_arguments(&invocation).is_ok());
+    }
+
+    #[test]
+    fn yt_dlp_refuses_options_that_run_commands_read_files_or_write_elsewhere() {
+        let folder = tempfile::tempdir().unwrap();
+        let link = "https://www.example.org/watch?v=1";
+        for options in [
+            &["--exec", "calc.exe"][..],
+            &["--exe", "calc.exe"],
+            &["--exec=calc.exe"],
+            &["--config-locations", "config.txt"],
+            &["--batch-file", "links.txt"],
+            &["-a", "links.txt"],
+            &["--netrc-cmd", "calc.exe"],
+            &["--cookies-from-browser", "firefox"],
+            &["--force-overwrites"],
+            &["--ffmpeg-location", "ffmpeg.exe"],
+            &["-o", "-"],
+            &["--output", "-"],
+            &["--output", "../escape.%(ext)s"],
+            &["--output", "C:/Windows/escape.%(ext)s"],
+            &["--paths", "C:/Windows"],
+        ] {
+            let invocation = yt_dlp(options).link(link);
+            assert!(refused(&invocation), "{options:?} was accepted");
+        }
+        let missing_folder = yt_dlp(&["--paths"]).folder(folder.path().join("missing"));
+        assert!(refused(&missing_folder.link(link)));
+    }
+
+    #[test]
+    fn a_link_is_an_http_address_given_last_to_yt_dlp_only() {
+        let link = "https://www.example.org/watch?v=1";
+        assert!(check_arguments(&yt_dlp(&[]).link(link)).is_ok());
+        assert!(check_arguments(&yt_dlp(&[]).link("HTTP://example.org/a")).is_ok());
+        for url in ["file:///C:/Windows/win.ini", "-o", "ftp://example.org/a"] {
+            assert!(refused(&yt_dlp(&[]).link(url)), "{url} was accepted");
+        }
+        assert!(refused(&yt_dlp(&[]).link(link).arg("--exec")));
+        assert!(refused(&Invocation::new(Tool::Ffmpeg).arg("-i").link(link)));
     }
 
     #[test]

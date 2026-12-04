@@ -69,9 +69,27 @@ test('a release that is not a deps-<date> release, or a malformed sum, is refuse
   assert.throws(() => parseSums('abc  ffmpeg-x86_64-pc-windows-msvc.exe'), /SHA-256 sum/)
 })
 
+test('DL-01: a sidecar pinned from its upstream release is left as it is', () => {
+  const sums = parseSums(
+    [
+      `${FFMPEG_SHA256}  ffmpeg-x86_64-pc-windows-msvc.exe`,
+      `${QPDF_SHA256}  qpdf-x86_64-pc-windows-msvc.exe`,
+    ].join('\n'),
+  )
+  const committed = committedManifest()
+
+  const manifest = updateManifest(committed, { release: RELEASE, sums, versions: committedVersions() })
+
+  const upstream = committed.sidecars.find((sidecar) => sidecar.binary === 'yt-dlp')
+  assert.deepEqual(
+    manifest.sidecars.find((sidecar) => sidecar.binary === 'yt-dlp'),
+    upstream,
+  )
+})
+
 test('every sidecar of the manifest has a pinned source version', () => {
   const versions = committedVersions()
-  for (const sidecar of committedManifest().sidecars) {
+  for (const sidecar of committedManifest().sidecars.filter((sidecar) => !sidecar.source)) {
     assert.equal(sidecar.version, versions[`${sidecar.binary.toUpperCase()}_VERSION`])
     assert.ok(fs.existsSync(path.join(ROOT, 'deps', sidecar.licenseFile)), sidecar.licenseFile)
   }
