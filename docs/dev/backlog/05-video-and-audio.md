@@ -15,7 +15,7 @@ Goal: convert, shrink and cut media for messaging apps, email and the web, with 
 ---
 
 ### MEDIA-01 Convert a video
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-05, JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-05, JOB-01
 
 As a user, I convert videos to MP4, MOV, MKV, AVI or WEBM, so that they play on any device.
 

@@ -122,6 +122,8 @@ export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
+export type MediaConvertOptions = { format?: VideoFormat, };
+
 export type MergeOptions = { 
 /**
  * Each original becomes a bookmark named after its file, pointing at its first page.
@@ -224,3 +226,5 @@ export type StorageUsage = { categories: Array<StorageCategory>, };
 export type Theme = "system" | "light" | "dark";
 
 export type ToolInfo = { id: string, accepts: Array<FileKind>, options_schema: unknown, resource: Resource, };
+
+export type VideoFormat = "mp4" | "mov" | "mkv" | "avi" | "webm";

@@ -35,6 +35,10 @@ pub enum SidecarError {
     },
     #[error("{tool} failed: {status}")]
     Failed { tool: Tool, status: ExitStatus },
+    /// The tool failed because it could not read its input as the kind of file it expects:
+    /// damaged, or with nothing it can use (a video with no picture).
+    #[error("{tool} could not read its input")]
+    UnreadableInput { tool: Tool },
     #[error("{tool} was cancelled")]
     Cancelled { tool: Tool },
 }

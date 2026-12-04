@@ -285,7 +285,7 @@ The `sidecar` crate starts a tool with fixed arguments (never through a shell), 
 
 An operation describes a run with `Invocation`: options with `arg`, the job's files with `input` and `output`. Every argument reaches the tool on its own (`std::process::Command`, never a shell). Every file path must be absolute, so it never starts with `-` and a tool never reads it as an option (`-input.mp4` arrives as `C:\Videos\-input.mp4`); this also keeps FFmpeg from reading a name such as `concat:a` as a protocol. A relative path is refused rather than prefixed. On Windows the tool starts without a console window.
 
-The runner reports a percentage that only grows, 100 once the tool has finished, through a callback the operation connects to `JobContext::report`. Its errors are typed (`SidecarError`); the engine turns them into codes in one place (`engine::sidecar`): a missing, unpinned, altered or unstartable binary is `tool-missing`, a refusal by the guard or a failed run `job-failed`. The app gives the engine its runner once at start (`sidecar::set_runner`).
+The runner reports a percentage that only grows, 100 once the tool has finished, through a callback the operation connects to `JobContext::report`. Its errors are typed (`SidecarError`); the engine turns them into codes in one place (`engine::sidecar`): a missing, unpinned, altered or unstartable binary is `tool-missing`; a run that fails because the tool says it cannot use its input (FFmpeg's `Error opening input file`, or a required stream that `matches no streams`) is `file-damaged`, named after the file by the operation; a refusal by the guard or any other failed run `job-failed`. The app gives the engine its runner once at start (`sidecar::set_runner`).
 
 **Guard before every start.** An operation builds the argument list, but the runner checks it before starting the tool, so a mistake in one operation cannot reach an original:
 
@@ -386,6 +386,17 @@ FFmpeg is built from source for each target with only what the features need. Bu
 | **Filters** | `scale`, `fps`, `format`, `setsar`, `pad`, `transpose`, `trim`, `atrim`, `setpts`, `asetpts`, `aresample`, `aformat`, `null`, `anull` |
 | **Protocols** | `file`, `pipe` only (`--disable-network`: FFmpeg never goes online; yt-dlp does the downloading) |
 | **Left out** | Hardware encoders (they need drivers; the app must work on any computer), network protocols, devices, subtitles burning, ffprobe |
+
+**Conversion** (`media_convert`, `crates/engine/src/media_convert.rs`)
+
+Every target maps the first video stream and the first audio stream if any (`-map 0:v:0 -map 0:a:0?`), crops an odd width or height by one pixel (`crop=trunc(iw/2)*2:trunc(ih/2)*2`), writes 8-bit 4:2:0 (`-pix_fmt yuv420p`) and names the muxer with `-f`, since the reserved output ends in `.part`. FFmpeg keeps the input's timestamps and applies its rotation.
+
+| Target | Video | Audio | Container |
+| --- | --- | --- | --- |
+| MP4, MOV | `libx264 -preset medium -crf 20` | `aac -b:a 192k` | `-movflags +faststart` |
+| MKV | `libx264 -preset medium -crf 20` | `aac -b:a 192k` | |
+| WEBM | `libvpx-vp9 -crf 31 -b:v 0 -deadline good -cpu-used 4 -row-mt 1` | `libopus -b:a 128k` | |
+| AVI | `mpeg4 -q:v 3 -tag:v XVID` | `libmp3lame -b:a 192k` (constant bitrate) | |
 
 **Compression presets**
 

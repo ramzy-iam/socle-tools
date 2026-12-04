@@ -67,6 +67,7 @@ fn builtin_operations() -> Vec<Box<dyn Operation>> {
         Box::new(crate::pdf_compress::PdfCompress),
         Box::new(crate::pdf_split::PdfSplit),
         Box::new(crate::pdf_to_images::PdfToImages),
+        Box::new(crate::media_convert::MediaConvert),
         Box::new(crate::test_wait::TestWait),
     ]
 }
@@ -82,6 +83,7 @@ fn builtin_operations() -> Vec<Box<dyn Operation>> {
         Box::new(crate::pdf_compress::PdfCompress),
         Box::new(crate::pdf_split::PdfSplit),
         Box::new(crate::pdf_to_images::PdfToImages),
+        Box::new(crate::media_convert::MediaConvert),
     ]
 }
 

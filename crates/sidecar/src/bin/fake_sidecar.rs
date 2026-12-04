@@ -8,6 +8,8 @@
 //                                  waits forever
 //   beat <heartbeat>               the child of `tree`
 //   fail                           exits with code 3
+//   refuse <stderr>                prints <stderr> to standard error, then exits with code 1, as
+//                                  FFmpeg does with an input it cannot read
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -15,7 +17,7 @@ use std::process::{Command, ExitCode};
 use std::time::Duration;
 use std::{env, fs, thread};
 
-const MODES: &[&str] = &["echo", "replay", "tree", "beat", "fail"];
+const MODES: &[&str] = &["echo", "replay", "tree", "beat", "fail", "refuse"];
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -30,6 +32,7 @@ fn main() -> ExitCode {
         ("tree", [heartbeat]) => tree(heartbeat),
         ("beat", [heartbeat]) => beat(heartbeat),
         ("fail", []) => return ExitCode::from(3),
+        ("refuse", [stderr]) => return refuse(stderr),
         _ => Err(io::Error::other(format!("wrong arguments: {args:?}"))),
     };
     match result {
@@ -56,6 +59,16 @@ fn replay(stdout: &Path, stderr: &Path) -> io::Result<()> {
         }
     }
     out.flush()
+}
+
+fn refuse(stderr: &Path) -> ExitCode {
+    match fs::read(stderr).and_then(|bytes| io::stderr().write_all(&bytes)) {
+        Ok(()) => ExitCode::from(1),
+        Err(error) => {
+            eprintln!("fake-sidecar: {error}");
+            ExitCode::from(2)
+        }
+    }
 }
 
 fn tree(heartbeat: &Path) -> io::Result<()> {

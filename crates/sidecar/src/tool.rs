@@ -40,6 +40,16 @@ impl Tool {
         }
     }
 
+    /// What the tool prints on standard error when it fails because it cannot use its input: an
+    /// input it cannot open or parse, or a required stream (`-map 0:v:0`) the input does not
+    /// have. FFmpeg's messages are not translated, so they are the same on every computer.
+    pub(crate) fn unreadable_input_messages(self) -> &'static [&'static str] {
+        match self {
+            Self::Ffmpeg => &["Error opening input file", "matches no streams"],
+            Self::Qpdf => &[],
+        }
+    }
+
     /// Options that would let the tool write over an existing file (ARCHITECTURE §6.1).
     pub(crate) fn forbidden_args(self) -> &'static [&'static str] {
         match self {

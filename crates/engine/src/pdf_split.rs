@@ -6,10 +6,10 @@ use ts_rs::TS;
 use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
 use crate::operation::{
-    Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
+    FILE_DAMAGED, Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
 };
 use crate::output::{OutputFile, output_error};
-use crate::pdf::{self, FILE_DAMAGED, carry_inherited, load, page};
+use crate::pdf::{self, carry_inherited, load, page};
 use crate::queue::JOB_FAILED;
 
 const ACCEPTS: &[FileKind] = &[FileKind::Pdf];

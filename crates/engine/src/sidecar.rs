@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 use socle_sidecar::{Invocation, Runner, SidecarError};
 
 use crate::job::{CANCELLED, JobContext, Progress};
-use crate::operation::{OpError, TOOL_MISSING};
+use crate::operation::{FILE_DAMAGED, OpError, TOOL_MISSING};
 use crate::queue::JOB_FAILED;
 
 static RUNNER: OnceLock<Runner> = OnceLock::new();
@@ -50,6 +50,10 @@ fn op_error(operation: &'static str, error: &SidecarError) -> OpError {
         SidecarError::UnsafeArguments { .. } => {
             tracing::error!(operation, error = %error, "sidecar-unsafe-arguments");
             JOB_FAILED
+        }
+        SidecarError::UnreadableInput { .. } => {
+            tracing::debug!(operation, error = %error, "sidecar could not read its input");
+            FILE_DAMAGED
         }
         SidecarError::Cancelled { .. } => CANCELLED,
         SidecarError::Io { .. } | SidecarError::Failed { .. } => {

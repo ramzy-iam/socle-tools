@@ -9,10 +9,10 @@ use ts_rs::TS;
 use crate::files::{FILE_UNREADABLE, FileKind};
 use crate::job::{JobContext, Progress};
 use crate::operation::{
-    Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
+    FILE_DAMAGED, Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
 };
 use crate::output::OutputFile;
-use crate::pdf::{self, FILE_DAMAGED, PDF_ENCRYPTED};
+use crate::pdf::{self, PDF_ENCRYPTED};
 use crate::pdfium::with_pdfium;
 use crate::picture::{
     self, Encoding, Format, IMAGE_ENCODE_FAILED, IMAGE_TOO_LARGE, MAX_DECODED_BYTES, Picture,

@@ -184,6 +184,21 @@ async fn a_failing_sidecar_reports_its_exit_status() {
 }
 
 #[tokio::test]
+async fn an_input_ffmpeg_cannot_read_is_reported_as_unreadable() {
+    let sidecars = Sidecars::install(Tool::Ffmpeg);
+    let invocation = Invocation::new(Tool::Ffmpeg)
+        .arg("refuse")
+        .input(fixture("ffmpeg-unreadable-stderr.txt"));
+
+    let result = sidecars.run(invocation).await;
+
+    assert!(
+        matches!(result, Err(SidecarError::UnreadableInput { .. })),
+        "{result:?}"
+    );
+}
+
+#[tokio::test]
 async fn cancelled_sidecar_stops_within_two_seconds() {
     let sidecars = Sidecars::install(Tool::Qpdf);
     let work = TempDir::new().unwrap();
