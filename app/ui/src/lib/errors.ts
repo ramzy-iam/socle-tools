@@ -14,6 +14,7 @@ export const ERROR_CODES = [
   'folder-unavailable',
   'pdf-encrypted',
   'file-damaged',
+  'no-audio-track',
   'image-format-unsupported',
   'image-too-large',
   'image-unreadable',

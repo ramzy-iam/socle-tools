@@ -58,7 +58,7 @@ const MOCK_TOOLS: ToolDescriptor[] = [
   { id: 'resize-images', accepts: ['image'] },
   { id: 'convert-video', accepts: ['video'] },
   { id: 'compress-video', accepts: ['video'] },
-  { id: 'extract-audio', accepts: ['video', 'audio'] },
+  { id: 'extract-audio', accepts: ['video'] },
   { id: 'download-video', accepts: ['other'] },
 ]
 

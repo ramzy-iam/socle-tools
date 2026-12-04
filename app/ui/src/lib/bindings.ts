@@ -31,6 +31,8 @@ export const events = {
   job_failed: (handler: (payload: JobFailed) => void) => listen<JobFailed>('job-failed', (event) => handler(event.payload)),
 };
 
+export type AudioFormat = "mp3" | "m4a" | "wav";
+
 /**
  * One entry per path: its kind, or the error code that explains why it was not classified.
  */
@@ -49,6 +51,8 @@ export type ConvertOptions = { format?: Format, quality?: number,
  * What transparent areas become in a JPG or BMP, as `#rrggbb`.
  */
 background?: string, keep_metadata?: boolean, };
+
+export type ExtractAudioOptions = { format?: AudioFormat, };
 
 export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "heic" | "avif" | "gif" | "tiff" | "bmp" | "mp4" | "mov" | "mkv" | "webm" | "mp3" | "m4a" | "wav" | "zip" | "unknown";
 

@@ -95,6 +95,35 @@ impl Runner {
         })
     }
 
+    /// Runs FFmpeg once with `-i <input>` to read its description of the input: the codec of each
+    /// stream, on standard error. The run writes no file, so FFmpeg exits with an error, which is
+    /// expected; the description, not the exit, is what the caller wants.
+    pub async fn describe(
+        &self,
+        input: &Path,
+        cancellation: &CancellationToken,
+    ) -> Result<String, SidecarError> {
+        let tool = Tool::Ffmpeg;
+        let invocation = Invocation::new(tool).arg("-i").input(input);
+        check_arguments(&invocation)?;
+        let program = verified_program(self.program(tool), &self.pins, tool).await?;
+        let mut child =
+            spawn(program, &invocation).map_err(|source| SidecarError::Start { tool, source })?;
+        let io_error = |source| SidecarError::Io { tool, source };
+
+        let stderr = tokio::select! {
+            biased;
+            () = cancellation.cancelled() => None,
+            stderr = drain_stderr(child.as_mut()) => Some(stderr.map_err(io_error)?),
+        };
+        let Some(stderr) = stderr else {
+            Box::into_pin(child.kill()).await.map_err(io_error)?;
+            return Err(SidecarError::Cancelled { tool });
+        };
+        child.wait().await.map_err(io_error)?;
+        Ok(stderr)
+    }
+
     fn program(&self, tool: Tool) -> PathBuf {
         program_path(&self.folder, self.naming, tool)
     }
@@ -193,6 +222,32 @@ async fn follow(
         status,
         unreadable_input,
     })
+}
+
+/// Reads both of the tool's outputs until they close, returning everything it wrote on standard
+/// error. Both are always read, so that a full pipe never blocks the tool.
+async fn drain_stderr(child: &mut dyn ChildWrapper) -> io::Result<String> {
+    let mut stdout = lines(child.stdout().take())?;
+    let mut stderr = lines(child.stderr().take())?;
+    let mut description = String::new();
+    let (mut stdout_open, mut stderr_open) = (true, true);
+
+    while stdout_open || stderr_open {
+        tokio::select! {
+            line = next_line(&mut stdout), if stdout_open => {
+                // Read only so a full pipe cannot block the tool; the content is not used.
+                stdout_open = line?.is_some();
+            }
+            line = next_line(&mut stderr), if stderr_open => match line? {
+                None => stderr_open = false,
+                Some(line) => {
+                    description.push_str(&line);
+                    description.push('\n');
+                }
+            },
+        }
+    }
+    Ok(description)
 }
 
 fn lines<R: AsyncRead + Unpin>(stream: Option<R>) -> io::Result<Split<BufReader<R>>> {

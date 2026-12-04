@@ -17,12 +17,13 @@ import type {
   StorageUsage,
   ToolInfo,
 } from '../bindings'
-import type { FileDragEvent, JobItemStateEvent, JobProgressEvent } from './api'
+import type { FileDragEvent, FileKind, JobItemStateEvent, JobProgressEvent } from './api'
 import { createApi } from './api'
 import { connectJobEvents, loadJobs } from './bridge'
 import { createMockApi, mockApi } from './mock'
 import { createTauriApi } from './tauri'
 import { useJobsStore } from '../stores/jobs'
+import { TOOLS, operationOf } from '@/lib/catalog'
 
 const { commands, events } = vi.hoisted(() => ({
   commands: {
@@ -93,6 +94,14 @@ const SETTINGS_VIEW: SettingsView = {
   output_folder: null,
   welcome_seen: true,
   sidebar_collapsed: true,
+}
+
+const FILE_PATH_FOR_KIND: Record<FileKind, string> = {
+  pdf: '/home/you/report.pdf',
+  image: '/home/you/photo.png',
+  video: '/home/you/holiday.mov',
+  audio: '/home/you/note.wav',
+  other: '/home/you/holiday.url',
 }
 
 describe('criterion 1: given a new command in Rust, when bindings are generated, then bindings.ts contains its typed function', () => {
@@ -809,9 +818,13 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
   })
 
   it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
+    const entry = TOOLS.find((candidate) => operationOf(candidate.tool.id) === undefined)
+    expect(entry).toBeDefined()
+    if (!entry) throw new Error('the catalog has no tool without an engine operation')
+
     const refused = await createTauriApi(createMockApi()).start_job({
-      toolId: 'convert-video',
-      files: ['/home/you/holiday.mov'],
+      toolId: entry.tool.id,
+      files: [FILE_PATH_FOR_KIND[entry.tool.accepts[0]]],
     })
 
     expect(commands.start_job).not.toHaveBeenCalled()
