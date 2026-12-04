@@ -12,7 +12,7 @@ const PUBLIC_KEY: &str = include_str!("../../../deps/manifest.pub");
 
 /// Where the `yt-dlp-watch` workflow publishes the manifest: an asset of the `components`
 /// release, whose address never changes. Its signature is the same address with `.minisig`.
-pub const MANIFEST_URL: &str =
+pub(crate) const MANIFEST_URL: &str =
     "https://github.com/ramzy-iam/socle-tools/releases/download/components/manifest.json";
 
 /// The manifest format this app reads; a manifest of another version is ignored.

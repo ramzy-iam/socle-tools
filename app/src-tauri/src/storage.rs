@@ -64,6 +64,11 @@ impl StoragePaths {
     pub fn temporary(&self) -> &Path {
         &self.temporary
     }
+
+    /// The downloaded components (`components/<name>/<version>/`), in the data folder.
+    pub fn components(&self) -> &Path {
+        &self.components
+    }
 }
 
 pub fn start(app: &App) -> anyhow::Result<()> {

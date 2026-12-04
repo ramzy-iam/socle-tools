@@ -4835,6 +4835,7 @@ dependencies = [
  "serde",
  "serde_json",
  "socle-engine",
+ "socle-net",
  "socle-sidecar",
  "socle-store",
  "syn 2.0.119",

@@ -1,5 +1,5 @@
 /// The manifest is fetched at most once a day (ARCHITECTURE §10.3).
-pub const CHECK_INTERVAL_SECONDS: u64 = 24 * 60 * 60;
+const CHECK_INTERVAL_SECONDS: u64 = 24 * 60 * 60;
 
 /// Whether to fetch the manifest now. `now` and `last_check` are seconds since the Unix epoch.
 /// Never on a metered connection; a last check in the future (the clock was set back) does not

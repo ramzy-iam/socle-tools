@@ -132,10 +132,22 @@ impl Components {
     /// folder is kept: it holds a download to resume. A version still running (Windows keeps
     /// its file locked) stays until the next time.
     pub fn remove_older(&self, component: &str, in_use: &Version) {
-        let Ok(entries) = fs::read_dir(self.folder.join(component)) else {
-            return;
+        let entries = match fs::read_dir(self.folder.join(component)) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return,
+            Err(error) => {
+                tracing::warn!(component, error = %error, "older versions not listed");
+                return;
+            }
         };
-        for entry in entries.flatten() {
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error) => {
+                    tracing::warn!(component, error = %error, "older versions not listed");
+                    return;
+                }
+            };
             let name = entry.file_name();
             let Some(version) = name.to_str().and_then(|name| Version::parse(name).ok()) else {
                 continue;

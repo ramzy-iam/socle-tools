@@ -6,5 +6,5 @@ mod schedule;
 
 pub use components::{Components, Installed};
 pub use error::NetError;
-pub use manifest::{MANIFEST_URL, Version};
-pub use schedule::{CHECK_INTERVAL_SECONDS, check_due, metered_connection};
+pub use manifest::Version;
+pub use schedule::{check_due, metered_connection};
