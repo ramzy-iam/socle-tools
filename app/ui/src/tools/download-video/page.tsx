@@ -7,6 +7,7 @@ import { Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { api, type DownloadQuality, type EngineError, type LinkAnalysis } from '@/lib/api/api'
+import type { VideoQuality } from '@/lib/bindings'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
@@ -14,7 +15,7 @@ import type { Translator } from '@/lib/i18n/messages'
 import { useSettingsStore } from '@/lib/stores/settings'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTimestamp } from './format'
-import { dl01Qualities, qualityLabelKey } from './qualities'
+import { offeredQualities, qualityLabelKey } from './qualities'
 import { useDownloadJob } from './use-download-job'
 
 function qualityTitle(quality: DownloadQuality, translator: Translator): string {
@@ -51,6 +52,10 @@ function actionLabel(quality: DownloadQuality | null, translator: Translator): s
     : translator.t('download-action-no-size', { quality: title })
 }
 
+function downloadQuality(quality: DownloadQuality): VideoQuality {
+  return quality.height === null ? 'audio-only' : 'best-1080'
+}
+
 function messageFor(error: EngineError, translator: Translator): string {
   return translator.t(errorMessageKey(error.code), errorArgs(error))
 }
@@ -66,7 +71,8 @@ export function DownloadVideoPage() {
   const [showReminder, setShowReminder] = useState(false)
 
   const info = analysis?.ok ? analysis.info : null
-  const qualities = info ? dl01Qualities(info.qualities) : []
+  const qualities = info ? offeredQualities(info.qualities) : []
+  const recommendedId = qualities.find((quality) => quality.height !== null)?.id ?? null
   const selected = qualities.find((quality) => quality.id === selectedId) ?? qualities[0] ?? null
 
   async function analyse(value: string): Promise<void> {
@@ -79,7 +85,7 @@ export function DownloadVideoPage() {
     try {
       const result = await api.analyze_link(link)
       setAnalysis(result)
-      setSelectedId(result.ok ? (dl01Qualities(result.info.qualities)[0]?.id ?? null) : null)
+      setSelectedId(result.ok ? (offeredQualities(result.info.qualities)[0]?.id ?? null) : null)
       if (result.ok && !useSettingsStore.getState().settings.downloadReminderSeen) {
         setShowReminder(true)
         useSettingsStore.getState().update({ downloadReminderSeen: true })
@@ -157,7 +163,7 @@ export function DownloadVideoPage() {
             <div className="flex min-w-0 flex-col gap-1.5">
               <b className="text-md font-semibold">{info.title}</b>
               <span className="text-muted-foreground">
-                {info.hasVideo && selected
+                {selected && selected.height !== null
                   ? t('download-meta', {
                       site: info.site,
                       duration: formatDuration(info.durationSeconds, translator),
@@ -207,7 +213,7 @@ export function DownloadVideoPage() {
                         {qualityDetail(quality, translator)}
                       </span>
                     </span>
-                    {quality.id === selected?.id ? (
+                    {quality.id === recommendedId ? (
                       <span className="inline-flex h-[22px] items-center rounded-full bg-primary-soft px-2 text-sm font-semibold text-primary-soft-foreground">
                         {t('download-recommended')}
                       </span>
@@ -250,7 +256,7 @@ export function DownloadVideoPage() {
               disabled={!selected || download.running}
               onClick={() => {
                 if (selected) {
-                  void download.start(info.url, info.title)
+                  void download.start(info.url, info.title, downloadQuality(selected))
                 }
               }}
             >

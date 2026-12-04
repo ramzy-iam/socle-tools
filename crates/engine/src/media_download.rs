@@ -56,24 +56,39 @@ const UNTITLED: &str = "video";
 /// gets its lowest quality, as the screen recommends.
 const BEST_UP_TO_1080: &str = "bv*[height<=?1080][ext=mp4]+ba[ext=m4a]/b[height<=?1080][ext=mp4]/bv*[height<=?1080]+ba/b[height<=?1080]/wv*+ba/w";
 
+/// The best sound, whatever container the site gives, made MP3 afterwards.
+const BEST_AUDIO: &str = "ba/b";
+
 /// The quality to download. DL-04 adds the sound only, DL-05 the heights the video offers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
 pub enum VideoQuality {
     #[default]
     #[serde(rename = "best-1080")]
     Best1080,
+    #[serde(rename = "audio-only")]
+    AudioOnly,
 }
 
 impl VideoQuality {
     fn format_selector(self) -> &'static str {
         match self {
             Self::Best1080 => BEST_UP_TO_1080,
+            Self::AudioOnly => BEST_AUDIO,
         }
     }
 
     fn id(self) -> &'static str {
         match self {
             Self::Best1080 => "best-1080",
+            Self::AudioOnly => "audio-only",
+        }
+    }
+
+    /// The container the download ends in.
+    fn extension(self) -> &'static str {
+        match self {
+            Self::Best1080 => "mp4",
+            Self::AudioOnly => "mp3",
         }
     }
 }
@@ -104,13 +119,14 @@ pub struct DownloadInfo {
     pub qualities: Vec<DownloadQuality>,
 }
 
-/// One height a video offers, with the size of what downloading it would give.
+/// One height a video offers, or its sound, with the size of what downloading it would give.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct DownloadQuality {
-    /// The height as text (`"1080"`), stable for DL-05's options.
+    /// The height as text (`"1080"`), stable for DL-05's options; `"audio-only"` for the sound.
     pub id: String,
-    pub height: u32,
-    /// The container of the result: always MP4.
+    /// `None` for the sound only, which has no picture.
+    pub height: Option<u32>,
+    /// The container of the result: MP4 for a video, MP3 for the sound only.
     pub format: &'static str,
     /// Estimated from what the site says, in bytes; `None` when it does not say.
     #[ts(type = "number | null")]
@@ -172,13 +188,14 @@ impl Operation for MediaDownload {
                     return Err(error);
                 }
             };
-            let downloaded = destination.join(format!("{}.mp4", claim.stem()));
+            let extension = options.quality.extension();
+            let downloaded = destination.join(format!("{}.{extension}", claim.stem()));
             if !downloaded.is_file() {
                 tracing::error!(operation = ID, "the download is not where yt-dlp was told");
                 return Err(OpError::new(JOB_FAILED));
             }
             let output =
-                ctx.adopt_output(&downloaded, &file_name(&printed_title(&printed)), "mp4")?;
+                ctx.adopt_output(&downloaded, &file_name(&printed_title(&printed)), extension)?;
             remove_parts(destination, claim.stem(), Some(&downloaded));
             ctx.report(Progress::Percent(100));
             Ok(vec![output])
@@ -267,21 +284,33 @@ fn analysis_folder(temporary: &Path) -> Result<tempfile::TempDir, OpError> {
 
 /// The download goes straight to the destination folder under a hidden name, the same for the
 /// same link and quality, so that a retry finds the partial files and resumes. yt-dlp keeps
-/// them as `.part` files there, merges picture and sound with the app's FFmpeg, and turns any
-/// other container into MP4 (`--remux-video`), so the result is always `<stem>.mp4`.
+/// them as `.part` files there. The best video merges picture and sound with the app's FFmpeg
+/// and turns any other container into MP4 (`--remux-video`); the sound only downloads the best
+/// audio and turns it into MP3 at 192 kb/s with the same FFmpeg. The result is always
+/// `<stem>` with the quality's extension.
 fn download_invocation(
     link: &str,
     destination: &Path,
     stem: &str,
     quality: VideoQuality,
 ) -> Invocation {
-    Invocation::new(Tool::YtDlp)
+    let invocation = Invocation::new(Tool::YtDlp)
         .arg("--format")
-        .arg(quality.format_selector())
-        .arg("--merge-output-format")
-        .arg("mp4")
-        .arg("--remux-video")
-        .arg("mp4")
+        .arg(quality.format_selector());
+    let invocation = match quality {
+        VideoQuality::Best1080 => invocation
+            .arg("--merge-output-format")
+            .arg("mp4")
+            .arg("--remux-video")
+            .arg("mp4"),
+        VideoQuality::AudioOnly => invocation
+            .arg("--extract-audio")
+            .arg("--audio-format")
+            .arg("mp3")
+            .arg("--audio-quality")
+            .arg("192K"),
+    };
+    invocation
         .arg("--no-mtime")
         .arg("--print")
         .arg(format!("after_move:{TITLE_PREFIX}%(title)j"))
@@ -514,7 +543,8 @@ fn download_info(
 }
 
 /// Each height with a picture, highest first, sized like the format the download would pick:
-/// MP4 first, the highest bit rate, plus the best sound when the picture comes without one.
+/// MP4 first, the highest bit rate, plus the best sound when the picture comes without one. The
+/// sound only is last, sized like the best audio format.
 fn qualities(formats: &[Format], duration: Option<f64>) -> Vec<DownloadQuality> {
     let mut heights: Vec<u32> = formats
         .iter()
@@ -530,7 +560,7 @@ fn qualities(formats: &[Format], duration: Option<f64>) -> Vec<DownloadQuality> 
             .iter()
             .filter(|format| !format.has_video() && format.has_audio()),
     );
-    heights
+    let mut qualities: Vec<DownloadQuality> = heights
         .into_iter()
         .map(|height| {
             let video = best(formats.iter().filter(|format| {
@@ -546,12 +576,21 @@ fn qualities(formats: &[Format], duration: Option<f64>) -> Vec<DownloadQuality> 
             });
             DownloadQuality {
                 id: height.to_string(),
-                height,
+                height: Some(height),
                 format: "mp4",
                 size_bytes: size.map(|bytes| bytes.round() as u64),
             }
         })
-        .collect()
+        .collect();
+    qualities.push(DownloadQuality {
+        id: "audio-only".to_owned(),
+        height: None,
+        format: "mp3",
+        size_bytes: audio
+            .and_then(|audio| audio.size(duration))
+            .map(|bytes| bytes.round() as u64),
+    });
+    qualities
 }
 
 /// MP4 or M4A first, as the download prefers them, then the highest bit rate.
@@ -574,6 +613,9 @@ mod tests {
     fn options_default_to_the_best_quality_up_to_1080p() {
         let options: MediaDownloadOptions = parse_options(&json!({})).unwrap();
         assert_eq!(options.quality, VideoQuality::Best1080);
+        let audio: MediaDownloadOptions =
+            parse_options(&json!({ "quality": "audio-only" })).unwrap();
+        assert_eq!(audio.quality, VideoQuality::AudioOnly);
         assert_eq!(
             MediaDownload.check_options(&json!({ "quality": "2160" })),
             Err(OpError::new(OPTIONS_INVALID))
@@ -630,6 +672,28 @@ mod tests {
         assert!(invocation.contains(&format!(r#"Text("{stem}.%(ext)s")"#)));
         assert!(invocation.ends_with(r#"Text("--"), Link("https://example.org/v")] }"#));
         assert!(stem.starts_with(".socle-download-"));
+    }
+
+    #[test]
+    fn an_audio_only_download_asks_for_the_best_audio_as_an_mp3() {
+        let folder = std::env::temp_dir();
+        let stem = parts_stem("https://example.org/v", VideoQuality::AudioOnly);
+        let invocation = format!(
+            "{:?}",
+            download_invocation(
+                "https://example.org/v",
+                &folder,
+                &stem,
+                VideoQuality::AudioOnly
+            )
+        );
+
+        assert!(invocation.contains(r#"Text("--format"), Text("ba/b")"#));
+        assert!(invocation.contains(r#"Text("--extract-audio")"#));
+        assert!(invocation.contains(r#"Text("--audio-format"), Text("mp3")"#));
+        assert!(invocation.contains(r#"Text("--audio-quality"), Text("192K")"#));
+        assert!(!invocation.contains("--merge-output-format"));
+        assert_eq!(VideoQuality::AudioOnly.extension(), "mp3");
     }
 
     #[test]
@@ -691,7 +755,7 @@ mod tests {
 
         assert_eq!(info.site, "youtube.com");
         assert!(info.has_video);
-        let sizes: Vec<(u32, Option<u64>)> = info
+        let sizes: Vec<(Option<u32>, Option<u64>)> = info
             .qualities
             .iter()
             .map(|quality| (quality.height, quality.size_bytes))
@@ -699,9 +763,10 @@ mod tests {
         assert_eq!(
             sizes,
             [
-                (2160, Some(10_100_000)),
-                (1080, Some(2_100_000)),
-                (360, Some(300_000))
+                (Some(2160), Some(10_100_000)),
+                (Some(1080), Some(2_100_000)),
+                (Some(360), Some(300_000)),
+                (None, Some(100_000))
             ]
         );
     }
@@ -713,7 +778,9 @@ mod tests {
         ] });
         let info = download_info(String::new(), &sound.to_string(), None).unwrap();
         assert!(!info.has_video);
-        assert!(info.qualities.is_empty());
+        assert_eq!(info.qualities.len(), 1);
+        assert_eq!(info.qualities[0].id, "audio-only");
+        assert_eq!(info.qualities[0].height, None);
 
         let playlist = json!({ "_type": "playlist", "title": "Channel", "entries": [] });
         assert_eq!(

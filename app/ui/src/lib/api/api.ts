@@ -89,7 +89,7 @@ export interface StartJobInput {
 }
 
 export interface DownloadQuality {
-  /** Stable id the engine uses for the chosen track, such as "2160" or "audio". */
+  /** Stable id the engine uses for the chosen track, such as "2160" or "audio-only". */
   id: string
   /** Vertical resolution; null when the option has no image (audio only). */
   height: number | null

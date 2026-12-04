@@ -38,6 +38,7 @@ describe('criterion DL-01: download a video from a link', () => {
           { id: '2160', height: 2160, format: 'MP4', sizeBytes: 1_900_000_000 },
           { id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 },
           { id: '720', height: 720, format: 'MP4', sizeBytes: 150_000_000 },
+          { id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 },
         ],
       },
     })
@@ -49,8 +50,7 @@ describe('criterion DL-01: download a video from a link', () => {
     expect(container.querySelector(`img[src="${THUMBNAIL}"]`)).toBeTruthy()
     expect(screen.getByText('YouTube · 3 min 42 s · up to Full HD')).toBeTruthy()
     const radios = screen.getAllByRole('radio')
-    expect(radios).toHaveLength(1)
-    expect((radios[0] as HTMLInputElement).value).toBe('1080')
+    expect(radios.map((radio) => (radio as HTMLInputElement).value)).toEqual(['1080', 'audio-only'])
     expect((radios[0] as HTMLInputElement).checked).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
@@ -116,5 +116,66 @@ describe('criterion DL-01: download a video from a link', () => {
     expect(
       await screen.findByText('The video could not be downloaded. Check the link, then try again.'),
     ).toBeTruthy()
+  })
+})
+
+describe('criterion DL-04: download the audio only', () => {
+  it('DL-04 criterion 1: Audio only sends audio-only and the button reads Download audio with its size', async () => {
+    const startJob = mockStartJob()
+    vi.spyOn(api, 'analyze_link').mockResolvedValue({
+      ok: true,
+      info: {
+        url: LINK,
+        title: 'How to build a stone wall that lasts',
+        site: 'YouTube',
+        durationSeconds: 222,
+        thumbnail: THUMBNAIL,
+        hasVideo: true,
+        qualities: [
+          { id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 },
+          { id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 },
+        ],
+      },
+    })
+    await openDownload()
+    submitLink(LINK)
+
+    await screen.findByText('How to build a stone wall that lasts')
+    const audio = screen.getByRole('radio', { name: /^Audio only/ }) as HTMLInputElement
+    fireEvent.click(audio)
+    expect(audio.checked).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download audio · 5 MB' }))
+
+    await waitFor(() => {
+      expect(startJob).toHaveBeenCalled()
+    })
+    const input = startInput(startJob)
+    expect(input.files).toEqual([LINK])
+    expect(input.options).toEqual({ quality: 'audio-only' })
+  })
+
+  it('DL-04 criterion 2: a link without video offers only Audio only, selected', async () => {
+    vi.spyOn(api, 'analyze_link').mockResolvedValue({
+      ok: true,
+      info: {
+        url: LINK,
+        title: 'A podcast episode',
+        site: 'YouTube',
+        durationSeconds: 222,
+        thumbnail: THUMBNAIL,
+        hasVideo: false,
+        qualities: [{ id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 }],
+      },
+    })
+    await openDownload()
+    submitLink(LINK)
+
+    expect(await screen.findByText('A podcast episode')).toBeTruthy()
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(1)
+    expect((radios[0] as HTMLInputElement).value).toBe('audio-only')
+    expect((radios[0] as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('button', { name: 'Download audio · 5 MB' })).toBeTruthy()
   })
 })
