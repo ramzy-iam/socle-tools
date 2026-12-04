@@ -145,7 +145,8 @@ export const CATEGORIES = [
         nameKey: 'tool-extract-audio-name',
         descriptionKey: 'tool-extract-audio-description',
         icon: AudioWaveform,
-        accepts: ['video', 'audio'],
+        accepts: ['video'],
+        operation: 'media_extract_audio',
       },
       {
         id: 'download-video',
