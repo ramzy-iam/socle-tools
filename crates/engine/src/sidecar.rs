@@ -24,13 +24,50 @@ pub(crate) async fn run(
     invocation: Invocation,
     ctx: &JobContext,
 ) -> Result<(), OpError> {
+    run_mapped(operation, invocation, ctx, |percent| percent).await
+}
+
+/// Runs one pass of a two-pass operation, mapping the runner's percentage into the pass's half:
+/// `base` is 0 for the first pass (0 to 50 %) and 50 for the second (50 to 100 %).
+pub(crate) async fn run_half(
+    operation: &'static str,
+    invocation: Invocation,
+    ctx: &JobContext,
+    base: u8,
+) -> Result<(), OpError> {
+    run_mapped(operation, invocation, ctx, |percent| base + percent / 2).await
+}
+
+/// Reads the duration of an input, in seconds, so an operation can compute a bitrate before
+/// encoding; `None` when FFmpeg cannot tell. Errors map like `run`.
+pub(crate) async fn duration(
+    operation: &'static str,
+    input: &Path,
+    ctx: &JobContext,
+) -> Result<Option<f64>, OpError> {
     let Some(runner) = RUNNER.get() else {
         tracing::error!(operation, "sidecar runner not set");
         return Err(OpError::new(TOOL_MISSING));
     };
     runner
-        .run(invocation, ctx.cancellation(), |percent| {
-            ctx.report(Progress::Percent(percent));
+        .duration(input, ctx.cancellation())
+        .await
+        .map_err(|error| op_error(operation, &error))
+}
+
+async fn run_mapped(
+    operation: &'static str,
+    invocation: Invocation,
+    ctx: &JobContext,
+    map: impl Fn(u8) -> u8 + Send,
+) -> Result<(), OpError> {
+    let Some(runner) = RUNNER.get() else {
+        tracing::error!(operation, "sidecar runner not set");
+        return Err(OpError::new(TOOL_MISSING));
+    };
+    runner
+        .run(invocation, ctx.cancellation(), move |percent| {
+            ctx.report(Progress::Percent(map(percent)));
         })
         .await
         .map_err(|error| op_error(operation, &error))

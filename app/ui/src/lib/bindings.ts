@@ -231,4 +231,11 @@ export type Theme = "system" | "light" | "dark";
 
 export type ToolInfo = { id: string, accepts: Array<FileKind>, options_schema: unknown, resource: Resource, };
 
+export type VideoCompressOptions = { preset?: VideoPreset, };
+
 export type VideoFormat = "mp4" | "mov" | "mkv" | "avi" | "webm";
+
+/**
+ * A ready-made compression recipe for where the video will be sent (ARCHITECTURE §8).
+ */
+export type VideoPreset = "whatsapp" | "discord" | "email" | "smaller";

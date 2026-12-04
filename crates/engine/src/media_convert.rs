@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
+use crate::media;
 use crate::operation::{
     FILE_DAMAGED, Item, OpError, Operation, Resource, RunFuture, parse_options,
 };
@@ -16,19 +17,10 @@ const ID: &str = "media_convert";
 
 const ACCEPTS: &[FileKind] = &[FileKind::Mp4, FileKind::Mov, FileKind::Mkv, FileKind::Webm];
 
-/// The first picture and the first sound, if any. Subtitles, data tracks (GPS, timecode) and
-/// attachments are left out: most target containers refuse them.
-const MAP: [&str; 4] = ["-map", "0:v:0", "-map", "0:a:0?"];
-
 /// libx264 refuses odd sizes in 4:2:0, which screen recordings often have: the last row or
 /// column is dropped rather than the picture rescaled. 4:2:0 in 8 bits is what every player
 /// reads; a phone's 10-bit HDR video would otherwise stay 10-bit.
-const PICTURE: [&str; 4] = [
-    "-vf",
-    "crop=trunc(iw/2)*2:trunc(ih/2)*2",
-    "-pix_fmt",
-    "yuv420p",
-];
+const PICTURE: [&str; 4] = ["-vf", media::CROP_EVEN, "-pix_fmt", media::PIX_FMT];
 
 /// H.264 at a quality close to the source's for MP4, MOV and MKV, with AAC sound.
 const H264_AAC: [&str; 10] = [
@@ -70,10 +62,6 @@ const MPEG4_MP3: [&str; 10] = [
     "-b:a",
     "192k",
 ];
-
-/// Writes the index at the start of MP4 and MOV, so that a player can start before the end of
-/// the file has arrived.
-const FASTSTART: [&str; 2] = ["-movflags", "+faststart"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "lowercase")]
@@ -118,7 +106,7 @@ impl VideoFormat {
 
     fn container_flags(self) -> &'static [&'static str] {
         match self {
-            Self::Mp4 | Self::Mov => &FASTSTART,
+            Self::Mp4 | Self::Mov => &media::FASTSTART,
             Self::Mkv | Self::Avi | Self::Webm => &[],
         }
     }
@@ -183,7 +171,8 @@ impl Operation for MediaConvert {
 /// argument is fixed here. FFmpeg keeps the input's timestamps, so sound stays in sync, and turns
 /// the picture as the input's rotation says.
 fn invocation(input: &Path, output: &Path, format: VideoFormat) -> Invocation {
-    MAP.iter()
+    media::MAP
+        .iter()
         .chain(&PICTURE)
         .chain(format.codecs())
         .chain(format.container_flags())

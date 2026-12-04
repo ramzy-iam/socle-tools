@@ -26,7 +26,7 @@ As a user, I convert videos to MP4, MOV, MKV, AVI or WEBM, so that they play on 
 Refs: PLAN §4 · ARCHITECTURE §8
 
 ### MEDIA-02 Compress a video with a preset
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: MEDIA-01
+Release: 0.1 · Persona: everyone · Status: in progress · Depends on: MEDIA-01
 
 As a user, I pick WhatsApp, Discord, Email or Smaller, so that my video fits where I want to send it without settings.
 

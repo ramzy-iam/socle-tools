@@ -14,6 +14,9 @@ pub struct Invocation {
 #[derive(Debug, Clone)]
 pub(crate) enum Arg {
     Text(String),
+    /// A path the operation chose that is neither an input nor an output of the job (the two-pass
+    /// log): still absolute, so it never starts with `-` and no tool reads it as an option.
+    TextPath(PathBuf),
     Input(PathBuf),
     Output(PathBuf),
 }
@@ -48,6 +51,14 @@ impl Invocation {
         self
     }
 
+    /// A path the operation chose that is neither an input nor an output of the job: it must be
+    /// absolute, like every other file path, but the runner does not check it exists.
+    #[must_use]
+    pub fn path_arg(mut self, path: impl Into<PathBuf>) -> Self {
+        self.args.push(Arg::TextPath(path.into()));
+        self
+    }
+
     pub(crate) fn tool(&self) -> Tool {
         self.tool
     }
@@ -62,14 +73,14 @@ impl Arg {
     pub(crate) fn as_os_str(&self) -> &OsStr {
         match self {
             Self::Text(text) => OsStr::new(text),
-            Self::Input(path) | Self::Output(path) => path.as_os_str(),
+            Self::TextPath(path) | Self::Input(path) | Self::Output(path) => path.as_os_str(),
         }
     }
 
     pub(crate) fn path(&self) -> Option<&Path> {
         match self {
             Self::Text(_) => None,
-            Self::Input(path) | Self::Output(path) => Some(path),
+            Self::TextPath(path) | Self::Input(path) | Self::Output(path) => Some(path),
         }
     }
 }

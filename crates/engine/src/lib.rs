@@ -8,6 +8,7 @@ pub mod image_convert;
 pub mod image_resize;
 pub mod images_to_pdf;
 pub mod job;
+pub mod media;
 pub mod media_convert;
 pub mod media_extract_audio;
 pub mod operation;
@@ -25,6 +26,7 @@ pub mod registry;
 pub mod sidecar;
 #[cfg(debug_assertions)]
 pub mod test_wait;
+pub mod video_compress;
 
 /// The engine never panics while it holds one of its locks, so a poisoned lock still holds
 /// consistent data: it is used rather than turned into a second failure.
