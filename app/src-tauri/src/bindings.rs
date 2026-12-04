@@ -521,5 +521,7 @@ mod tests {
             "export type VideoPreset = \"whatsapp\" | \"discord\" | \"email\" | \"smaller\";"
         ));
         assert!(bindings.contains("export type VideoCompressOptions = { preset?: VideoPreset, };"));
+        assert!(bindings.contains("export type MediaDownloadOptions = {"));
+        assert!(bindings.contains("quality?: string, };"));
     }
 }

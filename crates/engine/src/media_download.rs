@@ -18,7 +18,9 @@ use ts_rs::TS;
 use crate::files::FileKind;
 use crate::job::{CANCELLED, JobContext, Progress};
 use crate::lock;
-use crate::operation::{Item, OpError, Operation, Resource, RunFuture, parse_options};
+use crate::operation::{
+    Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
+};
 use crate::output::PARTIAL_PREFIX;
 use crate::queue::JOB_FAILED;
 use crate::sidecar;
@@ -59,49 +61,86 @@ const BEST_UP_TO_1080: &str = "bv*[height<=?1080][ext=mp4]+ba[ext=m4a]/b[height<
 /// The best sound, whatever container the site gives, made MP3 afterwards.
 const BEST_AUDIO: &str = "ba/b";
 
-/// The quality to download. DL-04 adds the sound only, DL-05 the heights the video offers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
-pub enum VideoQuality {
-    #[default]
-    #[serde(rename = "best-1080")]
+/// The quality to download: the best up to 1080p, the sound only, or one height the video offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Quality {
     Best1080,
-    #[serde(rename = "audio-only")]
     AudioOnly,
+    /// A picture height the video offers, as its `DownloadQuality.id`.
+    Height(u32),
 }
 
-impl VideoQuality {
-    fn format_selector(self) -> &'static str {
-        match self {
-            Self::Best1080 => BEST_UP_TO_1080,
-            Self::AudioOnly => BEST_AUDIO,
+impl Quality {
+    fn from_id(id: &str) -> Result<Self, OpError> {
+        match id {
+            "best-1080" => Ok(Self::Best1080),
+            "audio-only" => Ok(Self::AudioOnly),
+            _ => height_from_id(id).map(Self::Height),
         }
     }
 
-    fn id(self) -> &'static str {
+    /// The id that names this quality in the options and the partial files, so that a retry of
+    /// the same choice resumes the same download.
+    fn id(&self) -> String {
         match self {
-            Self::Best1080 => "best-1080",
-            Self::AudioOnly => "audio-only",
+            Self::Best1080 => "best-1080".to_owned(),
+            Self::AudioOnly => "audio-only".to_owned(),
+            Self::Height(height) => height.to_string(),
+        }
+    }
+
+    fn format_selector(&self) -> String {
+        match self {
+            Self::Best1080 => BEST_UP_TO_1080.to_owned(),
+            Self::AudioOnly => BEST_AUDIO.to_owned(),
+            Self::Height(height) => height_selector(*height),
         }
     }
 
     /// The container the download ends in.
-    fn extension(self) -> &'static str {
+    fn extension(&self) -> &'static str {
         match self {
-            Self::Best1080 => "mp4",
+            Self::Best1080 | Self::Height(_) => "mp4",
             Self::AudioOnly => "mp3",
         }
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
+/// The height as digits between 144 and 4320; anything else is `options-invalid`.
+fn height_from_id(id: &str) -> Result<u32, OpError> {
+    if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(OpError::new(OPTIONS_INVALID));
+    }
+    match id.parse::<u32>() {
+        Ok(height) if (144..=4320).contains(&height) => Ok(height),
+        _ => Err(OpError::new(OPTIONS_INVALID)),
+    }
+}
+
+/// A picture of exactly that height, MP4 first, with the best sound, merged into MP4 without
+/// re-encoding; a single file the site gives at that height is the fallback.
+fn height_selector(height: u32) -> String {
+    format!("bv*[height={height}][ext=mp4]+ba[ext=m4a]/bv*[height={height}]+ba/b[height={height}]")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(default, deny_unknown_fields)]
 // The TypeScript type describes what the interface sends, where every field may be left out.
 pub struct MediaDownloadOptions {
+    /// `best-1080` (the default), `audio-only`, or the id of a height the video offers (`"720"`).
     #[ts(optional = nullable)]
-    pub quality: VideoQuality,
+    pub quality: String,
 }
 
-/// What a link shows before it is downloaded (DL-01), and the qualities DL-05 will offer.
+impl Default for MediaDownloadOptions {
+    fn default() -> Self {
+        Self {
+            quality: "best-1080".to_owned(),
+        }
+    }
+}
+
+/// What a link shows before it is downloaded, and the qualities it offers.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 pub struct DownloadInfo {
     pub url: String,
@@ -149,7 +188,7 @@ impl Operation for MediaDownload {
     }
 
     fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError> {
-        parse_options::<MediaDownloadOptions>(options).map(drop)
+        validated(options).map(drop)
     }
 
     fn resource(&self) -> Resource {
@@ -167,11 +206,11 @@ impl Operation for MediaDownload {
         ctx: &'a JobContext,
     ) -> RunFuture<'a> {
         Box::pin(async move {
-            let options: MediaDownloadOptions = parse_options(&options)?;
+            let quality = validated(&options)?;
             let link = check_link(&item.path)?;
             let destination = ctx.destination();
-            let claim = PartsClaim::new(parts_stem(link, options.quality));
-            let invocation = download_invocation(link, destination, claim.stem(), options.quality);
+            let claim = PartsClaim::new(parts_stem(link, quality));
+            let invocation = download_invocation(link, destination, claim.stem(), quality);
             ctx.report(Progress::Percent(0));
             let printed = match sidecar::capture(ID, invocation, ctx.cancellation(), |percent| {
                 ctx.report(Progress::Percent(percent));
@@ -188,7 +227,7 @@ impl Operation for MediaDownload {
                     return Err(error);
                 }
             };
-            let extension = options.quality.extension();
+            let extension = quality.extension();
             let downloaded = destination.join(format!("{}.{extension}", claim.stem()));
             if !downloaded.is_file() {
                 tracing::error!(operation = ID, "the download is not where yt-dlp was told");
@@ -231,6 +270,14 @@ pub fn check_link(path: &Path) -> Result<&str, OpError> {
         return refuse();
     }
     Ok(link)
+}
+
+/// Reads the options and checks the quality the interface sends against what a download can be:
+/// the best up to 1080p, the sound only, or a height the video offers, as digits between 144 and
+/// 4320. Anything else is `options-invalid`.
+fn validated(options: &serde_json::Value) -> Result<Quality, OpError> {
+    let options: MediaDownloadOptions = parse_options(options)?;
+    Quality::from_id(&options.quality)
 }
 
 /// Asks yt-dlp what is behind a link: title, duration, picture and the formats offered. Nothing
@@ -284,26 +331,21 @@ fn analysis_folder(temporary: &Path) -> Result<tempfile::TempDir, OpError> {
 
 /// The download goes straight to the destination folder under a hidden name, the same for the
 /// same link and quality, so that a retry finds the partial files and resumes. yt-dlp keeps
-/// them as `.part` files there. The best video merges picture and sound with the app's FFmpeg
-/// and turns any other container into MP4 (`--remux-video`); the sound only downloads the best
-/// audio and turns it into MP3 at 192 kb/s with the same FFmpeg. The result is always
-/// `<stem>` with the quality's extension.
-fn download_invocation(
-    link: &str,
-    destination: &Path,
-    stem: &str,
-    quality: VideoQuality,
-) -> Invocation {
+/// them as `.part` files there. The best video or a chosen height merges picture and sound with
+/// the app's FFmpeg and turns any other container into MP4 (`--remux-video`); the sound only
+/// downloads the best audio and turns it into MP3 at 192 kb/s with the same FFmpeg. The result
+/// is always `<stem>` with the quality's extension.
+fn download_invocation(link: &str, destination: &Path, stem: &str, quality: Quality) -> Invocation {
     let invocation = Invocation::new(Tool::YtDlp)
         .arg("--format")
         .arg(quality.format_selector());
     let invocation = match quality {
-        VideoQuality::Best1080 => invocation
+        Quality::Best1080 | Quality::Height(_) => invocation
             .arg("--merge-output-format")
             .arg("mp4")
             .arg("--remux-video")
             .arg("mp4"),
-        VideoQuality::AudioOnly => invocation
+        Quality::AudioOnly => invocation
             .arg("--extract-audio")
             .arg("--audio-format")
             .arg("mp3")
@@ -322,7 +364,7 @@ fn download_invocation(
 }
 
 /// `.socle-download-<hash>`: hidden, and the same for the same link and quality.
-fn parts_stem(link: &str, quality: VideoQuality) -> String {
+fn parts_stem(link: &str, quality: Quality) -> String {
     let digest = Sha256::digest(format!("{link}\n{}", quality.id()));
     let hash: String = digest[..8]
         .iter()
@@ -607,21 +649,49 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::operation::OPTIONS_INVALID;
 
     #[test]
-    fn options_default_to_the_best_quality_up_to_1080p() {
-        let options: MediaDownloadOptions = parse_options(&json!({})).unwrap();
-        assert_eq!(options.quality, VideoQuality::Best1080);
-        let audio: MediaDownloadOptions =
-            parse_options(&json!({ "quality": "audio-only" })).unwrap();
-        assert_eq!(audio.quality, VideoQuality::AudioOnly);
+    fn quality_options_accept_the_default_a_height_and_audio_only() {
+        assert_eq!(validated(&json!({})), Ok(Quality::Best1080));
         assert_eq!(
-            MediaDownload.check_options(&json!({ "quality": "2160" })),
+            validated(&json!({ "quality": "audio-only" })),
+            Ok(Quality::AudioOnly)
+        );
+        assert_eq!(
+            validated(&json!({ "quality": "2160" })),
+            Ok(Quality::Height(2160))
+        );
+        assert_eq!(
+            validated(&json!({ "quality": "144" })),
+            Ok(Quality::Height(144))
+        );
+        assert_eq!(
+            validated(&json!({ "quality": "4320" })),
+            Ok(Quality::Height(4320))
+        );
+    }
+
+    #[test]
+    fn options_refusing_a_non_numeric_or_out_of_range_height() {
+        for quality in [
+            "0", "143", "4321", "abc", "", "720p", "+720", "-720", " 720", "7 20", "1080.0", "best",
+        ] {
+            assert_eq!(
+                validated(&json!({ "quality": quality })),
+                Err(OpError::new(OPTIONS_INVALID)),
+                "{quality:?} was accepted"
+            );
+        }
+        assert_eq!(
+            validated(&json!({ "quality": 2160 })),
             Err(OpError::new(OPTIONS_INVALID))
         );
         assert_eq!(
-            MediaDownload.check_options(&json!({ "format": "webm" })),
+            validated(&json!({ "format": "webm" })),
+            Err(OpError::new(OPTIONS_INVALID))
+        );
+        assert_eq!(
+            validated(&json!({ "quality": "720", "format": "webm" })),
             Err(OpError::new(OPTIONS_INVALID))
         );
     }
@@ -656,15 +726,10 @@ mod tests {
     #[test]
     fn a_download_asks_for_mp4_up_to_1080p_into_a_hidden_name_and_its_link_last() {
         let folder = std::env::temp_dir();
-        let stem = parts_stem("https://example.org/v", VideoQuality::Best1080);
+        let stem = parts_stem("https://example.org/v", Quality::Best1080);
         let invocation = format!(
             "{:?}",
-            download_invocation(
-                "https://example.org/v",
-                &folder,
-                &stem,
-                VideoQuality::Best1080
-            )
+            download_invocation("https://example.org/v", &folder, &stem, Quality::Best1080)
         );
 
         assert!(invocation.contains("[height<=?1080][ext=mp4]+ba[ext=m4a]"));
@@ -675,17 +740,39 @@ mod tests {
     }
 
     #[test]
-    fn an_audio_only_download_asks_for_the_best_audio_as_an_mp3() {
+    fn a_chosen_height_asks_for_that_height_as_mp4() {
         let folder = std::env::temp_dir();
-        let stem = parts_stem("https://example.org/v", VideoQuality::AudioOnly);
+        let stem = parts_stem("https://example.org/v", Quality::Height(720));
         let invocation = format!(
             "{:?}",
             download_invocation(
                 "https://example.org/v",
                 &folder,
                 &stem,
-                VideoQuality::AudioOnly
+                Quality::Height(720)
             )
+        );
+
+        assert!(invocation.contains(
+            r#"Text("--format"), Text("bv*[height=720][ext=mp4]+ba[ext=m4a]/bv*[height=720]+ba/b[height=720]")"#
+        ));
+        assert!(invocation.contains(r#"Text("--merge-output-format"), Text("mp4")"#));
+        assert!(invocation.contains(r#"Text("--remux-video"), Text("mp4")"#));
+        assert!(!invocation.contains("--extract-audio"));
+        assert_eq!(Quality::Height(720).extension(), "mp4");
+        assert_eq!(
+            parts_stem("https://example.org/v", Quality::Height(720)),
+            stem
+        );
+    }
+
+    #[test]
+    fn an_audio_only_download_asks_for_the_best_audio_as_an_mp3() {
+        let folder = std::env::temp_dir();
+        let stem = parts_stem("https://example.org/v", Quality::AudioOnly);
+        let invocation = format!(
+            "{:?}",
+            download_invocation("https://example.org/v", &folder, &stem, Quality::AudioOnly)
         );
 
         assert!(invocation.contains(r#"Text("--format"), Text("ba/b")"#));
@@ -693,22 +780,27 @@ mod tests {
         assert!(invocation.contains(r#"Text("--audio-format"), Text("mp3")"#));
         assert!(invocation.contains(r#"Text("--audio-quality"), Text("192K")"#));
         assert!(!invocation.contains("--merge-output-format"));
-        assert_eq!(VideoQuality::AudioOnly.extension(), "mp3");
+        assert_eq!(Quality::AudioOnly.extension(), "mp3");
     }
 
     #[test]
     fn the_same_link_and_quality_resume_the_same_partial_files() {
         let link = "https://example.org/v";
         assert_eq!(
-            parts_stem(link, VideoQuality::Best1080),
-            parts_stem(link, VideoQuality::Best1080)
+            parts_stem(link, Quality::Best1080),
+            parts_stem(link, Quality::Best1080)
         );
         assert_ne!(
-            parts_stem(link, VideoQuality::Best1080),
-            parts_stem("https://example.org/w", VideoQuality::Best1080)
+            parts_stem(link, Quality::Best1080),
+            parts_stem("https://example.org/w", Quality::Best1080)
         );
-        let first = PartsClaim::new(parts_stem(link, VideoQuality::Best1080));
-        let second = PartsClaim::new(parts_stem(link, VideoQuality::Best1080));
+        assert_ne!(
+            parts_stem(link, Quality::Best1080),
+            parts_stem(link, Quality::Height(1080)),
+            "different qualities must not share partial files"
+        );
+        let first = PartsClaim::new(parts_stem(link, Quality::Best1080));
+        let second = PartsClaim::new(parts_stem(link, Quality::Best1080));
         assert_ne!(first.stem(), second.stem(), "two downloads at once");
     }
 
@@ -769,6 +861,71 @@ mod tests {
                 (None, Some(100_000))
             ]
         );
+    }
+
+    #[test]
+    fn the_quality_list_shows_each_offered_height_highest_first_then_audio_only() {
+        let described: Described = serde_json::from_str(include_str!(
+            "../../../fixtures/sidecar/yt-dlp-describe.json"
+        ))
+        .unwrap();
+        let listed = qualities(&described.formats, described.duration);
+
+        assert_eq!(
+            listed
+                .iter()
+                .map(|quality| quality.height)
+                .collect::<Vec<_>>(),
+            [
+                Some(2160),
+                Some(1440),
+                Some(1080),
+                Some(720),
+                Some(480),
+                None
+            ]
+        );
+        assert_eq!(
+            listed
+                .iter()
+                .map(|quality| quality.id.as_str())
+                .collect::<Vec<_>>(),
+            ["2160", "1440", "1080", "720", "480", "audio-only"]
+        );
+        assert_eq!(
+            listed
+                .iter()
+                .map(|quality| quality.format)
+                .collect::<Vec<_>>(),
+            ["mp4", "mp4", "mp4", "mp4", "mp4", "mp3"]
+        );
+    }
+
+    #[test]
+    fn a_quality_the_video_does_not_offer_is_not_listed() {
+        let described = json!({
+            "_type": "video",
+            "title": "Clip",
+            "duration": 10.0,
+            "webpage_url_domain": "www.example.org",
+            "formats": [
+                { "ext": "mp4", "height": 720, "vcodec": "avc1", "acodec": "none", "filesize": 1_000_000 },
+                { "ext": "mp4", "height": 360, "vcodec": "avc1", "acodec": "mp4a.40.2", "filesize": 300_000 }
+            ]
+        });
+        let info = download_info(
+            "https://example.org/watch?v=1".to_owned(),
+            &described.to_string(),
+            None,
+        )
+        .unwrap();
+
+        let heights: Vec<Option<u32>> = info
+            .qualities
+            .iter()
+            .map(|quality| quality.height)
+            .collect();
+        assert_eq!(heights, [Some(720), Some(360), None]);
     }
 
     #[test]

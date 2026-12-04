@@ -56,19 +56,30 @@ struct Pages {
 
 impl Site {
     fn start(video: Vec<u8>) -> Self {
-        Self::start_site(video, Vec::new())
+        Self::start_site(video, Vec::new(), None)
     }
 
     /// A site that serves a sound only, with a JSON-LD `AudioObject` describing it.
     fn start_audio(audio: Vec<u8>) -> Self {
-        Self::start_site(Vec::new(), audio)
+        Self::start_site(Vec::new(), audio, None)
     }
 
-    fn start_site(video: Vec<u8>, audio: Vec<u8>) -> Self {
+    /// A site whose page lists its video in an HTML5 `<video>` tag with a `width` and `height`,
+    /// which is how yt-dlp learns the heights a generic site offers (JSON-LD carries one format
+    /// only). DL-05 uses it to download a chosen height.
+    fn start_html5(video: Vec<u8>, width: u32, height: u32) -> Self {
+        Self::start_site(video, Vec::new(), Some((width, height)))
+    }
+
+    fn start_site(video: Vec<u8>, audio: Vec<u8>, html5: Option<(u32, u32)>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = format!("http://{}", listener.local_addr().unwrap());
+        let watch = match html5 {
+            Some((width, height)) => html5_page(&address, width, height),
+            None => watch_page(&address),
+        };
         let pages = Arc::new(Pages {
-            watch: watch_page(&address),
+            watch,
             audio_page: audio_page(&address),
             video,
             audio,
@@ -104,6 +115,16 @@ fn watch_page(address: &str) -> String {
     format!(
         "<!DOCTYPE html><html><head><title>{TITLE}</title>\
          <script type=\"application/ld+json\">{video}</script></head><body></body></html>"
+    )
+}
+
+/// A page that describes its video with an HTML5 `<video>` tag, whose `source` carries the
+/// width and height yt-dlp reads into the format, so a chosen height can be selected.
+fn html5_page(address: &str, width: u32, height: u32) -> String {
+    format!(
+        "<!DOCTYPE html><html><head><title>{TITLE}</title></head><body>\
+         <video controls><source src=\"{address}/clip.mp4\" type=\"video/mp4\" \
+         width=\"{width}\" height=\"{height}\"></video></body></html>"
     )
 }
 
@@ -353,6 +374,38 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
         again.items[0].outputs[0].path,
         downloads.path().join(format!("{TITLE} (2).mp4"))
     );
+}
+
+#[tokio::test]
+async fn a_chosen_height_downloads_that_height_as_mp4() {
+    let scratch = tempfile::tempdir().unwrap();
+    let video = fs::read(phone_mov(scratch.path(), 1280, 720, 30, SECONDS)).unwrap();
+    let site = Site::start_html5(video, 1280, 720);
+    let downloads = tempfile::tempdir().unwrap();
+    let queue = queue(&Recorder::default());
+
+    let job_id = queue
+        .submit(
+            "media_download",
+            JobOrigin::User,
+            vec![PathBuf::from(site.link("/watch"))],
+            json!({ "quality": "720" }),
+            Some(downloads.path().to_path_buf()),
+        )
+        .await
+        .unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Done, "{:?}", job.items[0].state);
+    let output = &job.items[0].outputs[0].path;
+    // yt-dlp's HTML5 extractor numbers a lone entry's title (`A walk by the sea (1).mp4`),
+    // so the name is not asserted; what matters is that it is an MP4 at the chosen height.
+    assert!(output.to_string_lossy().ends_with(".mp4"), "{output:?}");
+    assert_eq!(files_in(downloads.path()).len(), 1, "{output:?}");
+    let probed = probe(output);
+    assert_eq!(probed.height, 720);
+    assert_eq!(probed.video, ["h264"]);
+    assert_eq!(probed.audio, ["aac"]);
 }
 
 #[tokio::test]
