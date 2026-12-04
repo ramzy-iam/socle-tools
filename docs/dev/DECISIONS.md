@@ -34,6 +34,7 @@ Decisions taken while building, story by story, with why. Product decisions agre
 - PDFium is loaded without checking its SHA-256 at run time, unlike the sidecars' guard; on macOS the bundled `libpdfium.dylib` must be signed with the app for notarisation (DIST-03). (PDF-04)
 - Hand test still open: turn a real scanned PDF and a filled form into PNG, JPG and WEBP in the window once the screen is wired, and try an installer build that bundles PDFium. (PDF-04)
 - Before the first `yt-dlp-watch.yml` run: the real key pair was made with `manifest-key` (key id `9BA3A24E65083733`, public key in `deps/manifest.pub`). Its secret key, with no password so the workflow signs without a prompt, is on the maintainer's computer in `C:\Users\ramse\.socle-keys\manifest-secret.key`, outside the repository. The maintainer adds its content as the `MANIFEST_SIGNING_KEY` repository secret, keeps an offline copy, then deletes the file; until then no manifest is published and the app keeps its bundled yt-dlp. (DL-02)
+- In development, a sidecar missing from `app/src-tauri/binaries/` shows `tool-missing` ("A part of the app is missing. Reinstall Socle Tools"); the fix there is `pnpm fetch-deps` after pulling a story that pins a new one (seen with yt-dlp after DL-01). The message is right for an installed app; a development-only hint in the log could help. (DL-04)
 
 ## By story
 
