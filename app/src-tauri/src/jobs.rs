@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use socle_engine::job::{EventSink, Job, JobEvent, JobOrigin};
+use socle_engine::output::FOLDER_UNAVAILABLE;
 use socle_engine::queue::Queue;
 use socle_engine::registry::Registry;
 use tauri::{App, AppHandle, Manager, State};
@@ -38,10 +39,14 @@ fn send(app: &AppHandle, event: JobEvent) {
 /// checked; the job runs in the background and reports through events. Outputs go to the folder
 /// chosen on the tool screen for this job, else to the one chosen in Settings, else next to each
 /// original. Every file must have been given by the user, and a folder chosen on the tool screen
-/// picked with the folder dialog; the Settings folder was checked when it was saved.
+/// picked with the folder dialog; the Settings folder was checked when it was saved. A download
+/// is given links instead of files, which the engine checks as links; with no folder chosen it
+/// goes to the Downloads folder, since a link has no original to sit next to.
 #[tauri::command]
 pub async fn start_job(
+    app: AppHandle,
     queue: State<'_, Queue>,
+    registry: State<'_, Arc<Registry>>,
     settings: State<'_, SettingsState>,
     allowed: State<'_, AllowedPaths>,
     tool: String,
@@ -49,12 +54,27 @@ pub async fn start_job(
     options: serde_json::Value,
     output_folder: Option<PathBuf>,
 ) -> Result<String, String> {
-    check_given(&allowed, &files, output_folder.as_deref())?;
+    let takes_links = registry
+        .find(&tool)
+        .is_some_and(|operation| operation.takes_links());
+    let given_files: &[PathBuf] = if takes_links { &[] } else { &files };
+    check_given(&allowed, given_files, output_folder.as_deref())?;
     let output_folder = match output_folder {
         Some(folder) => Some(folder),
         None => settings.output_folder()?,
     };
+    let output_folder = match output_folder {
+        None if takes_links => Some(downloads_folder(&app)?),
+        chosen => chosen,
+    };
     submit(&queue, &tool, files, options, output_folder).await
+}
+
+fn downloads_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().download_dir().map_err(|error| {
+        tracing::warn!(error = %error, "no Downloads folder");
+        FOLDER_UNAVAILABLE.to_owned()
+    })
 }
 
 fn check_given(
@@ -255,6 +275,26 @@ mod tests {
             .unwrap();
         assert_eq!(job.origin, JobOrigin::User);
         assert_eq!(cancel(&queue, &job_id), Ok(()));
+    }
+
+    #[test]
+    fn dl_01_a_download_is_given_an_http_link_and_a_folder() {
+        let folder = tempfile::tempdir().unwrap();
+        let queue = queue();
+        let submit_link = |link: &str, output_folder: Option<PathBuf>| {
+            tauri::async_runtime::block_on(submit(
+                &queue,
+                "media_download",
+                vec![PathBuf::from(link)],
+                json!({}),
+                output_folder,
+            ))
+        };
+
+        let refused = submit_link("file:///C:/Windows/win.ini", Some(folder.path().into()));
+        assert_eq!(refused.unwrap_err(), "link-unsupported");
+        let refused = submit_link("https://example.org/watch?v=1", None);
+        assert_eq!(refused.unwrap_err(), "folder-unavailable");
     }
 
     #[cfg(debug_assertions)]

@@ -108,6 +108,20 @@ fn welcome_seen_after_get_started_survives_a_restart_and_later_changes() {
 }
 
 #[test]
+fn dl_01_the_download_reminder_is_remembered_once_shown() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = settings_path(folder.path());
+    let mut file = SettingsFile::load(&path).unwrap();
+    assert!(!file.settings().download_reminder_seen);
+
+    file.update(changes(json!({ "download_reminder_seen": true })), LANGUAGES)
+        .unwrap();
+
+    let restarted = SettingsFile::load(&path).unwrap();
+    assert!(restarted.settings().download_reminder_seen);
+}
+
+#[test]
 fn null_resets_a_choice_and_an_absent_field_keeps_it() {
     let folder = tempfile::tempdir().unwrap();
     let mut file = SettingsFile::load(&settings_path(folder.path())).unwrap();
