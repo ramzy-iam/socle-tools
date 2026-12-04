@@ -9,7 +9,7 @@ use crate::settings::SettingsState;
 use crate::storage::StoragePaths;
 
 /// yt-dlp's name in the component manifest and in the data folder.
-const YT_DLP: &str = "yt-dlp";
+const YT_DLP: &str = Tool::YtDlp.binary();
 /// How often the watcher looks whether a check is due. A check that could not reach the server
 /// is tried again after this, not a day later.
 const WAKE_INTERVAL: Duration = Duration::from_secs(60 * 60);

@@ -15,7 +15,7 @@ impl Tool {
     pub const ALL: [Self; 3] = [Self::Ffmpeg, Self::Qpdf, Self::YtDlp];
 
     /// The file name without extension, as in `deps/sidecars.json` and Tauri's `externalBin`.
-    pub fn binary(self) -> &'static str {
+    pub const fn binary(self) -> &'static str {
         match self {
             Self::Ffmpeg => "ffmpeg",
             Self::Qpdf => "qpdf",

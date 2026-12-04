@@ -49,7 +49,7 @@ As a user, I am offered the small extra component some sites need, only the firs
 Refs: ARCHITECTURE §6.3
 
 ### DL-04 Download the audio only
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: DL-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-01
 
 As a user, I save only the sound of an online video as MP3, so that I listen to it offline.
 
