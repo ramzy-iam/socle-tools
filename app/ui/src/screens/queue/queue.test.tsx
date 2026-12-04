@@ -161,6 +161,36 @@ describe('criterion JOB-01: follow every job in the queue', () => {
   })
 })
 
+describe('criterion MEDIA-01: follow a conversion in the queue', () => {
+  it('MEDIA-01 criterion 3: a running conversion shows its progress and time left', async () => {
+    // list_jobs carries no progress: the Tauri api gives a running item null until a
+    // job-progress event arrives, which the bridge applies to the store.
+    await showQueue([
+      job({
+        id: 'conversion',
+        toolId: 'convert-video',
+        createdAt: new Date(Date.now() - 30_000).toISOString(),
+        items: [item({ path: '/home/you/Videos/clip.mov', state: 'running', progress: null })],
+      }),
+    ])
+
+    expect(screen.getByText('Convert video')).toBeTruthy()
+    expect(screen.getByText('clip.mov')).toBeTruthy()
+    expect(
+      screen.getByRole('progressbar', { name: 'Convert video progress' }).getAttribute('aria-valuenow'),
+    ).toBeNull()
+
+    act(() => {
+      useJobsStore.getState().applyProgress('conversion', 0, 42)
+    })
+
+    const bar = screen.getByRole('progressbar', { name: 'Convert video progress' })
+    expect(bar.getAttribute('aria-valuenow')).toBe('42')
+    expect(screen.getByText('42 %')).toBeTruthy()
+    expect(screen.getByText('about 1 minute left')).toBeTruthy()
+  })
+})
+
 describe('criterion JOB-02: cancel a job', () => {
   it('stops the job and marks it cancelled', async () => {
     const cancel = vi.spyOn(api, 'cancel_job').mockResolvedValue()

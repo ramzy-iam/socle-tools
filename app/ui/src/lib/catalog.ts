@@ -130,6 +130,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-convert-video-description',
         icon: ArrowLeftRight,
         accepts: ['video'],
+        operation: 'media_convert',
       },
       {
         id: 'compress-video',

@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { operationOf } from '@/lib/catalog'
 import { mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 afterEach(() => {
@@ -7,8 +8,9 @@ afterEach(() => {
 })
 
 describe('criterion MEDIA-01: convert a video to MP4, MOV, MKV, AVI or WEBM', () => {
-  it('offers the five containers and starts the conversion with the chosen one', async () => {
-    const startJob = mockStartJob()
+  it('MEDIA-01 criterion 1: MP4 is the default and is sent with media_convert', async () => {
+    expect(operationOf('convert-video')).toBe('media_convert')
+    const startJob = mockStartJob('done')
     openTool('video', 'convert-video')
     await screen.findByRole('heading', { name: 'Convert video' })
 
@@ -17,13 +19,8 @@ describe('criterion MEDIA-01: convert a video to MP4, MOV, MKV, AVI or WEBM', ()
     fireEvent.click(screen.getByRole('button', { name: 'Add videos' }))
     expect(await screen.findByText('clip.mov')).toBeTruthy()
 
-    expect(screen.getByRole('radiogroup', { name: 'Convert to' })).toBeTruthy()
-    for (const format of ['MP4', 'MOV', 'MKV', 'WEBM', 'AVI']) {
-      expect(screen.getByRole('radio', { name: format })).toBeTruthy()
-    }
     expect(screen.getByRole('radio', { name: 'MP4' }).getAttribute('aria-checked')).toBe('true')
 
-    fireEvent.click(screen.getByRole('radio', { name: 'WEBM' }))
     fireEvent.click(screen.getByRole('button', { name: 'Convert video' }))
 
     await waitFor(() => {
@@ -32,7 +29,35 @@ describe('criterion MEDIA-01: convert a video to MP4, MOV, MKV, AVI or WEBM', ()
     const input = startInput(startJob)
     expect(input.toolId).toBe('convert-video')
     expect(input.files).toContain('/home/you/Videos/clip.mov')
-    expect(input.options).toEqual({ format: 'webm' })
+    expect(input.options).toEqual({ format: 'mp4' })
+  })
+
+  it('MEDIA-01 criterion 2: MP4, MOV, MKV, AVI and WEBM are offered and sent', async () => {
+    const startJob = mockStartJob('done')
+    openTool('video', 'convert-video')
+    await screen.findByRole('heading', { name: 'Convert video' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add videos' }))
+    expect(await screen.findByText('clip.mov')).toBeTruthy()
+
+    expect(screen.getByRole('radiogroup', { name: 'Convert to' })).toBeTruthy()
+    const formats: [label: string, value: string][] = [
+      ['MP4', 'mp4'],
+      ['MOV', 'mov'],
+      ['MKV', 'mkv'],
+      ['WEBM', 'webm'],
+      ['AVI', 'avi'],
+    ]
+
+    for (const [index, [label, value]] of formats.entries()) {
+      fireEvent.click(screen.getByRole('radio', { name: label }))
+      fireEvent.click(screen.getByRole('button', { name: 'Convert video' }))
+
+      await waitFor(() => {
+        expect(startJob).toHaveBeenCalledTimes(index + 1)
+      })
+      expect(startInput(startJob).options).toEqual({ format: value })
+    }
   })
 
   it('removes a file from the list before anything runs', async () => {
