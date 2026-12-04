@@ -4,6 +4,8 @@
 
 #[allow(dead_code)]
 mod common;
+#[allow(dead_code)]
+mod media;
 
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
@@ -12,8 +14,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use common::video::{ffmpeg, frame, mp4, use_fetched_sidecars};
 use common::{Recorder, wait_for_end};
+use image::codecs::jpeg::JpegEncoder;
+use image::{ExtendedColorType, ImageEncoder};
+use media::{files_in, phone_mov, probe, use_fetched_ffmpeg};
 use serde_json::json;
 use socle_engine::job::{ItemState, Job, JobEvent, JobOrigin, JobState, Progress};
 use socle_engine::media_download::{
@@ -24,6 +28,8 @@ use socle_engine::registry::Registry;
 
 const TITLE: &str = "A walk by the sea";
 const SECONDS: u32 = 3;
+const WIDTH: u32 = 640;
+const HEIGHT: u32 = 360;
 
 /// A tiny video site on this computer, so that no test needs the network: a page describing its
 /// video in JSON-LD, as many sites do, the video itself and its thumbnail.
@@ -53,7 +59,7 @@ impl Site {
         let pages = Arc::new(Pages {
             watch: watch_page(&address),
             video,
-            thumbnail: frame(0),
+            thumbnail: thumbnail(),
         });
         let state = Arc::new(Mutex::new(SiteState::default()));
         let shared = Arc::clone(&state);
@@ -185,7 +191,7 @@ fn send_video(
 }
 
 fn queue(recorder: &Recorder) -> Queue {
-    use_fetched_sidecars();
+    use_fetched_ffmpeg();
     let registry = Registry::new(vec![Box::new(MediaDownload)]).unwrap();
     Queue::new(Arc::new(registry), recorder.sink())
 }
@@ -204,18 +210,19 @@ async fn download(queue: &Queue, link: &str, folder: &Path) -> Job {
     wait_for_end(queue, &job_id).await
 }
 
-fn files_in(folder: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(folder)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    names
+/// H.264 and AAC in the ISO container MP4 and MOV share, as a site serves them.
+fn video_on_site(scratch: &Path) -> Vec<u8> {
+    use_fetched_ffmpeg();
+    fs::read(phone_mov(scratch, WIDTH, HEIGHT, 30, SECONDS)).unwrap()
 }
 
-fn video_on_site(scratch: &Path) -> Vec<u8> {
-    use_fetched_sidecars();
-    fs::read(mp4(scratch, "clip.mp4", SECONDS)).unwrap()
+fn thumbnail() -> Vec<u8> {
+    let pixels = vec![128; (WIDTH * HEIGHT * 3) as usize];
+    let mut jpeg = Vec::new();
+    JpegEncoder::new_with_quality(&mut jpeg, 80)
+        .write_image(&pixels, WIDTH, HEIGHT, ExtendedColorType::Rgb8)
+        .unwrap();
+    jpeg
 }
 
 #[tokio::test]
@@ -246,9 +253,10 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
     let output = &job.items[0].outputs[0].path;
     assert_eq!(output, &downloads.path().join(format!("{TITLE}.mp4")));
     assert_eq!(fs::read(output).unwrap(), video);
-    let described = ffmpeg(&["-i", output.to_str().unwrap()]);
-    assert!(described.contains("Video: h264"), "{described}");
-    assert!(described.contains("640x360"), "{described}");
+    let probed = probe(output);
+    assert_eq!(probed.video, ["h264"]);
+    assert_eq!(probed.audio, ["aac"]);
+    assert_eq!(probed.height, HEIGHT);
     assert_eq!(files_in(downloads.path()), [format!("{TITLE}.mp4")]);
     let percents: Vec<u8> = recorder
         .events()
@@ -325,7 +333,7 @@ async fn a_cut_download_resumes_on_retry() {
 
 #[tokio::test]
 async fn an_unsupported_or_private_link_gives_a_plain_message() {
-    use_fetched_sidecars();
+    use_fetched_ffmpeg();
     let scratch = tempfile::tempdir().unwrap();
     let site = Site::start(Vec::new());
     let temporary = scratch.path().join("temporary");
