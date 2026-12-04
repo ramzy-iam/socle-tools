@@ -245,6 +245,9 @@ function statusOf(job: Job, someItemsFailed: boolean, ToolIcon: typeof FileText)
 }
 
 function title(job: Job, t: Translator['t'], failed: number): string {
+  if (job.title && job.items.length === 1) {
+    return job.title
+  }
   if (job.items.length === 1 && job.items[0]) {
     return fileName(job.items[0].path)
   }

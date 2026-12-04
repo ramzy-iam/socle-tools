@@ -126,6 +126,20 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     })
   })
 
+  it('DL-01: a download shows the title from the link analysis, not the end of the link', async () => {
+    await showQueue([
+      job({
+        id: 'download',
+        toolId: 'download-video',
+        title: 'How to build a stone wall that lasts',
+        items: [item({ path: 'https://www.youtube.com/watch?v=8hP9D6kZseM', state: 'running' })],
+      }),
+    ])
+
+    expect(screen.getByText('How to build a stone wall that lasts')).toBeTruthy()
+    expect(screen.queryByText('watch?v=8hP9D6kZseM')).toBeNull()
+  })
+
   it('JOB-01 criterion 3: a job started by an assistant shows the Assistant label', async () => {
     await showQueue([
       job({

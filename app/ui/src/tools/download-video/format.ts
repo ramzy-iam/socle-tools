@@ -1,6 +1,9 @@
 import type { Translator } from '@/lib/i18n/messages'
 
-export function formatDuration(seconds: number, translator: Translator): string {
+export function formatDuration(seconds: number | null, translator: Translator): string {
+  if (seconds === null) {
+    return translator.t('download-duration-unknown')
+  }
   const minutes = Math.floor(seconds / 60)
   const rest = Math.round(seconds % 60)
   if (minutes === 0) {

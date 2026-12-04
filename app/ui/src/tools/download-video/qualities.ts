@@ -31,7 +31,13 @@ export function recommendedQualityId(qualities: readonly DownloadQuality[]): str
   return (upToFullHd[0] ?? videos[videos.length - 1])?.id ?? null
 }
 
-export function smallestVideoQualityId(qualities: readonly DownloadQuality[]): string | null {
-  const videos = sortQualities(qualities).filter((quality) => quality.height !== null)
-  return videos[videos.length - 1]?.id ?? null
+/**
+ * DL-01 downloads the best picture up to 1080p, so its screen offers that one choice.
+ * DL-05 will list every height the video offers, with the format.
+ */
+export function dl01Qualities(qualities: readonly DownloadQuality[]): DownloadQuality[] {
+  const videos = qualities.filter((quality) => quality.height !== null)
+  const bestId = recommendedQualityId(videos)
+  const best = videos.find((quality) => quality.id === bestId)
+  return best ? [best] : []
 }

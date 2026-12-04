@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type {
   ClassifiedFile,
   ConvertOptions,
+  DownloadInfo as EngineDownloadInfo,
   Format,
   ItemState as EngineItemState,
   Job as EngineJob,
@@ -17,7 +18,7 @@ import type {
   StorageUsage,
   ToolInfo,
 } from '../bindings'
-import type { FileDragEvent, FileKind, JobItemStateEvent, JobProgressEvent } from './api'
+import type { FileDragEvent, JobItemStateEvent, JobProgressEvent } from './api'
 import { createApi } from './api'
 import { connectJobEvents, loadJobs } from './bridge'
 import { createMockApi, mockApi } from './mock'
@@ -30,6 +31,7 @@ const { commands, events } = vi.hoisted(() => ({
     list_tools: vi.fn(),
     classify_files: vi.fn(),
     count_pdf_pages: vi.fn(),
+    analyze_link: vi.fn(),
     get_settings: vi.fn(),
     set_settings: vi.fn(),
     open_logs_folder: vi.fn(),
@@ -65,6 +67,7 @@ const USED_COMMANDS = [
   'list_tools',
   'classify_files',
   'count_pdf_pages',
+  'analyze_link',
   'get_settings',
   'set_settings',
   'open_logs_folder',
@@ -94,14 +97,7 @@ const SETTINGS_VIEW: SettingsView = {
   output_folder: null,
   welcome_seen: true,
   sidebar_collapsed: true,
-}
-
-const FILE_PATH_FOR_KIND: Record<FileKind, string> = {
-  pdf: '/home/you/report.pdf',
-  image: '/home/you/photo.png',
-  video: '/home/you/holiday.mov',
-  audio: '/home/you/note.wav',
-  other: '/home/you/holiday.url',
+  download_reminder_seen: true,
 }
 
 describe('criterion 1: given a new command in Rust, when bindings are generated, then bindings.ts contains its typed function', () => {
@@ -118,6 +114,15 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
       { path: '/home/you/a.pdf', kind: 'pdf', error: null } satisfies ClassifiedFile,
     ])
     commands.count_pdf_pages.mockResolvedValue(20)
+    commands.analyze_link.mockResolvedValue({
+      url: 'https://vimeo.com/123456',
+      title: 'A short clip',
+      site: 'vimeo.com',
+      duration_seconds: 60,
+      thumbnail: null,
+      has_video: true,
+      qualities: [],
+    } satisfies EngineDownloadInfo)
     commands.get_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.set_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.open_logs_folder.mockResolvedValue(null)
@@ -135,6 +140,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.list_tools()
     await api.classify_files(['/home/you/a.pdf'])
     await api.count_pdf_pages('/home/you/a.pdf')
+    await api.analyze_link('https://vimeo.com/123456')
     await api.get_settings()
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
@@ -151,6 +157,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.list_tools).toHaveBeenCalledOnce()
     expect(commands.classify_files).toHaveBeenCalledWith(['/home/you/a.pdf'])
     expect(commands.count_pdf_pages).toHaveBeenCalledWith('/home/you/a.pdf')
+    expect(commands.analyze_link).toHaveBeenCalledWith('https://vimeo.com/123456')
     expect(commands.get_settings).toHaveBeenCalledOnce()
     expect(commands.set_settings).toHaveBeenCalledWith({ theme: 'dark' })
     expect(commands.open_logs_folder).toHaveBeenCalledOnce()
@@ -267,6 +274,47 @@ describe('the Tauri api translates what the engine sends', () => {
   })
 })
 
+describe('DL-01: the link analysis crosses the bridge as typed values', () => {
+  it('maps the snake_case fields and a null duration to the screen shape', async () => {
+    commands.analyze_link.mockResolvedValue({
+      url: 'https://www.youtube.com/watch?v=8hP9D6kZseM',
+      title: 'How to build a stone wall that lasts',
+      site: 'youtube.com',
+      duration_seconds: null,
+      thumbnail: 'data:image/jpeg;base64,AAAA',
+      has_video: true,
+      qualities: [{ id: '1080', height: 1080, format: 'MP4', size_bytes: 310_000_000 }],
+    } satisfies EngineDownloadInfo)
+
+    const analysis = await createTauriApi(createMockApi()).analyze_link(
+      'https://www.youtube.com/watch?v=8hP9D6kZseM',
+    )
+
+    expect(analysis).toEqual({
+      ok: true,
+      info: {
+        url: 'https://www.youtube.com/watch?v=8hP9D6kZseM',
+        title: 'How to build a stone wall that lasts',
+        site: 'youtube.com',
+        durationSeconds: null,
+        thumbnail: 'data:image/jpeg;base64,AAAA',
+        hasVideo: true,
+        qualities: [{ id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 }],
+      },
+    })
+  })
+
+  it('turns a rejected analysis into a plain error code', async () => {
+    commands.analyze_link.mockRejectedValue('link-private')
+
+    const analysis = await createTauriApi(createMockApi()).analyze_link(
+      'https://www.youtube.com/watch?v=private',
+    )
+
+    expect(analysis).toEqual({ ok: false, error: { code: 'link-private', args: {} } })
+  })
+})
+
 describe('PDF-02: the split screen asks Rust for the page count', () => {
   it('count_pdf_pages calls the Rust command and returns its count', async () => {
     commands.count_pdf_pages.mockResolvedValue(20)
@@ -299,6 +347,7 @@ describe('START-05: the settings cross the bridge as typed values', () => {
       sidebarCollapsed: true,
       outputFolder: null,
       welcomeSeen: true,
+      downloadReminderSeen: true,
     })
   })
 
@@ -818,13 +867,11 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
   })
 
   it('a tool with no engine operation is refused with unknown-tool without calling Rust', async () => {
-    const entry = TOOLS.find((candidate) => operationOf(candidate.tool.id) === undefined)
-    expect(entry).toBeDefined()
-    if (!entry) throw new Error('the catalog has no tool without an engine operation')
+    expect(TOOLS.every((candidate) => operationOf(candidate.tool.id) !== undefined)).toBe(true)
 
     const refused = await createTauriApi(createMockApi()).start_job({
-      toolId: entry.tool.id,
-      files: [FILE_PATH_FOR_KIND[entry.tool.accepts[0]]],
+      toolId: 'no-such-tool',
+      files: ['/home/you/report.pdf'],
     })
 
     expect(commands.start_job).not.toHaveBeenCalled()

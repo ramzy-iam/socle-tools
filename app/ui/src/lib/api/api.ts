@@ -75,6 +75,8 @@ export interface Job {
   items: JobItem[]
   createdAt: string
   error: EngineError | null
+  /** A download's title from the analysis, shown in the queue instead of the link. */
+  title?: string
 }
 
 export interface StartJobInput {
@@ -101,9 +103,12 @@ export interface DownloadInfo {
   url: string
   title: string
   site: string
-  durationSeconds: number
+  /** Null for a live stream, or when the site does not say how long the video is. */
+  durationSeconds: number | null
   /** Data URL of the thumbnail, or null: the interface never loads remote content (ARCHITECTURE §12). */
   thumbnail: string | null
+  /** False for a link with sound only. */
+  hasVideo: boolean
   qualities: DownloadQuality[]
 }
 
@@ -118,6 +123,8 @@ export interface Settings {
   sidebarCollapsed: boolean
   outputFolder: string | null
   welcomeSeen: boolean
+  /** The one-time download reminder has been shown. */
+  downloadReminderSeen: boolean
 }
 
 /** The fields a change may set. An absent field keeps its value; an explicit null resets it. */
@@ -127,6 +134,7 @@ export interface SettingsChanges {
   outputFolder?: string | null
   welcomeSeen?: boolean
   sidebarCollapsed?: boolean
+  downloadReminderSeen?: boolean
 }
 
 export type StorageCategoryId =

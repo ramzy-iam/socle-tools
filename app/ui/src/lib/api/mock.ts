@@ -106,6 +106,7 @@ const DEFAULT_SETTINGS: Settings = {
   sidebarCollapsed: false,
   outputFolder: null,
   welcomeSeen: false,
+  downloadReminderSeen: false,
 }
 
 const DOWNLOAD_SITES: Record<string, string> = {
@@ -823,6 +824,7 @@ function analyzeMockLink(url: string): LinkAnalysis {
       durationSeconds: 222,
       // The webview never loads remote content (ARCHITECTURE §12); the engine will send a data URL.
       thumbnail: null,
+      hasVideo: true,
       qualities: MOCK_QUALITIES.filter(
         (quality) => !url.includes('audio-only') || quality.height === null,
       ).map((quality) => ({ ...quality })),

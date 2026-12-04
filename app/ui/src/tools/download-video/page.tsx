@@ -6,20 +6,15 @@ import { JobStatus } from '@/components/tool/job-status'
 import { Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
-import {
-  api,
-  type DownloadInfo,
-  type DownloadQuality,
-  type EngineError,
-  type LinkAnalysis,
-} from '@/lib/api/api'
+import { api, type DownloadQuality, type EngineError, type LinkAnalysis } from '@/lib/api/api'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
 import type { Translator } from '@/lib/i18n/messages'
+import { useSettingsStore } from '@/lib/stores/settings'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTimestamp } from './format'
-import { qualityLabelKey, recommendedQualityId, smallestVideoQualityId, sortQualities } from './qualities'
+import { dl01Qualities, qualityLabelKey } from './qualities'
 import { useDownloadJob } from './use-download-job'
 
 function qualityTitle(quality: DownloadQuality, translator: Translator): string {
@@ -60,11 +55,6 @@ function messageFor(error: EngineError, translator: Translator): string {
   return translator.t(errorMessageKey(error.code), errorArgs(error))
 }
 
-function bestQualityTitle(info: DownloadInfo, translator: Translator): string {
-  const [best] = sortQualities(info.qualities)
-  return best ? qualityTitle(best, translator) : ''
-}
-
 export function DownloadVideoPage() {
   const translator = useFluent()
   const t = translator.t
@@ -73,12 +63,11 @@ export function DownloadVideoPage() {
   const [analysis, setAnalysis] = useState<LinkAnalysis | null>(null)
   const [checking, setChecking] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [showReminder, setShowReminder] = useState(false)
 
   const info = analysis?.ok ? analysis.info : null
-  const qualities = info ? sortQualities(info.qualities) : []
-  const selected = qualities.find((quality) => quality.id === selectedId) ?? null
-  const recommendedId = info ? recommendedQualityId(info.qualities) : null
-  const smallestId = info ? smallestVideoQualityId(info.qualities) : null
+  const qualities = info ? dl01Qualities(info.qualities) : []
+  const selected = qualities.find((quality) => quality.id === selectedId) ?? qualities[0] ?? null
 
   async function analyse(value: string): Promise<void> {
     const link = value.trim()
@@ -86,10 +75,15 @@ export function DownloadVideoPage() {
       return
     }
     setChecking(true)
+    setShowReminder(false)
     try {
       const result = await api.analyze_link(link)
       setAnalysis(result)
-      setSelectedId(result.ok ? recommendedQualityId(result.info.qualities) : null)
+      setSelectedId(result.ok ? (dl01Qualities(result.info.qualities)[0]?.id ?? null) : null)
+      if (result.ok && !useSettingsStore.getState().settings.downloadReminderSeen) {
+        setShowReminder(true)
+        useSettingsStore.getState().update({ downloadReminderSeen: true })
+      }
     } catch {
       setAnalysis({ ok: false, error: { code: 'unknown', args: {} } })
       setSelectedId(null)
@@ -154,18 +148,20 @@ export function DownloadVideoPage() {
               ) : (
                 <Play className="absolute inset-0 m-auto size-9 text-primary-foreground" aria-hidden />
               )}
-              <span className="absolute end-2 bottom-2 rounded-[5px] bg-[var(--overlay)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary-foreground">
-                {formatTimestamp(info.durationSeconds)}
-              </span>
+              {info.durationSeconds === null ? null : (
+                <span className="absolute end-2 bottom-2 rounded-[5px] bg-[var(--overlay)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary-foreground">
+                  {formatTimestamp(info.durationSeconds)}
+                </span>
+              )}
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
               <b className="text-md font-semibold">{info.title}</b>
               <span className="text-muted-foreground">
-                {qualities.some((quality) => quality.height !== null)
+                {info.hasVideo && selected
                   ? t('download-meta', {
                       site: info.site,
                       duration: formatDuration(info.durationSeconds, translator),
-                      quality: bestQualityTitle(info, translator),
+                      quality: qualityTitle(selected, translator),
                     })
                   : t('download-meta-audio', {
                       site: info.site,
@@ -211,13 +207,10 @@ export function DownloadVideoPage() {
                         {qualityDetail(quality, translator)}
                       </span>
                     </span>
-                    {quality.id === recommendedId ? (
+                    {quality.id === selected?.id ? (
                       <span className="inline-flex h-[22px] items-center rounded-full bg-primary-soft px-2 text-sm font-semibold text-primary-soft-foreground">
                         {t('download-recommended')}
                       </span>
-                    ) : null}
-                    {quality.id === smallestId ? (
-                      <span className="text-xs text-muted-foreground">{t('download-smallest')}</span>
                     ) : null}
                     {quality.sizeBytes === null ? null : (
                       <span className="min-w-16 text-end font-mono text-xs">
@@ -231,9 +224,11 @@ export function DownloadVideoPage() {
             <span className="text-xs text-muted-foreground">{t('download-sizes-note')}</span>
           </fieldset>
 
-          <Alert tone="info" title={t('download-reminder-title')}>
-            {t('download-reminder')}
-          </Alert>
+          {showReminder ? (
+            <Alert tone="info" title={t('download-reminder-title')}>
+              {t('download-reminder')}
+            </Alert>
+          ) : null}
 
           <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
             <FolderOpen className="size-4 flex-none" aria-hidden />
@@ -255,7 +250,7 @@ export function DownloadVideoPage() {
               disabled={!selected || download.running}
               onClick={() => {
                 if (selected) {
-                  void download.start(info.url, selected.id)
+                  void download.start(info.url, info.title)
                 }
               }}
             >
