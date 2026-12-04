@@ -15,6 +15,7 @@ use socle_engine::pdf_compress::PdfCompressOptions;
 use socle_engine::pdf_merge::MergeOptions;
 use socle_engine::pdf_split::SplitOptions;
 use socle_engine::pdf_to_images::PdfToImagesOptions;
+use socle_engine::video_compress::VideoCompressOptions;
 use socle_store::settings::SettingsChanges;
 use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
@@ -137,6 +138,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<PdfToImagesOptions>();
     visitor.visit::<MediaConvertOptions>();
     visitor.visit::<ExtractAudioOptions>();
+    visitor.visit::<VideoCompressOptions>();
 }
 
 struct Command {
@@ -512,5 +514,9 @@ mod tests {
         assert!(bindings.contains("export type MediaConvertOptions = { format?: VideoFormat, };"));
         assert!(bindings.contains("export type AudioFormat = \"mp3\" | \"m4a\" | \"wav\";"));
         assert!(bindings.contains("export type ExtractAudioOptions = { format?: AudioFormat, };"));
+        assert!(bindings.contains(
+            "export type VideoPreset = \"whatsapp\" | \"discord\" | \"email\" | \"smaller\";"
+        ));
+        assert!(bindings.contains("export type VideoCompressOptions = { preset?: VideoPreset, };"));
     }
 }

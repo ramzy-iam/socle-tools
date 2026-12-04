@@ -1,5 +1,5 @@
 use std::ops::Range;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -191,6 +191,12 @@ impl JobContext {
     /// everything written in it are removed (ARCHITECTURE §5.2).
     pub fn create_output_folder(&self, name: &str) -> Result<OutputFolder, OpError> {
         OutputFolder::create(&self.destination, &self.original, name)
+    }
+
+    /// The folder the item's outputs go to, for an operation that keeps its own temporary files
+    /// beside them (a two-pass video's statistics).
+    pub fn destination(&self) -> &Path {
+        &self.destination
     }
 
     /// Never blocks: the queue keeps the latest value and sends it when the throttle allows.

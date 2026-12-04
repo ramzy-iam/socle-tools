@@ -12,7 +12,7 @@ use crate::error::SidecarError;
 use crate::guard::{check_arguments, verified_program};
 use crate::invocation::Invocation;
 use crate::pins::Pins;
-use crate::progress::FfmpegProgress;
+use crate::progress::{FfmpegProgress, duration_seconds};
 use crate::tool::Tool;
 
 /// The last lines of standard error kept to explain a failure in the log.
@@ -122,6 +122,17 @@ impl Runner {
         };
         child.wait().await.map_err(io_error)?;
         Ok(stderr)
+    }
+
+    /// The duration of `input` in seconds, from the `Duration:` line of FFmpeg's description, so
+    /// an operation can compute a bitrate before encoding. `None` when FFmpeg cannot tell.
+    pub async fn duration(
+        &self,
+        input: &Path,
+        cancellation: &CancellationToken,
+    ) -> Result<Option<f64>, SidecarError> {
+        let description = self.describe(input, cancellation).await?;
+        Ok(description.lines().find_map(duration_seconds))
     }
 
     fn program(&self, tool: Tool) -> PathBuf {

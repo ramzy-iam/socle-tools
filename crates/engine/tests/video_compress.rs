@@ -1,0 +1,142 @@
+// Helpers outside `#[test]` functions are not covered by `allow-unwrap-in-tests`; in tests a
+// panic is the failure report.
+#![allow(clippy::unwrap_used)]
+
+#[allow(dead_code)]
+mod common;
+#[allow(dead_code)]
+mod media;
+
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+
+use common::{Recorder, wait_for_end};
+use media::{files_in, output_path, phone_mov, probe, use_fetched_ffmpeg};
+use serde_json::json;
+use socle_engine::job::{ItemState, Job, JobEvent, JobOrigin, JobState, Progress};
+use socle_engine::queue::Queue;
+use socle_engine::registry::Registry;
+use socle_engine::video_compress::{VIDEO_TOO_LONG_FOR_PRESET, VideoCompress};
+
+fn queue(recorder: &Recorder) -> Queue {
+    use_fetched_ffmpeg();
+    let registry = Registry::new(vec![Box::new(VideoCompress)]).unwrap();
+    Queue::new(Arc::new(registry), recorder.sink())
+}
+
+async fn submit(queue: &Queue, path: &Path, preset: &str) -> String {
+    queue
+        .submit(
+            "video_compress",
+            JobOrigin::User,
+            vec![path.to_path_buf()],
+            json!({ "preset": preset }),
+            None,
+        )
+        .await
+        .unwrap()
+}
+
+async fn compress(path: &Path, preset: &str) -> Job {
+    let queue = queue(&Recorder::default());
+    let job_id = submit(&queue, path, preset).await;
+    wait_for_end(&queue, &job_id).await
+}
+
+/// Every percentage reported for the job, in order.
+fn percents(recorder: &Recorder) -> Vec<u8> {
+    recorder
+        .events()
+        .into_iter()
+        .filter_map(|(_, event)| match event {
+            JobEvent::Progress(progress) => Some(progress),
+            _ => None,
+        })
+        .flat_map(|progress| progress.items)
+        .filter_map(|item| match item.progress {
+            Progress::Percent(percent) => Some(percent),
+            Progress::Unknown => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn discord_gives_at_most_10_mb_at_720p_in_two_passes() {
+    let folder = tempfile::tempdir().unwrap();
+    let mov = phone_mov(folder.path(), 1920, 1080, 10, 6);
+    let recorder = Recorder::default();
+    let queue = queue(&recorder);
+
+    let job_id = submit(&queue, &mov, "discord").await;
+    let job = wait_for_end(&queue, &job_id).await;
+
+    let output = output_path(&job);
+    assert_eq!(output, folder.path().join("IMG_0001-compressed.mp4"));
+    let size = fs::metadata(output).unwrap().len();
+    assert!(size <= 10 * 1024 * 1024, "output is {size} bytes");
+    let converted = probe(output);
+    assert_eq!(converted.video, ["h264"]);
+    assert_eq!(converted.audio, ["aac"]);
+    assert!(converted.height <= 720, "height is {}", converted.height);
+
+    // Two passes: the output exists only because the second pass read the first pass's
+    // statistics, and progress crossed the 50 % boundary between the two halves.
+    let reported = percents(&recorder);
+    assert!(
+        reported.contains(&50),
+        "the first pass finished: {reported:?}"
+    );
+    assert!(
+        reported.contains(&100),
+        "the second pass finished: {reported:?}"
+    );
+}
+
+#[tokio::test]
+async fn email_gives_at_most_20_mb() {
+    let folder = tempfile::tempdir().unwrap();
+    let mov = phone_mov(folder.path(), 1920, 1080, 10, 6);
+
+    let job = compress(&mov, "email").await;
+
+    let output = output_path(&job);
+    assert_eq!(output, folder.path().join("IMG_0001-compressed.mp4"));
+    let size = fs::metadata(output).unwrap().len();
+    assert!(size <= 20 * 1024 * 1024, "output is {size} bytes");
+    let converted = probe(output);
+    assert!(converted.height <= 720, "height is {}", converted.height);
+}
+
+#[tokio::test]
+async fn a_video_too_long_for_the_preset_gives_a_warning_to_trim_first() {
+    let folder = tempfile::tempdir().unwrap();
+    // Six minutes at one frame per second: long enough that a 10 MB target falls below the
+    // watchable floor, but quick to make because it has few frames.
+    let mov = phone_mov(folder.path(), 320, 180, 1, 360);
+
+    let job = compress(&mov, "discord").await;
+
+    assert_eq!(job.state, JobState::Failed);
+    let ItemState::Failed { error } = &job.items[0].state else {
+        panic!("item is {:?}", job.items[0].state);
+    };
+    assert_eq!(error.code, VIDEO_TOO_LONG_FOR_PRESET);
+    assert_eq!(error.args["name"], "IMG_0001.MOV");
+    assert_eq!(files_in(folder.path()), ["IMG_0001.MOV"]);
+}
+
+#[tokio::test]
+async fn each_preset_builds_its_arguments_and_makes_a_valid_file() {
+    let folder = tempfile::tempdir().unwrap();
+    let mov = phone_mov(folder.path(), 640, 360, 30, 2);
+
+    for preset in ["whatsapp", "discord", "email", "smaller"] {
+        let job = compress(&mov, preset).await;
+
+        let output = output_path(&job);
+        let converted = probe(output);
+        assert_eq!(converted.video, ["h264"], "{preset}");
+        assert_eq!(converted.audio, ["aac"], "{preset}");
+    }
+}

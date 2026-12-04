@@ -159,6 +159,10 @@ duration-seconds = { $seconds } s
 duration-minutes = { $minutes } min
 duration-minutes-seconds = { $minutes } min { $seconds } s
 
+## MEDIA-02
+
+error-video-too-long-for-preset = { $name } is too long to reach this size at watchable quality. Trim it first, or choose Smaller.
+
 ## MCP-01
 
 assistants-allow-title = Allow AI assistants

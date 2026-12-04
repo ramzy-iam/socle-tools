@@ -101,6 +101,17 @@ mod tests {
     }
 
     #[test]
+    fn a_relative_path_argument_is_refused() {
+        let invocation = Invocation::new(Tool::Ffmpeg)
+            .arg("-passlogfile")
+            .path_arg("ffmpeg2pass");
+        assert!(matches!(
+            check_arguments(&invocation),
+            Err(SidecarError::UnsafeArguments { .. })
+        ));
+    }
+
+    #[test]
     fn an_existing_output_is_refused() {
         let existing = tempfile::NamedTempFile::new().unwrap();
         let invocation = Invocation::new(Tool::Qpdf).output(existing.path());

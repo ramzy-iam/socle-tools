@@ -139,6 +139,7 @@ export const CATEGORIES = [
         icon: Film,
         accepts: ['video'],
         single: true,
+        operation: 'video_compress',
       },
       {
         id: 'extract-audio',

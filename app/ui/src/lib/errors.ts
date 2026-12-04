@@ -15,6 +15,7 @@ export const ERROR_CODES = [
   'pdf-encrypted',
   'file-damaged',
   'no-audio-track',
+  'video-too-long-for-preset',
   'image-format-unsupported',
   'image-too-large',
   'image-unreadable',

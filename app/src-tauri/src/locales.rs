@@ -149,6 +149,7 @@ mod tests {
             queue::JOB_FAILED,
             queue::OPERATION_PANICKED,
             queue::NOTHING_TO_RETRY,
+            socle_engine::video_compress::VIDEO_TOO_LONG_FOR_PRESET,
         ];
         #[cfg(debug_assertions)]
         codes.push(socle_engine::test_wait::TEST_WAIT_FAILED);

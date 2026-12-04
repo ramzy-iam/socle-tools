@@ -47,6 +47,15 @@ impl FfmpegProgress {
     }
 }
 
+/// The duration in seconds from FFmpeg's `Duration: HH:MM:SS.ss, ...` line, or `None` when it
+/// cannot tell (`N/A`) or the line is not a duration. A duration probe uses this to compute a
+/// bitrate before encoding.
+pub(crate) fn duration_seconds(line: &str) -> Option<f64> {
+    let rest = line.trim_start().strip_prefix("Duration: ")?;
+    let duration = rest.split(',').next().unwrap_or_default();
+    parse_duration_us(duration).map(|us| us as f64 / 1_000_000.0)
+}
+
 /// `HH:MM:SS.ss`; `N/A` (a stream with no known duration) gives `None`.
 fn parse_duration_us(duration: &str) -> Option<u64> {
     let mut parts = duration.trim().split(':');
