@@ -35,8 +35,8 @@ const H264_AAC: [&str; 10] = [
     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
 ];
 
-/// VP9 in constant quality mode (`-b:v 0`); `-cpu-used 4` and row threading keep it to a few
-/// times slower than H.264.
+/// VP9 in constant quality mode (`-b:v 0`). VP9 is slow to encode: `-cpu-used 4` trades a
+/// little size for speed and `-row-mt 1` lets it use every core.
 const VP9_OPUS: [&str; 16] = [
     "-c:v",
     "libvpx-vp9",
