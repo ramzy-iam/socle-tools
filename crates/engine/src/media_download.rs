@@ -177,7 +177,8 @@ impl Operation for MediaDownload {
                 tracing::error!(operation = ID, "the download is not where yt-dlp was told");
                 return Err(OpError::new(JOB_FAILED));
             }
-            let output = ctx.adopt_output(&downloaded, &file_name(&printed_title(&printed)), "mp4")?;
+            let output =
+                ctx.adopt_output(&downloaded, &file_name(&printed_title(&printed)), "mp4")?;
             remove_parts(destination, claim.stem(), Some(&downloaded));
             ctx.report(Progress::Percent(100));
             Ok(vec![output])
@@ -206,7 +207,9 @@ pub fn check_link(path: &Path) -> Result<&str, OpError> {
         .split(['/', '?', '#'])
         .next()
         .is_some_and(|host| !host.is_empty());
-    let clean = !link.chars().any(|letter| letter.is_whitespace() || letter.is_control());
+    let clean = !link
+        .chars()
+        .any(|letter| letter.is_whitespace() || letter.is_control());
     if !has_host || !clean || link.len() > MAX_LINK_LENGTH {
         return refuse();
     }
@@ -251,7 +254,11 @@ pub async fn analyze_link(url: &str, temporary: &Path) -> Result<DownloadInfo, O
 
 fn analysis_folder(temporary: &Path) -> Result<tempfile::TempDir, OpError> {
     fs::create_dir_all(temporary)
-        .and_then(|()| tempfile::Builder::new().prefix("link-").tempdir_in(temporary))
+        .and_then(|()| {
+            tempfile::Builder::new()
+                .prefix("link-")
+                .tempdir_in(temporary)
+        })
         .map_err(|error| {
             tracing::warn!(error = %error, "temporary folder for a link not created");
             OpError::new(JOB_FAILED)
@@ -308,7 +315,10 @@ impl PartsClaim {
     fn new(stem: String) -> Self {
         let mut claimed = lock(&CLAIMED);
         let stem = if claimed.contains(&stem) {
-            format!("{stem}-{}", SECOND_DOWNLOADS.fetch_add(1, Ordering::Relaxed))
+            format!(
+                "{stem}-{}",
+                SECOND_DOWNLOADS.fetch_add(1, Ordering::Relaxed)
+            )
         } else {
             stem
         };
@@ -385,7 +395,11 @@ fn file_name(title: &str) -> String {
 }
 
 fn is_windows_device_name(name: &str) -> bool {
-    let base = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
+    let base = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
     let numbered = |prefix: &str| {
         base.strip_prefix(prefix)
             .is_some_and(|number| number.len() == 1 && number.as_bytes()[0].is_ascii_digit())
@@ -396,10 +410,10 @@ fn is_windows_device_name(name: &str) -> bool {
 /// The picture yt-dlp wrote, as a `data:` URL, if it is small and a kind the webview shows.
 fn read_thumbnail(folder: &Path) -> Option<String> {
     let entries = fs::read_dir(folder).ok()?;
-    let path = entries.filter_map(Result::ok).map(|entry| entry.path()).find(|path| {
-        path.file_stem()
-            .is_some_and(|stem| stem == THUMBNAIL_NAME)
-    })?;
+    let path = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .find(|path| path.file_stem().is_some_and(|stem| stem == THUMBNAIL_NAME))?;
     let size = fs::metadata(&path).ok()?.len();
     if size > MAX_THUMBNAIL_BYTES {
         tracing::debug!(size, "thumbnail too large to show");
@@ -470,7 +484,11 @@ fn download_info(
         OpError::new(DOWNLOAD_FAILED)
     })?;
     // A channel or a playlist even with `--no-playlist`: not one video.
-    if described.kind.as_deref().is_some_and(|kind| kind != "video") {
+    if described
+        .kind
+        .as_deref()
+        .is_some_and(|kind| kind != "video")
+    {
         return Err(OpError::new(LINK_UNSUPPORTED));
     }
     let has_video = if described.formats.is_empty() {
@@ -506,7 +524,11 @@ fn qualities(formats: &[Format], duration: Option<f64>) -> Vec<DownloadQuality> 
         .collect();
     heights.sort_unstable_by(|left, right| right.cmp(left));
     heights.dedup();
-    let audio = best(formats.iter().filter(|format| !format.has_video() && format.has_audio()));
+    let audio = best(
+        formats
+            .iter()
+            .filter(|format| !format.has_video() && format.has_audio()),
+    );
     heights
         .into_iter()
         .map(|height| {
@@ -536,9 +558,7 @@ fn best<'a>(formats: impl Iterator<Item = &'a Format>) -> Option<&'a Format> {
     formats.max_by(|left, right| {
         let rank = |format: &Format| (format.is_mp4(), format.tbr.unwrap_or(0.0));
         let (left, right) = (rank(left), rank(right));
-        left.0
-            .cmp(&right.0)
-            .then(left.1.total_cmp(&right.1))
+        left.0.cmp(&right.0).then(left.1.total_cmp(&right.1))
     })
 }
 
@@ -630,7 +650,10 @@ mod tests {
     #[test]
     fn titles_become_safe_file_names() {
         assert_eq!(file_name("A walk by the sea"), "A walk by the sea");
-        assert_eq!(file_name("Été à la mer 🌊 / test:1"), "Été à la mer 🌊 test 1");
+        assert_eq!(
+            file_name("Été à la mer 🌊 / test:1"),
+            "Été à la mer 🌊 test 1"
+        );
         assert_eq!(file_name("..hidden.."), "hidden");
         assert_eq!(file_name("  "), "video");
         assert_eq!(file_name("CON"), "CON video");
@@ -658,8 +681,12 @@ mod tests {
             ]
         });
 
-        let info = download_info("https://youtu.be/x".to_owned(), &described.to_string(), None)
-            .unwrap();
+        let info = download_info(
+            "https://youtu.be/x".to_owned(),
+            &described.to_string(),
+            None,
+        )
+        .unwrap();
 
         assert_eq!(info.site, "youtube.com");
         assert!(info.has_video);

@@ -1,0 +1,355 @@
+// Helpers outside `#[test]` functions are not covered by `allow-unwrap-in-tests`; in tests a
+// panic is the failure report.
+#![allow(clippy::unwrap_used)]
+
+#[allow(dead_code)]
+mod common;
+
+use std::fs;
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+use common::video::{ffmpeg, frame, mp4, use_fetched_sidecars};
+use common::{Recorder, wait_for_end};
+use serde_json::json;
+use socle_engine::job::{ItemState, Job, JobEvent, JobOrigin, JobState, Progress};
+use socle_engine::media_download::{
+    LINK_PRIVATE, LINK_UNSUPPORTED, MediaDownload, NETWORK_ERROR, analyze_link,
+};
+use socle_engine::queue::Queue;
+use socle_engine::registry::Registry;
+
+const TITLE: &str = "A walk by the sea";
+const SECONDS: u32 = 3;
+
+/// A tiny video site on this computer, so that no test needs the network: a page describing its
+/// video in JSON-LD, as many sites do, the video itself and its thumbnail.
+struct Site {
+    address: String,
+    state: Arc<Mutex<SiteState>>,
+}
+
+#[derive(Default)]
+struct SiteState {
+    /// The connection breaks halfway through the video, and resuming is refused.
+    cut: bool,
+    /// The `Range` header of each request for the video.
+    video_ranges: Vec<Option<String>>,
+}
+
+struct Pages {
+    watch: String,
+    video: Vec<u8>,
+    thumbnail: Vec<u8>,
+}
+
+impl Site {
+    fn start(video: Vec<u8>) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let pages = Arc::new(Pages {
+            watch: watch_page(&address),
+            video,
+            thumbnail: frame(0),
+        });
+        let state = Arc::new(Mutex::new(SiteState::default()));
+        let shared = Arc::clone(&state);
+        // Runs until the test process ends.
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let (pages, state) = (Arc::clone(&pages), Arc::clone(&shared));
+                thread::spawn(move || answer(stream.unwrap(), &pages, &state));
+            }
+        });
+        Self { address, state }
+    }
+
+    fn link(&self, path: &str) -> String {
+        format!("{}{path}", self.address)
+    }
+}
+
+fn watch_page(address: &str) -> String {
+    let video = json!({
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "name": TITLE,
+        "duration": format!("PT{SECONDS}S"),
+        "uploadDate": "2026-12-01",
+        "thumbnailUrl": format!("{address}/thumbnail.jpg"),
+        "contentUrl": format!("{address}/clip.mp4"),
+    });
+    format!(
+        "<!DOCTYPE html><html><head><title>{TITLE}</title>\
+         <script type=\"application/ld+json\">{video}</script></head><body></body></html>"
+    )
+}
+
+fn answer(stream: TcpStream, pages: &Pages, state: &Mutex<SiteState>) {
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut request = String::new();
+    reader.read_line(&mut request).unwrap();
+    let mut range = None;
+    loop {
+        let mut header = String::new();
+        if reader.read_line(&mut header).unwrap() == 0 || header.trim().is_empty() {
+            break;
+        }
+        let lowercase = header.to_ascii_lowercase();
+        if let Some(value) = lowercase.strip_prefix("range:") {
+            range = Some(value.trim().to_owned());
+        }
+    }
+    let mut words = request.split_whitespace();
+    let head = words.next() == Some("HEAD");
+    let path = words.next().unwrap_or_default();
+    let mut stream = stream;
+    match path {
+        "/watch" => send(&mut stream, head, "text/html", pages.watch.as_bytes()),
+        "/no-video" => send(
+            &mut stream,
+            head,
+            "text/html",
+            b"<html><body>Hello</body></html>",
+        ),
+        "/thumbnail.jpg" => send(&mut stream, head, "image/jpeg", &pages.thumbnail),
+        "/clip.mp4" => send_video(&mut stream, head, &pages.video, range, state),
+        _ => not_found(&mut stream),
+    }
+}
+
+fn send(stream: &mut TcpStream, head: bool, kind: &str, body: &[u8]) {
+    let headers = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(headers.as_bytes()).unwrap();
+    if !head {
+        // yt-dlp may close the connection once it has what it needs.
+        let _ = stream.write_all(body);
+    }
+}
+
+fn not_found(stream: &mut TcpStream) {
+    let response = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    stream.write_all(response.as_bytes()).unwrap();
+}
+
+/// The whole video, or from the byte a `Range: bytes=<start>-` asks for.
+fn send_video(
+    stream: &mut TcpStream,
+    head: bool,
+    video: &[u8],
+    range: Option<String>,
+    state: &Mutex<SiteState>,
+) {
+    let cut = {
+        let mut state = state.lock().unwrap();
+        state.video_ranges.push(range.clone());
+        state.cut
+    };
+    let start: Option<usize> = range
+        .as_deref()
+        .and_then(|range| range.strip_prefix("bytes="))
+        .and_then(|range| range.split('-').next())
+        .map(|start| start.parse().unwrap());
+    match (cut, start) {
+        (true, Some(_)) => not_found(stream),
+        (true, None) => {
+            let headers = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+                video.len()
+            );
+            stream.write_all(headers.as_bytes()).unwrap();
+            if !head {
+                let _ = stream.write_all(&video[..video.len() / 2]);
+            }
+        }
+        (false, Some(start)) => {
+            let headers = format!(
+                "HTTP/1.1 206 Partial Content\r\nContent-Type: video/mp4\r\nContent-Length: {}\r\nContent-Range: bytes {start}-{}/{}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+                video.len() - start,
+                video.len() - 1,
+                video.len()
+            );
+            stream.write_all(headers.as_bytes()).unwrap();
+            if !head {
+                let _ = stream.write_all(&video[start..]);
+            }
+        }
+        (false, None) => send(stream, head, "video/mp4", video),
+    }
+}
+
+fn queue(recorder: &Recorder) -> Queue {
+    use_fetched_sidecars();
+    let registry = Registry::new(vec![Box::new(MediaDownload)]).unwrap();
+    Queue::new(Arc::new(registry), recorder.sink())
+}
+
+async fn download(queue: &Queue, link: &str, folder: &Path) -> Job {
+    let job_id = queue
+        .submit(
+            "media_download",
+            JobOrigin::User,
+            vec![PathBuf::from(link)],
+            json!({}),
+            Some(folder.to_path_buf()),
+        )
+        .await
+        .unwrap();
+    wait_for_end(queue, &job_id).await
+}
+
+fn files_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn video_on_site(scratch: &Path) -> Vec<u8> {
+    use_fetched_sidecars();
+    fs::read(mp4(scratch, "clip.mp4", SECONDS)).unwrap()
+}
+
+#[tokio::test]
+async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_mp4_up_to_1080p() {
+    let scratch = tempfile::tempdir().unwrap();
+    let video = video_on_site(scratch.path());
+    let site = Site::start(video.clone());
+    let link = site.link("/watch");
+
+    let info = analyze_link(&link, &scratch.path().join("temporary"))
+        .await
+        .unwrap();
+    assert_eq!(info.title, TITLE);
+    assert_eq!(info.duration_seconds, Some(f64::from(SECONDS)));
+    assert_eq!(info.site, site.address.trim_start_matches("http://"));
+    assert!(info.has_video);
+    let thumbnail = info.thumbnail.unwrap();
+    assert!(
+        thumbnail.starts_with("data:image/jpeg;base64,"),
+        "{thumbnail:.40}"
+    );
+
+    let downloads = tempfile::tempdir().unwrap();
+    let recorder = Recorder::default();
+    let job = download(&queue(&recorder), &link, downloads.path()).await;
+
+    assert_eq!(job.state, JobState::Done, "{:?}", job.items[0].state);
+    let output = &job.items[0].outputs[0].path;
+    assert_eq!(output, &downloads.path().join(format!("{TITLE}.mp4")));
+    assert_eq!(fs::read(output).unwrap(), video);
+    let described = ffmpeg(&["-i", output.to_str().unwrap()]);
+    assert!(described.contains("Video: h264"), "{described}");
+    assert!(described.contains("640x360"), "{described}");
+    assert_eq!(files_in(downloads.path()), [format!("{TITLE}.mp4")]);
+    let percents: Vec<u8> = recorder
+        .events()
+        .into_iter()
+        .filter_map(|(_, event)| match event {
+            JobEvent::Progress(progress) => Some(progress),
+            _ => None,
+        })
+        .flat_map(|progress| progress.items)
+        .filter_map(|item| match item.progress {
+            Progress::Percent(percent) => Some(percent),
+            Progress::Unknown => None,
+        })
+        .collect();
+    assert_eq!(percents.last(), Some(&100), "{percents:?}");
+
+    // A second download of the same link never replaces the first.
+    let again = download(&queue(&recorder), &link, downloads.path()).await;
+    assert_eq!(
+        again.items[0].outputs[0].path,
+        downloads.path().join(format!("{TITLE} (2).mp4"))
+    );
+}
+
+#[tokio::test]
+async fn a_cut_download_resumes_on_retry() {
+    let scratch = tempfile::tempdir().unwrap();
+    let video = video_on_site(scratch.path());
+    let site = Site::start(video.clone());
+    site.state.lock().unwrap().cut = true;
+    let downloads = tempfile::tempdir().unwrap();
+    let queue = queue(&Recorder::default());
+
+    let cut = download(&queue, &site.link("/watch"), downloads.path()).await;
+    assert_eq!(cut.state, JobState::Failed);
+    let partial = files_in(downloads.path());
+    assert_eq!(partial.len(), 1, "{partial:?}");
+    assert!(partial[0].starts_with(".socle-download-"), "{partial:?}");
+    assert!(partial[0].ends_with(".part"), "{partial:?}");
+
+    site.state.lock().unwrap().cut = false;
+    let failed = vec![cut.items[0].path.clone()];
+    let retry_id = queue
+        .retry(&cut.id, &failed, JobOrigin::User)
+        .await
+        .unwrap();
+    let resumed = wait_for_end(&queue, &retry_id).await;
+
+    assert_eq!(
+        resumed.state,
+        JobState::Done,
+        "{:?}",
+        resumed.items[0].state
+    );
+    assert_eq!(fs::read(&resumed.items[0].outputs[0].path).unwrap(), video);
+    assert_eq!(files_in(downloads.path()), [format!("{TITLE}.mp4")]);
+    let last_range = site.state.lock().unwrap().video_ranges.last().cloned();
+    let start: usize = last_range
+        .flatten()
+        .and_then(|range| {
+            range
+                .strip_prefix("bytes=")?
+                .split('-')
+                .next()?
+                .parse()
+                .ok()
+        })
+        .unwrap_or_default();
+    assert!(
+        start > 0,
+        "the retry downloaded the video again from its start"
+    );
+}
+
+#[tokio::test]
+async fn an_unsupported_or_private_link_gives_a_plain_message() {
+    use_fetched_sidecars();
+    let scratch = tempfile::tempdir().unwrap();
+    let site = Site::start(Vec::new());
+    let temporary = scratch.path().join("temporary");
+    let code = async |link: &str| analyze_link(link, &temporary).await.unwrap_err().code;
+
+    assert_eq!(code(&site.link("/no-video")).await, LINK_UNSUPPORTED);
+    assert_eq!(code("file:///C:/Windows/win.ini").await, LINK_UNSUPPORTED);
+    assert_eq!(code(&site.link("/removed")).await, LINK_PRIVATE);
+
+    let closed = TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed_link = format!("http://{}/watch", closed.local_addr().unwrap());
+    drop(closed);
+    assert_eq!(code(&closed_link).await, NETWORK_ERROR);
+
+    // A download fails the same way, with the code on its item.
+    let downloads = tempfile::tempdir().unwrap();
+    let job = download(
+        &queue(&Recorder::default()),
+        &site.link("/removed"),
+        downloads.path(),
+    )
+    .await;
+    match &job.items[0].state {
+        ItemState::Failed { error } => assert_eq!(error.code, LINK_PRIVATE),
+        other => panic!("the download did not fail: {other:?}"),
+    }
+}

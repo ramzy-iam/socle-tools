@@ -127,3 +127,7 @@ pub async fn wait_for_end(queue: &Queue, job_id: &str) -> Job {
         sleep(Duration::from_millis(10)).await;
     }
 }
+
+// The queue and output tests make no video.
+#[allow(dead_code)]
+pub mod video;

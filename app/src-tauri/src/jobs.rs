@@ -46,22 +46,24 @@ fn send(app: &AppHandle, event: JobEvent) {
 pub async fn start_job(
     app: AppHandle,
     queue: State<'_, Queue>,
-    registry: State<'_, Arc<Registry>>,
-    settings: State<'_, SettingsState>,
-    allowed: State<'_, AllowedPaths>,
     tool: String,
     files: Vec<PathBuf>,
     options: serde_json::Value,
     output_folder: Option<PathBuf>,
 ) -> Result<String, String> {
-    let takes_links = registry
+    let takes_links = app
+        .state::<Arc<Registry>>()
         .find(&tool)
         .is_some_and(|operation| operation.takes_links());
     let given_files: &[PathBuf] = if takes_links { &[] } else { &files };
-    check_given(&allowed, given_files, output_folder.as_deref())?;
+    check_given(
+        &app.state::<AllowedPaths>(),
+        given_files,
+        output_folder.as_deref(),
+    )?;
     let output_folder = match output_folder {
         Some(folder) => Some(folder),
-        None => settings.output_folder()?,
+        None => app.state::<SettingsState>().output_folder()?,
     };
     let output_folder = match output_folder {
         None if takes_links => Some(downloads_folder(&app)?),

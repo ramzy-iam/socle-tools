@@ -317,7 +317,11 @@ pub(crate) fn adopt(
     )
 }
 
-fn tool_output(partial: TempPath, folder: PathBuf, name: OutputName) -> Result<OutputFile, OpError> {
+fn tool_output(
+    partial: TempPath,
+    folder: PathBuf,
+    name: OutputName,
+) -> Result<OutputFile, OpError> {
     let file = File::options()
         .read(true)
         .write(true)

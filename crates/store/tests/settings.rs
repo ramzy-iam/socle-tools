@@ -114,8 +114,11 @@ fn dl_01_the_download_reminder_is_remembered_once_shown() {
     let mut file = SettingsFile::load(&path).unwrap();
     assert!(!file.settings().download_reminder_seen);
 
-    file.update(changes(json!({ "download_reminder_seen": true })), LANGUAGES)
-        .unwrap();
+    file.update(
+        changes(json!({ "download_reminder_seen": true })),
+        LANGUAGES,
+    )
+    .unwrap();
 
     let restarted = SettingsFile::load(&path).unwrap();
     assert!(restarted.settings().download_reminder_seen);
