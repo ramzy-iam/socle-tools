@@ -19,6 +19,10 @@ pub(crate) enum Arg {
     TextPath(PathBuf),
     Input(PathBuf),
     Output(PathBuf),
+    /// A folder the tool creates its own files in (yt-dlp's `-P`).
+    Folder(PathBuf),
+    /// A web address the tool downloads from, always after `--`.
+    Link(String),
 }
 
 impl Invocation {
@@ -59,6 +63,23 @@ impl Invocation {
         self
     }
 
+    /// A folder the tool writes new files in, under names the operation gives in its options:
+    /// absolute and existing. yt-dlp's partial files go there so a later run can resume them.
+    #[must_use]
+    pub fn folder(mut self, path: impl Into<PathBuf>) -> Self {
+        self.args.push(Arg::Folder(path.into()));
+        self
+    }
+
+    /// The web address to download, last, after `--` so that the tool never reads it as an
+    /// option. Only `http` and `https` addresses are accepted by the guard.
+    #[must_use]
+    pub fn link(mut self, url: impl Into<String>) -> Self {
+        self.args.push(Arg::Text("--".to_owned()));
+        self.args.push(Arg::Link(url.into()));
+        self
+    }
+
     pub(crate) fn tool(&self) -> Tool {
         self.tool
     }
@@ -72,15 +93,19 @@ impl Arg {
     /// Each argument reaches the program as one separate argument, never through a shell.
     pub(crate) fn as_os_str(&self) -> &OsStr {
         match self {
-            Self::Text(text) => OsStr::new(text),
-            Self::TextPath(path) | Self::Input(path) | Self::Output(path) => path.as_os_str(),
+            Self::Text(text) | Self::Link(text) => OsStr::new(text),
+            Self::TextPath(path) | Self::Input(path) | Self::Output(path) | Self::Folder(path) => {
+                path.as_os_str()
+            }
         }
     }
 
     pub(crate) fn path(&self) -> Option<&Path> {
         match self {
-            Self::Text(_) => None,
-            Self::TextPath(path) | Self::Input(path) | Self::Output(path) => Some(path),
+            Self::Text(_) | Self::Link(_) => None,
+            Self::TextPath(path) | Self::Input(path) | Self::Output(path) | Self::Folder(path) => {
+                Some(path)
+            }
         }
     }
 }

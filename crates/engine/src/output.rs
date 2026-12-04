@@ -15,7 +15,7 @@ pub const DISK_FULL: &str = "disk-full";
 
 // Partial files are hidden on macOS and Linux by the leading dot; the suffix tells a person who
 // finds one after a crash what it is.
-const PARTIAL_PREFIX: &str = ".socle-";
+pub(crate) const PARTIAL_PREFIX: &str = ".socle-";
 const PARTIAL_SUFFIX: &str = ".part";
 
 /// Past `report-compressed (9999).pdf` the folder is treated as unusable rather than searched on.
@@ -43,6 +43,14 @@ struct OutputName {
 }
 
 impl OutputName {
+    /// `<name>.<extension>`, for an output named after something other than an original.
+    fn plain(name: &str, extension: &str) -> Self {
+        Self {
+            stem: OsString::from(name),
+            extension: extension.to_owned(),
+        }
+    }
+
     fn new(original: &Path, action: &str, extension: &str) -> Result<Self, OpError> {
         let original_stem = original
             .file_stem()
@@ -279,19 +287,49 @@ impl ReservedOutput {
     /// Once the tool has succeeded. Opened for writing so that the queue can flush it to disk;
     /// this is the tool's new file, never an original.
     pub fn written(self) -> Result<OutputFile, OpError> {
-        let file = File::options()
-            .read(true)
-            .write(true)
-            .open(&self.partial)
-            .map_err(|error| output_error(&error))?;
-        Ok(OutputFile {
-            partial: NamedTempFile::from_parts(file, self.partial),
-            folder: self.folder,
-            name: self.name,
-            kept_original: false,
-            remove_on_drop: None,
-        })
+        tool_output(self.partial, self.folder, self.name)
     }
+}
+
+/// A file a sidecar wrote in `folder` under a hidden name the operation chose itself, so that a
+/// later run finds it again (yt-dlp resumes a cut download from its partial file). It gets the
+/// final name `<name>.<extension>` by the same no-clobber rename as any output; dropped before
+/// that, it is deleted. Refused when the file is not directly in `folder` or not hidden: it can
+/// then only be the tool's own file, never an original.
+pub(crate) fn adopt(
+    written: &Path,
+    folder: &Path,
+    name: &str,
+    extension: &str,
+) -> Result<OutputFile, OpError> {
+    let hidden = written
+        .file_name()
+        .is_some_and(|file_name| file_name.to_string_lossy().starts_with(PARTIAL_PREFIX));
+    if written.parent() != Some(folder) || !hidden {
+        tracing::error!("an operation tried to adopt a file outside its hidden outputs");
+        return Err(OpError::new(OUTPUT_CREATE_FAILED));
+    }
+    let partial = TempPath::try_from_path(written).map_err(|error| output_error(&error))?;
+    tool_output(
+        partial,
+        folder.to_path_buf(),
+        OutputName::plain(name, extension),
+    )
+}
+
+fn tool_output(partial: TempPath, folder: PathBuf, name: OutputName) -> Result<OutputFile, OpError> {
+    let file = File::options()
+        .read(true)
+        .write(true)
+        .open(&partial)
+        .map_err(|error| output_error(&error))?;
+    Ok(OutputFile {
+        partial: NamedTempFile::from_parts(file, partial),
+        folder,
+        name,
+        kept_original: false,
+        remove_on_drop: None,
+    })
 }
 
 fn partial_name() -> tempfile::Builder<'static, 'static> {

@@ -10,6 +10,7 @@ pub mod images_to_pdf;
 pub mod job;
 pub mod media;
 pub mod media_convert;
+pub mod media_download;
 pub mod media_extract_audio;
 pub mod operation;
 pub mod output;

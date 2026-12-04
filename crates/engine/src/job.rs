@@ -7,7 +7,7 @@ use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
 use crate::operation::{OpError, Output};
-use crate::output::{OutputFile, OutputFolder, ReservedOutput};
+use crate::output::{self, OutputFile, OutputFolder, ReservedOutput};
 use crate::progress::ProgressThrottle;
 
 pub const CANCELLED: &str = "cancelled";
@@ -194,9 +194,22 @@ impl JobContext {
     }
 
     /// The folder the item's outputs go to, for an operation that keeps its own temporary files
-    /// beside them (a two-pass video's statistics).
+    /// beside them (a two-pass video's statistics) or a sidecar that names its own files there
+    /// (yt-dlp).
     pub fn destination(&self) -> &Path {
         &self.destination
+    }
+
+    /// A file a sidecar wrote in [`destination`](Self::destination) under a hidden name the
+    /// operation chose so that a later run can resume it, given the final name
+    /// `<name>.<extension>` once the item succeeds, never replacing a file (ARCHITECTURE §5.2).
+    pub fn adopt_output(
+        &self,
+        written: &Path,
+        name: &str,
+        extension: &str,
+    ) -> Result<OutputFile, OpError> {
+        output::adopt(written, &self.destination, name, extension)
     }
 
     /// Never blocks: the queue keeps the latest value and sends it when the throttle allows.

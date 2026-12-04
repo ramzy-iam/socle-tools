@@ -15,6 +15,7 @@ use crate::job::{
     JobOrigin, JobState,
 };
 use crate::lock;
+use crate::media_download;
 use crate::operation::{Item, NOT_SMALLER, OpError, Operation, Output, Resource};
 use crate::output::{self, FOLDER_UNAVAILABLE, OutputFile};
 use crate::progress::ProgressThrottle;
@@ -367,6 +368,9 @@ async fn prepare_items(
     options: serde_json::Value,
     output_folder: Option<PathBuf>,
 ) -> Result<Vec<PlannedItem>, OpError> {
+    if operation.takes_links() {
+        return link_items(paths, output_folder);
+    }
     tokio::task::spawn_blocking(move || {
         let items = paths
             .into_iter()
@@ -382,6 +386,33 @@ async fn prepare_items(
         tracing::error!(error = %error, "files not classified");
         OpError::new(CLASSIFY_FAILED)
     })?
+}
+
+/// Each path is a web address to download, checked as one; nothing is read from the disk but the
+/// folder, which must be given: a link has no original to sit next to.
+fn link_items(
+    paths: Vec<PathBuf>,
+    output_folder: Option<PathBuf>,
+) -> Result<Vec<PlannedItem>, OpError> {
+    let Some(destination) = output_folder.filter(|folder| folder.is_dir()) else {
+        tracing::debug!("no folder for the downloads");
+        return Err(OpError::new(FOLDER_UNAVAILABLE));
+    };
+    paths
+        .into_iter()
+        .map(|path| {
+            media_download::check_link(&path)?;
+            let item = Item {
+                path,
+                kind: FileKind::Unknown,
+                size: 0,
+            };
+            Ok(PlannedItem {
+                item,
+                destination: destination.clone(),
+            })
+        })
+        .collect()
 }
 
 /// The output of a combining job goes where the first file's would go.

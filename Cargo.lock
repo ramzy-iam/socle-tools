@@ -4401,6 +4401,7 @@ dependencies = [
 name = "socle-engine"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "fast_image_resize",
  "fs4",
  "image",
@@ -4416,6 +4417,7 @@ dependencies = [
  "schemars 1.2.3",
  "serde",
  "serde_json",
+ "sha2",
  "socle-sidecar",
  "tempfile",
  "thiserror 2.0.21",

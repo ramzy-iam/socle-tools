@@ -6,7 +6,7 @@ mod progress;
 mod runner;
 mod tool;
 
-pub use error::SidecarError;
+pub use error::{LinkProblem, SidecarError};
 pub use invocation::Invocation;
 pub use pins::Pins;
 pub use runner::Runner;

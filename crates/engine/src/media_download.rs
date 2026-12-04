@@ -1,0 +1,696 @@
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use socle_sidecar::{Invocation, Tool};
+use tokio_util::sync::CancellationToken;
+use ts_rs::TS;
+
+use crate::files::FileKind;
+use crate::job::{CANCELLED, JobContext, Progress};
+use crate::lock;
+use crate::operation::{Item, OpError, Operation, Resource, RunFuture, parse_options};
+use crate::output::PARTIAL_PREFIX;
+use crate::queue::JOB_FAILED;
+use crate::sidecar;
+
+const ID: &str = "media_download";
+
+/// A link no site yt-dlp knows, an address that is not a web page, or a page with no video.
+pub const LINK_UNSUPPORTED: &str = "link-unsupported";
+/// A video that is private, needs an account, was removed or is blocked where the person is.
+pub const LINK_PRIVATE: &str = "link-private";
+/// No connection, or the connection broke.
+pub const NETWORK_ERROR: &str = "network-error";
+/// yt-dlp failed for a reason it did not name.
+pub const DOWNLOAD_FAILED: &str = "download-failed";
+
+/// Longer than any web address a site gives for one video.
+const MAX_LINK_LENGTH: usize = 4096;
+/// yt-dlp gives up on a silent connection after 20 seconds and retries; an analysis that takes
+/// this long has no connection worth waiting for.
+const ANALYSIS_TIMEOUT: Duration = Duration::from_secs(120);
+/// Thumbnails are a few hundred kilobytes; a larger file is not shown rather than sent whole to
+/// the interface.
+const MAX_THUMBNAIL_BYTES: u64 = 2 * 1024 * 1024;
+const THUMBNAIL_NAME: &str = "thumbnail";
+/// Printed by yt-dlp once the file is complete, to name the output after the video.
+const TITLE_PREFIX: &str = "socle-title ";
+/// File names this long stay well inside every system's limits, with the folder and a number.
+const MAX_NAME_CHARS: usize = 80;
+/// The name of a video without a usable title.
+const UNTITLED: &str = "video";
+
+/// MP4 in the best quality up to 1080p: separate picture and sound in MP4 and M4A first, which
+/// are merged without re-encoding, then a single MP4 file, then any format, made MP4 afterwards.
+/// A height the site does not give counts as fitting (`<=?`). A video offered only above 1080p
+/// gets its lowest quality, as the screen recommends.
+const BEST_UP_TO_1080: &str = "bv*[height<=?1080][ext=mp4]+ba[ext=m4a]/b[height<=?1080][ext=mp4]/bv*[height<=?1080]+ba/b[height<=?1080]/wv*+ba/w";
+
+/// The quality to download. DL-04 adds the sound only, DL-05 the heights the video offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
+pub enum VideoQuality {
+    #[default]
+    #[serde(rename = "best-1080")]
+    Best1080,
+}
+
+impl VideoQuality {
+    fn format_selector(self) -> &'static str {
+        match self {
+            Self::Best1080 => BEST_UP_TO_1080,
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::Best1080 => "best-1080",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(default, deny_unknown_fields)]
+// The TypeScript type describes what the interface sends, where every field may be left out.
+pub struct MediaDownloadOptions {
+    #[ts(optional = nullable)]
+    pub quality: VideoQuality,
+}
+
+/// What a link shows before it is downloaded (DL-01), and the qualities DL-05 will offer.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+pub struct DownloadInfo {
+    pub url: String,
+    pub title: String,
+    /// The site's address without `www.` (`youtube.com`), else yt-dlp's name for it.
+    pub site: String,
+    /// `None` for a live stream or a site that does not say.
+    pub duration_seconds: Option<f64>,
+    /// The picture as a `data:` URL, since the interface never loads remote content; `None` when
+    /// the site gives none or it is not a JPEG, PNG or WebP picture.
+    pub thumbnail: Option<String>,
+    /// False for a link with sound only.
+    pub has_video: bool,
+    /// One per picture height the video offers, highest first.
+    pub qualities: Vec<DownloadQuality>,
+}
+
+/// One height a video offers, with the size of what downloading it would give.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+pub struct DownloadQuality {
+    /// The height as text (`"1080"`), stable for DL-05's options.
+    pub id: String,
+    pub height: u32,
+    /// The container of the result: always MP4.
+    pub format: &'static str,
+    /// Estimated from what the site says, in bytes; `None` when it does not say.
+    #[ts(type = "number | null")]
+    pub size_bytes: Option<u64>,
+}
+
+pub struct MediaDownload;
+
+impl Operation for MediaDownload {
+    fn id(&self) -> &'static str {
+        ID
+    }
+
+    fn accepts(&self) -> &'static [FileKind] {
+        &[]
+    }
+
+    fn options_schema(&self) -> schemars::Schema {
+        schemars::schema_for!(MediaDownloadOptions)
+    }
+
+    fn check_options(&self, options: &serde_json::Value) -> Result<(), OpError> {
+        parse_options::<MediaDownloadOptions>(options).map(drop)
+    }
+
+    fn resource(&self) -> Resource {
+        Resource::Network
+    }
+
+    fn takes_links(&self) -> bool {
+        true
+    }
+
+    fn run<'a>(
+        &'a self,
+        item: Item,
+        options: serde_json::Value,
+        ctx: &'a JobContext,
+    ) -> RunFuture<'a> {
+        Box::pin(async move {
+            let options: MediaDownloadOptions = parse_options(&options)?;
+            let link = check_link(&item.path)?;
+            let destination = ctx.destination();
+            let claim = PartsClaim::new(parts_stem(link, options.quality));
+            let invocation = download_invocation(link, destination, claim.stem(), options.quality);
+            ctx.report(Progress::Percent(0));
+            let printed = match sidecar::capture(ID, invocation, ctx.cancellation(), |percent| {
+                ctx.report(Progress::Percent(percent));
+            })
+            .await
+            {
+                Ok(printed) => printed,
+                // A failed download keeps its partial files, so that retrying it resumes
+                // where it stopped; a cancelled one leaves nothing behind.
+                Err(error) => {
+                    if error.code == CANCELLED {
+                        remove_parts(destination, claim.stem(), None);
+                    }
+                    return Err(error);
+                }
+            };
+            let downloaded = destination.join(format!("{}.mp4", claim.stem()));
+            if !downloaded.is_file() {
+                tracing::error!(operation = ID, "the download is not where yt-dlp was told");
+                return Err(OpError::new(JOB_FAILED));
+            }
+            let output = ctx.adopt_output(&downloaded, &file_name(&printed_title(&printed)), "mp4")?;
+            remove_parts(destination, claim.stem(), Some(&downloaded));
+            ctx.report(Progress::Percent(100));
+            Ok(vec![output])
+        })
+    }
+}
+
+/// An `http` or `https` address with a host, without spaces or control characters. The guard
+/// checks the scheme again before yt-dlp starts.
+pub fn check_link(path: &Path) -> Result<&str, OpError> {
+    let refuse = || {
+        tracing::debug!("link refused");
+        Err(OpError::new(LINK_UNSUPPORTED))
+    };
+    let Some(link) = path.to_str() else {
+        return refuse();
+    };
+    let lowercase = link.to_ascii_lowercase();
+    let Some(rest) = lowercase
+        .strip_prefix("https://")
+        .or_else(|| lowercase.strip_prefix("http://"))
+    else {
+        return refuse();
+    };
+    let has_host = rest
+        .split(['/', '?', '#'])
+        .next()
+        .is_some_and(|host| !host.is_empty());
+    let clean = !link.chars().any(|letter| letter.is_whitespace() || letter.is_control());
+    if !has_host || !clean || link.len() > MAX_LINK_LENGTH {
+        return refuse();
+    }
+    Ok(link)
+}
+
+/// Asks yt-dlp what is behind a link: title, duration, picture and the formats offered. Nothing
+/// is downloaded but the description and the thumbnail, which yt-dlp writes in a folder of its
+/// own inside `temporary`, removed afterwards.
+pub async fn analyze_link(url: &str, temporary: &Path) -> Result<DownloadInfo, OpError> {
+    let link = check_link(Path::new(url))?;
+    let folder = analysis_folder(temporary)?;
+    let invocation = Invocation::new(Tool::YtDlp)
+        .arg("--dump-single-json")
+        .arg("--no-simulate")
+        .arg("--skip-download")
+        .arg("--write-thumbnail")
+        .arg("--paths")
+        .folder(folder.path())
+        .arg("--output")
+        .arg(format!("{THUMBNAIL_NAME}.%(ext)s"))
+        .link(link);
+    // Dropping the run on time-out kills yt-dlp; nothing else cancels an analysis.
+    let cancellation = CancellationToken::new();
+    let run = sidecar::capture(ID, invocation, &cancellation, drop);
+    let Ok(described) = tokio::time::timeout(ANALYSIS_TIMEOUT, run).await else {
+        tracing::info!(operation = ID, "link analysis timed out");
+        return Err(OpError::new(NETWORK_ERROR));
+    };
+    let described = described?;
+    let link = link.to_owned();
+    tokio::task::spawn_blocking(move || {
+        let thumbnail = read_thumbnail(folder.path());
+        download_info(link, &described, thumbnail)
+    })
+    .await
+    .map_err(|error| {
+        tracing::error!(operation = ID, error = %error, "link description not read");
+        OpError::new(JOB_FAILED)
+    })?
+}
+
+fn analysis_folder(temporary: &Path) -> Result<tempfile::TempDir, OpError> {
+    fs::create_dir_all(temporary)
+        .and_then(|()| tempfile::Builder::new().prefix("link-").tempdir_in(temporary))
+        .map_err(|error| {
+            tracing::warn!(error = %error, "temporary folder for a link not created");
+            OpError::new(JOB_FAILED)
+        })
+}
+
+/// The download goes straight to the destination folder under a hidden name, the same for the
+/// same link and quality, so that a retry finds the partial files and resumes. yt-dlp keeps
+/// them as `.part` files there, merges picture and sound with the app's FFmpeg, and turns any
+/// other container into MP4 (`--remux-video`), so the result is always `<stem>.mp4`.
+fn download_invocation(
+    link: &str,
+    destination: &Path,
+    stem: &str,
+    quality: VideoQuality,
+) -> Invocation {
+    Invocation::new(Tool::YtDlp)
+        .arg("--format")
+        .arg(quality.format_selector())
+        .arg("--merge-output-format")
+        .arg("mp4")
+        .arg("--remux-video")
+        .arg("mp4")
+        .arg("--no-mtime")
+        .arg("--print")
+        .arg(format!("after_move:{TITLE_PREFIX}%(title)j"))
+        .arg("--paths")
+        .folder(destination)
+        .arg("--output")
+        .arg(format!("{stem}.%(ext)s"))
+        .link(link)
+}
+
+/// `.socle-download-<hash>`: hidden, and the same for the same link and quality.
+fn parts_stem(link: &str, quality: VideoQuality) -> String {
+    let digest = Sha256::digest(format!("{link}\n{}", quality.id()));
+    let hash: String = digest[..8]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("{PARTIAL_PREFIX}download-{hash}")
+}
+
+/// The partial files a download is writing. Two downloads of the same link and quality at once
+/// would write the same files: the second gets a name of its own and does not resume.
+struct PartsClaim {
+    stem: String,
+}
+
+static CLAIMED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+static SECOND_DOWNLOADS: AtomicU64 = AtomicU64::new(1);
+
+impl PartsClaim {
+    fn new(stem: String) -> Self {
+        let mut claimed = lock(&CLAIMED);
+        let stem = if claimed.contains(&stem) {
+            format!("{stem}-{}", SECOND_DOWNLOADS.fetch_add(1, Ordering::Relaxed))
+        } else {
+            stem
+        };
+        claimed.insert(stem.clone());
+        Self { stem }
+    }
+
+    fn stem(&self) -> &str {
+        &self.stem
+    }
+}
+
+impl Drop for PartsClaim {
+    fn drop(&mut self) {
+        lock(&CLAIMED).remove(&self.stem);
+    }
+}
+
+/// Removes the files yt-dlp wrote for `stem` (partial files, picture and sound before merging),
+/// except `keep`. Only names starting with the hidden stem are touched.
+fn remove_parts(folder: &Path, stem: &str, keep: Option<&Path>) {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) => {
+            tracing::warn!(error = %error, "download folder not read to remove partial files");
+            return;
+        }
+    };
+    let prefix = format!("{stem}.");
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let is_part = entry.file_name().to_string_lossy().starts_with(&prefix);
+        if !is_part || Some(path.as_path()) == keep {
+            continue;
+        }
+        if let Err(error) = fs::remove_file(&path)
+            && error.kind() != ErrorKind::NotFound
+        {
+            tracing::warn!(error = %error, "partial download not removed");
+        }
+    }
+}
+
+/// The title yt-dlp printed as JSON once the file was complete.
+fn printed_title(printed: &str) -> String {
+    printed
+        .lines()
+        .find_map(|line| line.strip_prefix(TITLE_PREFIX))
+        .and_then(|json| serde_json::from_str::<String>(json).ok())
+        .unwrap_or_default()
+}
+
+/// A title made safe as a file name on every system: no character a system refuses, no
+/// leading dot that would hide it, no name Windows keeps for devices, at most 80 characters.
+fn file_name(title: &str) -> String {
+    let cleaned: String = title
+        .chars()
+        .map(|letter| match letter {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => ' ',
+            letter if letter.is_control() => ' ',
+            letter => letter,
+        })
+        .collect();
+    let words: Vec<&str> = cleaned.split_whitespace().collect();
+    let joined: String = words.join(" ").chars().take(MAX_NAME_CHARS).collect();
+    let name = joined.trim_matches(|letter: char| letter == '.' || letter == ' ');
+    if name.is_empty() {
+        return UNTITLED.to_owned();
+    }
+    if is_windows_device_name(name) {
+        return format!("{name} {UNTITLED}");
+    }
+    name.to_owned()
+}
+
+fn is_windows_device_name(name: &str) -> bool {
+    let base = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
+    let numbered = |prefix: &str| {
+        base.strip_prefix(prefix)
+            .is_some_and(|number| number.len() == 1 && number.as_bytes()[0].is_ascii_digit())
+    };
+    matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered("COM") || numbered("LPT")
+}
+
+/// The picture yt-dlp wrote, as a `data:` URL, if it is small and a kind the webview shows.
+fn read_thumbnail(folder: &Path) -> Option<String> {
+    let entries = fs::read_dir(folder).ok()?;
+    let path = entries.filter_map(Result::ok).map(|entry| entry.path()).find(|path| {
+        path.file_stem()
+            .is_some_and(|stem| stem == THUMBNAIL_NAME)
+    })?;
+    let size = fs::metadata(&path).ok()?.len();
+    if size > MAX_THUMBNAIL_BYTES {
+        tracing::debug!(size, "thumbnail too large to show");
+        return None;
+    }
+    let bytes = fs::read(&path).ok()?;
+    let mime = match infer::get(&bytes)?.mime_type() {
+        mime @ ("image/jpeg" | "image/png" | "image/webp") => mime,
+        _ => return None,
+    };
+    Some(format!("data:{mime};base64,{}", STANDARD.encode(&bytes)))
+}
+
+/// The part of yt-dlp's description of a link the app reads.
+#[derive(Deserialize)]
+struct Described {
+    #[serde(rename = "_type")]
+    kind: Option<String>,
+    title: Option<String>,
+    duration: Option<f64>,
+    webpage_url_domain: Option<String>,
+    extractor_key: Option<String>,
+    vcodec: Option<String>,
+    #[serde(default)]
+    formats: Vec<Format>,
+}
+
+#[derive(Deserialize)]
+struct Format {
+    ext: Option<String>,
+    height: Option<f64>,
+    vcodec: Option<String>,
+    acodec: Option<String>,
+    filesize: Option<f64>,
+    filesize_approx: Option<f64>,
+    /// Kilobits per second.
+    tbr: Option<f64>,
+}
+
+impl Format {
+    /// yt-dlp writes `none` for a stream a format does not have; an unknown codec may be there.
+    fn has_video(&self) -> bool {
+        self.vcodec.as_deref() != Some("none")
+    }
+
+    fn has_audio(&self) -> bool {
+        self.acodec.as_deref() != Some("none")
+    }
+
+    fn is_mp4(&self) -> bool {
+        matches!(self.ext.as_deref(), Some("mp4" | "m4a"))
+    }
+
+    fn size(&self, duration: Option<f64>) -> Option<f64> {
+        self.filesize
+            .or(self.filesize_approx)
+            .or_else(|| Some(self.tbr? * duration? * 1000.0 / 8.0))
+    }
+}
+
+fn download_info(
+    url: String,
+    described: &str,
+    thumbnail: Option<String>,
+) -> Result<DownloadInfo, OpError> {
+    let described: Described = serde_json::from_str(described).map_err(|error| {
+        tracing::warn!(operation = ID, error = %error, "link description not understood");
+        OpError::new(DOWNLOAD_FAILED)
+    })?;
+    // A channel or a playlist even with `--no-playlist`: not one video.
+    if described.kind.as_deref().is_some_and(|kind| kind != "video") {
+        return Err(OpError::new(LINK_UNSUPPORTED));
+    }
+    let has_video = if described.formats.is_empty() {
+        described.vcodec.as_deref() != Some("none")
+    } else {
+        described.formats.iter().any(Format::has_video)
+    };
+    let site = described
+        .webpage_url_domain
+        .map(|domain| domain.trim_start_matches("www.").to_owned())
+        .or(described.extractor_key)
+        .unwrap_or_default();
+    Ok(DownloadInfo {
+        url,
+        title: described.title.unwrap_or_default(),
+        site,
+        duration_seconds: described.duration,
+        thumbnail,
+        has_video,
+        qualities: qualities(&described.formats, described.duration),
+    })
+}
+
+/// Each height with a picture, highest first, sized like the format the download would pick:
+/// MP4 first, the highest bit rate, plus the best sound when the picture comes without one.
+fn qualities(formats: &[Format], duration: Option<f64>) -> Vec<DownloadQuality> {
+    let mut heights: Vec<u32> = formats
+        .iter()
+        .filter(|format| format.has_video())
+        .filter_map(|format| format.height)
+        .filter(|height| *height >= 1.0 && *height <= f64::from(u16::MAX))
+        .map(|height| height as u32)
+        .collect();
+    heights.sort_unstable_by(|left, right| right.cmp(left));
+    heights.dedup();
+    let audio = best(formats.iter().filter(|format| !format.has_video() && format.has_audio()));
+    heights
+        .into_iter()
+        .map(|height| {
+            let video = best(formats.iter().filter(|format| {
+                format.has_video() && format.height.is_some_and(|value| value as u32 == height)
+            }));
+            let size = video.and_then(|video| {
+                let sound = if video.has_audio() {
+                    Some(0.0)
+                } else {
+                    audio.and_then(|audio| audio.size(duration))
+                };
+                Some(video.size(duration)? + sound?)
+            });
+            DownloadQuality {
+                id: height.to_string(),
+                height,
+                format: "mp4",
+                size_bytes: size.map(|bytes| bytes.round() as u64),
+            }
+        })
+        .collect()
+}
+
+/// MP4 or M4A first, as the download prefers them, then the highest bit rate.
+fn best<'a>(formats: impl Iterator<Item = &'a Format>) -> Option<&'a Format> {
+    formats.max_by(|left, right| {
+        let rank = |format: &Format| (format.is_mp4(), format.tbr.unwrap_or(0.0));
+        let (left, right) = (rank(left), rank(right));
+        left.0
+            .cmp(&right.0)
+            .then(left.1.total_cmp(&right.1))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::operation::OPTIONS_INVALID;
+
+    #[test]
+    fn options_default_to_the_best_quality_up_to_1080p() {
+        let options: MediaDownloadOptions = parse_options(&json!({})).unwrap();
+        assert_eq!(options.quality, VideoQuality::Best1080);
+        assert_eq!(
+            MediaDownload.check_options(&json!({ "quality": "2160" })),
+            Err(OpError::new(OPTIONS_INVALID))
+        );
+        assert_eq!(
+            MediaDownload.check_options(&json!({ "format": "webm" })),
+            Err(OpError::new(OPTIONS_INVALID))
+        );
+    }
+
+    #[test]
+    fn only_http_and_https_addresses_with_a_host_are_links() {
+        for link in [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "http://vimeo.com/76979871",
+            "HTTPS://x.com/user/status/1",
+        ] {
+            assert_eq!(check_link(Path::new(link)), Ok(link));
+        }
+        for text in [
+            "file:///C:/Windows/win.ini",
+            "C:\\Users\\amina\\video.mp4",
+            "-o",
+            "https://",
+            "https:///path",
+            "https://example.org/a b",
+            "https://example.org/\nb",
+            "ftp://example.org/a",
+        ] {
+            assert_eq!(
+                check_link(Path::new(text)),
+                Err(OpError::new(LINK_UNSUPPORTED)),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_download_asks_for_mp4_up_to_1080p_into_a_hidden_name_and_its_link_last() {
+        let folder = std::env::temp_dir();
+        let stem = parts_stem("https://example.org/v", VideoQuality::Best1080);
+        let invocation = format!(
+            "{:?}",
+            download_invocation(
+                "https://example.org/v",
+                &folder,
+                &stem,
+                VideoQuality::Best1080
+            )
+        );
+
+        assert!(invocation.contains("[height<=?1080][ext=mp4]+ba[ext=m4a]"));
+        assert!(invocation.contains(r#"Text("--merge-output-format"), Text("mp4")"#));
+        assert!(invocation.contains(&format!(r#"Text("{stem}.%(ext)s")"#)));
+        assert!(invocation.ends_with(r#"Text("--"), Link("https://example.org/v")] }"#));
+        assert!(stem.starts_with(".socle-download-"));
+    }
+
+    #[test]
+    fn the_same_link_and_quality_resume_the_same_partial_files() {
+        let link = "https://example.org/v";
+        assert_eq!(
+            parts_stem(link, VideoQuality::Best1080),
+            parts_stem(link, VideoQuality::Best1080)
+        );
+        assert_ne!(
+            parts_stem(link, VideoQuality::Best1080),
+            parts_stem("https://example.org/w", VideoQuality::Best1080)
+        );
+        let first = PartsClaim::new(parts_stem(link, VideoQuality::Best1080));
+        let second = PartsClaim::new(parts_stem(link, VideoQuality::Best1080));
+        assert_ne!(first.stem(), second.stem(), "two downloads at once");
+    }
+
+    #[test]
+    fn titles_become_safe_file_names() {
+        assert_eq!(file_name("A walk by the sea"), "A walk by the sea");
+        assert_eq!(file_name("Été à la mer 🌊 / test:1"), "Été à la mer 🌊 test 1");
+        assert_eq!(file_name("..hidden.."), "hidden");
+        assert_eq!(file_name("  "), "video");
+        assert_eq!(file_name("CON"), "CON video");
+        assert_eq!(file_name("com1.txt"), "com1.txt video");
+        assert_eq!(file_name(&"a".repeat(200)).chars().count(), 80);
+        assert_eq!(printed_title("socle-title \"\\u00c9t\\u00e9\"\n"), "Été");
+        assert_eq!(printed_title(""), "");
+    }
+
+    #[test]
+    fn the_qualities_list_each_height_with_an_estimated_size() {
+        let described = json!({
+            "_type": "video",
+            "title": "Clip",
+            "duration": 10.0,
+            "webpage_url_domain": "www.youtube.com",
+            "formats": [
+                { "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "filesize": 100_000 },
+                { "ext": "webm", "vcodec": "none", "acodec": "opus", "filesize": 90_000, "tbr": 160 },
+                { "ext": "mp4", "height": 1080, "vcodec": "avc1", "acodec": "none", "filesize": 2_000_000 },
+                { "ext": "webm", "height": 1080, "vcodec": "vp9", "acodec": "none", "filesize": 1_500_000, "tbr": 2000 },
+                { "ext": "mp4", "height": 2160, "vcodec": "avc1", "acodec": "none", "tbr": 8000 },
+                { "ext": "mp4", "height": 360, "vcodec": "avc1", "acodec": "mp4a.40.2", "filesize_approx": 300_000 },
+                { "ext": "mhtml", "vcodec": "none", "acodec": "none" }
+            ]
+        });
+
+        let info = download_info("https://youtu.be/x".to_owned(), &described.to_string(), None)
+            .unwrap();
+
+        assert_eq!(info.site, "youtube.com");
+        assert!(info.has_video);
+        let sizes: Vec<(u32, Option<u64>)> = info
+            .qualities
+            .iter()
+            .map(|quality| (quality.height, quality.size_bytes))
+            .collect();
+        assert_eq!(
+            sizes,
+            [
+                (2160, Some(10_100_000)),
+                (1080, Some(2_100_000)),
+                (360, Some(300_000))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_link_with_sound_only_has_no_video_and_a_playlist_is_not_one_video() {
+        let sound = json!({ "title": "Song", "formats": [
+            { "ext": "mp3", "vcodec": "none", "acodec": "mp3" }
+        ] });
+        let info = download_info(String::new(), &sound.to_string(), None).unwrap();
+        assert!(!info.has_video);
+        assert!(info.qualities.is_empty());
+
+        let playlist = json!({ "_type": "playlist", "title": "Channel", "entries": [] });
+        assert_eq!(
+            download_info(String::new(), &playlist.to_string(), None),
+            Err(OpError::new(LINK_UNSUPPORTED))
+        );
+    }
+}

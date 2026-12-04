@@ -70,6 +70,7 @@ fn builtin_operations() -> Vec<Box<dyn Operation>> {
         Box::new(crate::media_convert::MediaConvert),
         Box::new(crate::media_extract_audio::MediaExtractAudio),
         Box::new(crate::video_compress::VideoCompress),
+        Box::new(crate::media_download::MediaDownload),
         Box::new(crate::test_wait::TestWait),
     ]
 }
@@ -88,6 +89,7 @@ fn builtin_operations() -> Vec<Box<dyn Operation>> {
         Box::new(crate::media_convert::MediaConvert),
         Box::new(crate::media_extract_audio::MediaExtractAudio),
         Box::new(crate::video_compress::VideoCompress),
+        Box::new(crate::media_download::MediaDownload),
     ]
 }
 

@@ -14,6 +14,7 @@ tauri = { version = "2.13.0", features = [] }
 tauri-build = { version = "2.8.0", features = [] }
 tauri-plugin-opener = "2.7.3"
 anyhow = "1.0.105"
+base64 = "0.23.1"
 fast_image_resize = { version = "6.2.0", features = ["image"] }
 fluent-bundle = "0.16.0"
 fs4 = "1.1.0"
