@@ -24,6 +24,8 @@ img-parts = "0.4.2"
 kamadak-exif = "0.6.2"
 libheif-rs = "3.0.0"
 lopdf = { version = "0.47.0", default-features = false, features = ["rayon"] }
+minisign = "0.10.0"
+minisign-verify = "0.3.0"
 mozjpeg = "0.10.13"
 oxipng = { version = "10.2.1", default-features = false, features = ["parallel"] }
 # The API of the PDFium release pinned in deps/libraries.json (chromium/8125); loaded at run time.
@@ -33,6 +35,8 @@ infer = "0.22.0"
 process-wrap = { version = "11.0.0", default-features = false }
 quote = "1.0.47"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
+# ring is the TLS crypto provider: aws-lc-rs, rustls' default, carries the OpenSSL licence.
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 schemars = "1.2.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -48,6 +52,9 @@ tracing-appender = "0.2.5"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std"] }
 ts-rs = { version = "12.0.1", features = ["serde-json-impl"] }
 unic-langid = "0.9.6"
+# The system's certificate store (platform-verifier), not a bundled root list.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+windows = "0.62.2"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

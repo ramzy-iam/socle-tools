@@ -1,8 +1,9 @@
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use process_wrap::tokio::{ChildWrapper, CommandWrap, KillOnDrop};
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader, Split};
@@ -20,12 +21,22 @@ use crate::tool::Tool;
 const STDERR_TAIL: usize = 20;
 
 /// The only way to start a sidecar (ARCHITECTURE §6.1): checks the arguments and the binary
-/// before every start, reads progress, and kills the whole process tree on cancel.
+/// before every start, reads progress, and kills the whole process tree on cancel. Clones share
+/// the downloaded versions in use, so one given to the engine follows an update made later.
 #[derive(Debug, Clone)]
 pub struct Runner {
     folder: PathBuf,
     pins: Pins,
     naming: Naming,
+    downloaded: Arc<Mutex<BTreeMap<Tool, Downloaded>>>,
+}
+
+/// A version of a tool downloaded after the app was installed (ARCHITECTURE §6.2), with the
+/// SHA-256 its signed manifest gives.
+#[derive(Debug, Clone)]
+struct Downloaded {
+    program: PathBuf,
+    sha256: String,
 }
 
 /// How the binaries in the folder are named.
@@ -46,6 +57,7 @@ impl Runner {
             folder,
             pins,
             naming: Naming::Bundled,
+            downloaded: Arc::default(),
         }
     }
 
@@ -56,7 +68,19 @@ impl Runner {
             folder,
             pins,
             naming: Naming::Fetched,
+            downloaded: Arc::default(),
         }
+    }
+
+    /// Runs `program` for `tool` from the next start on, instead of the bundled binary, as long
+    /// as its SHA-256 is `sha256`; checked before every start like a pin. The caller takes both
+    /// from a signed manifest and makes sure the version is newer than the bundled one.
+    pub fn use_downloaded(&self, tool: Tool, program: PathBuf, sha256: String) {
+        let mut downloaded = self
+            .downloaded
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        downloaded.insert(tool, Downloaded { program, sha256 });
     }
 
     /// Runs the tool to its end. `on_progress` receives a percentage that only grows, 100 once
@@ -152,14 +176,38 @@ impl Runner {
     async fn start(&self, invocation: &Invocation) -> Result<Box<dyn ChildWrapper>, SidecarError> {
         let tool = invocation.tool();
         check_arguments(invocation)?;
-        let program = verified_program(self.program(tool), &self.pins, tool).await?;
+        let program = self.verified(tool).await?;
         let mut leading: Vec<OsString> = tool.leading_args().iter().map(OsString::from).collect();
         if tool == Tool::YtDlp {
-            let ffmpeg = self.program(Tool::Ffmpeg);
-            let ffmpeg = verified_program(ffmpeg, &self.pins, Tool::Ffmpeg).await?;
+            let ffmpeg = self.verified(Tool::Ffmpeg).await?;
             leading.extend([OsString::from("--ffmpeg-location"), ffmpeg.into_os_string()]);
         }
         spawn(program, &leading, invocation).map_err(|source| SidecarError::Start { tool, source })
+    }
+
+    /// The downloaded version of `tool` when there is one and it still matches its SHA-256;
+    /// otherwise the bundled binary, checked against its pin. A downloaded file that was removed
+    /// or altered is never run: the bundled one takes over.
+    async fn verified(&self, tool: Tool) -> Result<PathBuf, SidecarError> {
+        let downloaded = self
+            .downloaded
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&tool)
+            .cloned();
+        if let Some(downloaded) = downloaded {
+            match verified_program(downloaded.program, &downloaded.sha256, tool).await {
+                Ok(program) => return Ok(program),
+                Err(error) => {
+                    tracing::warn!(%tool, error = %error, "downloaded version refused, bundled one used");
+                }
+            }
+        }
+        let pin = self
+            .pins
+            .sha256(tool)
+            .ok_or(SidecarError::NotPinned { tool })?;
+        verified_program(self.program(tool), pin, tool).await
     }
 
     fn program(&self, tool: Tool) -> PathBuf {

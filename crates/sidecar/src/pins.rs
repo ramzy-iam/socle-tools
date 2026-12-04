@@ -10,9 +10,15 @@ const MANIFEST: &str = include_str!(concat!(
     "/../../deps/sidecars.json"
 ));
 
-/// The SHA-256 each sidecar must have to be started, for one target.
+/// The SHA-256 each sidecar must have to be started, for one target, and its version.
 #[derive(Debug, Clone, Default)]
-pub struct Pins(BTreeMap<Tool, String>);
+pub struct Pins(BTreeMap<Tool, Pin>);
+
+#[derive(Debug, Clone)]
+struct Pin {
+    sha256: String,
+    version: String,
+}
 
 #[derive(Deserialize)]
 struct Manifest {
@@ -22,6 +28,7 @@ struct Manifest {
 #[derive(Deserialize)]
 struct Sidecar {
     binary: String,
+    version: String,
     targets: BTreeMap<String, Target>,
 }
 
@@ -47,14 +54,20 @@ impl Pins {
             .filter_map(|sidecar| {
                 let tool = Tool::from_binary(&sidecar.binary)?;
                 let sha256 = sidecar.targets.get(target)?.sha256.to_ascii_lowercase();
-                Some((tool, sha256))
+                let version = sidecar.version;
+                Some((tool, Pin { sha256, version }))
             })
             .collect();
         Ok(Self(pins))
     }
 
     pub(crate) fn sha256(&self, tool: Tool) -> Option<&str> {
-        self.0.get(&tool).map(String::as_str)
+        self.0.get(&tool).map(|pin| pin.sha256.as_str())
+    }
+
+    /// The version shipped with the app, which a downloaded one must be newer than to be used.
+    pub fn version(&self, tool: Tool) -> Option<&str> {
+        self.0.get(&tool).map(|pin| pin.version.as_str())
     }
 }
 
@@ -70,15 +83,16 @@ mod tests {
     #[test]
     fn pins_are_read_for_the_target_only() {
         let json = r#"{ "sidecars": [
-            { "binary": "ffmpeg", "targets": {
+            { "binary": "ffmpeg", "version": "8.1", "targets": {
                 "x86_64-pc-windows-msvc": { "url": "https://example.org/a", "sha256": "AB12" },
                 "aarch64-apple-darwin": { "url": "https://example.org/b", "sha256": "cd34" }
             } },
-            { "binary": "qpdf", "targets": {} },
-            { "binary": "unknown", "targets": { "x86_64-pc-windows-msvc": { "sha256": "ef" } } }
+            { "binary": "qpdf", "version": "12.4", "targets": {} },
+            { "binary": "unknown", "version": "1", "targets": { "x86_64-pc-windows-msvc": { "sha256": "ef" } } }
         ] }"#;
         let pins = Pins::from_manifest(json, "x86_64-pc-windows-msvc").unwrap();
         assert_eq!(pins.sha256(Tool::Ffmpeg), Some("ab12"));
+        assert_eq!(pins.version(Tool::Ffmpeg), Some("8.1"));
         assert_eq!(pins.sha256(Tool::Qpdf), None);
     }
 

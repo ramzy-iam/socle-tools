@@ -6,7 +6,6 @@ use sha2::{Digest, Sha256};
 
 use crate::error::SidecarError;
 use crate::invocation::{Arg, Invocation};
-use crate::pins::Pins;
 use crate::tool::Tool;
 
 /// Refuses arguments that could reach an original before the tool starts (ARCHITECTURE §6.1):
@@ -123,18 +122,15 @@ fn exists(path: &Path) -> bool {
     !matches!(path.symlink_metadata(), Err(error) if error.kind() == ErrorKind::NotFound)
 }
 
-/// `program`, once its SHA-256 matches its pin. Checked before every start, off the async
-/// runtime; a binary replaced after the check runs only if it was replaced by someone who can
-/// already write in the app's folder.
+/// `program`, once its SHA-256 is `expected`: its pin, or the signed manifest's for a
+/// downloaded version. Checked before every start, off the async runtime; a binary replaced
+/// after the check runs only if it was replaced by someone who can already write in the app's
+/// folder.
 pub(crate) async fn verified_program(
     program: PathBuf,
-    pins: &Pins,
+    expected: &str,
     tool: Tool,
 ) -> Result<PathBuf, SidecarError> {
-    let expected = pins
-        .sha256(tool)
-        .ok_or(SidecarError::NotPinned { tool })?
-        .to_owned();
     let path = program.clone();
     let actual = tokio::task::spawn_blocking(move || sha256(&path))
         .await

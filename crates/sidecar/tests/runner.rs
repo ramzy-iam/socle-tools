@@ -30,7 +30,7 @@ impl Sidecars {
             .map(|byte| format!("{byte:02x}"))
             .collect();
         let manifest = serde_json::json!({ "sidecars": [
-            { "binary": tool.binary(), "targets": { "test-target": { "sha256": sha256 } } }
+            { "binary": tool.binary(), "version": "1", "targets": { "test-target": { "sha256": sha256 } } }
         ] });
         let pins = Pins::from_manifest(&manifest.to_string(), "test-target").unwrap();
         let runner = Runner::new(folder.path().to_path_buf(), pins);
@@ -159,6 +159,49 @@ async fn a_tampered_binary_is_refused() {
 
     assert!(matches!(result, Err(SidecarError::Unverified { .. })));
     assert!(!echoed.exists(), "the tampered binary never ran");
+}
+
+#[tokio::test]
+async fn a_downloaded_version_is_checked_before_every_start_and_the_bundled_one_takes_over() {
+    let sidecars = Sidecars::install(Tool::Qpdf);
+    let bundled = binary_path(sidecars.folder.path(), Tool::Qpdf);
+    let components = TempDir::new().unwrap();
+    let downloaded = binary_path(components.path(), Tool::Qpdf);
+    fs::copy(&bundled, &downloaded).unwrap();
+    let sha256: String = Sha256::digest(fs::read(&downloaded).unwrap())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    // Without the bundled binary, a tool that starts can only be the downloaded one; `fail`
+    // makes it exit with an error, which shows it ran.
+    fs::remove_file(&bundled).unwrap();
+    let run = || sidecars.run(Invocation::new(Tool::Qpdf).arg("fail"));
+
+    // Set on a clone, as the app does once the engine holds its own.
+    sidecars
+        .runner
+        .clone()
+        .use_downloaded(Tool::Qpdf, downloaded.clone(), sha256);
+    let used = run().await;
+    let mut file = OpenOptions::new().append(true).open(&downloaded).unwrap();
+    file.write_all(b"tampered").unwrap();
+    drop(file);
+    let tampered = run().await;
+    fs::copy(FAKE_SIDECAR, &bundled).unwrap();
+    let bundled_again = run().await;
+
+    assert!(
+        matches!(used, Err(SidecarError::Failed { .. })),
+        "the downloaded version runs: {used:?}"
+    );
+    assert!(
+        matches!(tampered, Err(SidecarError::Missing { .. })),
+        "the altered download is refused, and nothing else is there: {tampered:?}"
+    );
+    assert!(
+        matches!(bundled_again, Err(SidecarError::Failed { .. })),
+        "the bundled one takes over: {bundled_again:?}"
+    );
 }
 
 #[tokio::test]
