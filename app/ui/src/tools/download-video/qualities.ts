@@ -32,12 +32,12 @@ export function recommendedQualityId(qualities: readonly DownloadQuality[]): str
 }
 
 /**
- * DL-01 downloads the best picture up to 1080p, so its screen offers that one choice.
+ * DL-04 offers the best picture up to 1080p and the sound only, last.
  * DL-05 will list every height the video offers, with the format.
  */
-export function dl01Qualities(qualities: readonly DownloadQuality[]): DownloadQuality[] {
+export function offeredQualities(qualities: readonly DownloadQuality[]): DownloadQuality[] {
   const videos = qualities.filter((quality) => quality.height !== null)
-  const bestId = recommendedQualityId(videos)
-  const best = videos.find((quality) => quality.id === bestId)
-  return best ? [best] : []
+  const best = videos.find((quality) => quality.id === recommendedQualityId(videos))
+  const audio = qualities.find((quality) => quality.height === null)
+  return [...(best ? [best] : []), ...(audio ? [audio] : [])]
 }
