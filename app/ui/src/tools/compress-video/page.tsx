@@ -7,16 +7,16 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { useToolJob } from '@/components/tool/use-tool-job'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
+import type { VideoCompressOptions, VideoPreset } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
-
-type Preset = 'whatsapp' | 'discord' | 'email' | 'smaller'
 
 export function CompressVideoPage() {
   const { t } = useFluent()
   const tool = useToolJob('compress-video', ['video'])
-  const [preset, setPreset] = useState<Preset>('discord')
+  const [preset, setPreset] = useState<VideoPreset>('discord')
+  const options: VideoCompressOptions = { preset }
 
-  const presets: RadioCardOption<Preset>[] = [
+  const presets: RadioCardOption<VideoPreset>[] = [
     { value: 'whatsapp', label: t('compress-video-whatsapp'), hint: t('compress-video-whatsapp-detail') },
     { value: 'discord', label: t('compress-video-discord'), hint: t('compress-video-discord-detail') },
     { value: 'email', label: t('compress-video-email'), hint: t('compress-video-email-detail') },
@@ -39,7 +39,7 @@ export function CompressVideoPage() {
           />
         </Panel>
         <Panel title={t('compress-video-preset')}>
-          <RadioCards<Preset>
+          <RadioCards<VideoPreset>
             label={t('compress-video-preset')}
             value={preset}
             options={presets}
@@ -52,7 +52,7 @@ export function CompressVideoPage() {
             className="w-full"
             disabled={tool.files.length === 0 || tool.running}
             onClick={() => {
-              void tool.start({ preset })
+              void tool.start(options)
             }}
           >
             <Film className="size-4" aria-hidden />
