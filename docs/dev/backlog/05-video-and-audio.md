@@ -38,7 +38,7 @@ As a user, I pick WhatsApp, Discord, Email or Smaller, so that my video fits whe
 Refs: PLAN §4 · ARCHITECTURE §8
 
 ### MEDIA-03 Extract the audio of a video
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: MEDIA-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: MEDIA-01
 
 As a user, I save the sound of a video as an audio file, so that I listen to it or reuse it.
 
