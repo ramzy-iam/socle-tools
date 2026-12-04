@@ -27,7 +27,7 @@ As a user, I paste a link from YouTube, TikTok, Facebook, Instagram, X or Vimeo 
 Refs: PLAN §4 · ARCHITECTURE §5.4, §6.3
 
 ### DL-02 Keep downloads working when sites change
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-01
 
 As a user, I get yt-dlp updates without waiting for an app release, so that downloads keep working.
 

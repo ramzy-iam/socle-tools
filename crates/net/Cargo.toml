@@ -9,3 +9,39 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[features]
+# Tests only: lets the client fetch plain http from 127.0.0.1, where a test serves the manifest.
+# Enabled by this crate's own dev-dependency below, never by the app; a release build refuses it.
+loopback-http = []
+# The `manifest-key` tool, which makes the key pair that signs the component manifest.
+keygen = ["dep:minisign"]
+
+[dependencies]
+minisign = { workspace = true, optional = true }
+minisign-verify.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ureq.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Networking_Connectivity"] }
+
+[dev-dependencies]
+minisign.workspace = true
+socle-net = { path = ".", features = ["loopback-http"] }
+socle-sidecar = { path = "../sidecar" }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+tokio-util.workspace = true
+
+[[bin]]
+name = "manifest-key"
+path = "src/bin/manifest_key.rs"
+required-features = ["keygen"]
+test = false
+doc = false

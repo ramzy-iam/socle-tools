@@ -7,9 +7,11 @@ use socle_engine::files::FileKind;
 use socle_engine::operation::{Operation, Resource};
 use socle_engine::registry::Registry;
 use socle_engine::{pdfium, sidecar};
-use socle_sidecar::{Pins, Runner};
+use socle_sidecar::{Pins, Runner, Tool};
 use tauri::{App, Manager, State};
 use ts_rs::TS;
+
+use crate::components;
 
 #[derive(Debug, Serialize, TS)]
 pub struct ToolInfo {
@@ -39,7 +41,11 @@ const BINARIES: &str = "binaries";
 /// A duplicate operation id stops the start-up: the id is also the MCP tool name.
 pub fn start(app: &App) -> anyhow::Result<()> {
     pdfium::set_library_folder(library_folder(app)?);
-    sidecar::set_runner(runner()?);
+    let pins = Pins::bundled().context("cannot read the sidecar pins")?;
+    let bundled_yt_dlp = pins.version(Tool::YtDlp).map(str::to_owned);
+    let runner = runner(pins)?;
+    components::start(app, runner.clone(), bundled_yt_dlp.as_deref());
+    sidecar::set_runner(runner);
     let registry = Registry::builtin().context("cannot list the operations")?;
     // Shared with the job queue (`jobs::start`).
     app.manage(Arc::new(registry));
@@ -61,8 +67,7 @@ fn library_folder(app: &App) -> anyhow::Result<PathBuf> {
 
 /// `pnpm tauri dev` runs the sidecars `pnpm fetch-deps` placed; an installed app, the ones Tauri's
 /// `externalBin` puts next to its executable (ARCHITECTURE §6.2).
-fn runner() -> anyhow::Result<Runner> {
-    let pins = Pins::bundled().context("cannot read the sidecar pins")?;
+fn runner(pins: Pins) -> anyhow::Result<Runner> {
     if cfg!(debug_assertions) {
         let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(BINARIES);
         return Ok(Runner::fetched(folder, pins));

@@ -34,6 +34,9 @@ pub struct Settings {
     pub sidebar_collapsed: bool,
     /// The reminder about the platforms' terms, shown once on the first download (DL-01).
     pub download_reminder_seen: bool,
+    /// When the component manifest was last fetched, in seconds since the Unix epoch (DL-02).
+    /// Not a choice: the interface neither shows nor changes it.
+    pub components_checked_at: Option<u64>,
 }
 
 impl Default for Settings {
@@ -46,6 +49,7 @@ impl Default for Settings {
             welcome_seen: false,
             sidebar_collapsed: false,
             download_reminder_seen: false,
+            components_checked_at: None,
         }
     }
 }
@@ -182,6 +186,19 @@ impl SettingsFile {
         write_atomically(&self.path, &next)?;
         self.settings = next;
         Ok(&self.settings)
+    }
+
+    /// Saves when the component manifest was fetched, so that it is fetched at most once a day
+    /// across restarts.
+    pub fn record_components_check(&mut self, at: u64) -> Result<(), SettingsError> {
+        if let Some(version) = self.newer_version {
+            return Err(SettingsError::NewerVersion(version));
+        }
+        let mut next = self.settings.clone();
+        next.components_checked_at = Some(at);
+        write_atomically(&self.path, &next)?;
+        self.settings = next;
+        Ok(())
     }
 
     fn create(path: &Path) -> Result<Self, SettingsError> {

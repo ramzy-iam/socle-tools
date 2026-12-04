@@ -109,12 +109,15 @@ socle-tools/
     sidecars.json               the sidecars a release ships: licences, deps-<date> source release, per target the address and SHA-256 of each binary
     libraries.json              the C libraries in the app (libheif with libde265 and dav1d; PDFium, with per target the address and SHA-256 of its prebuilt archive) and their licence files
     sources.sh                  the pinned source archives (address and SHA-256) the builds use
+    manifest.pub                the minisign public key the component manifest is checked with, compiled into the app
+    yt-dlp-public-key.asc       yt-dlp's GPG key, which yt-dlp-watch.yml checks its releases with
     fetch-sources.sh, build-ffmpeg.sh, build-qpdf.sh, common.sh   run by deps.yml
     licenses/                   licence texts of each sidecar and the libraries built into it
   fixtures/                     small sample files for tests (PDF, images, media, archives)
   scripts/
     fetch-deps                  downloads PDFium and the sidecars for a target and checks their SHA-256 (`pnpm fetch-deps`)
     update-sidecar-manifest     run by deps.yml: pins a new deps-<date> release in deps/sidecars.json
+    component-manifest          run by yt-dlp-watch.yml: builds the component manifest for a verified yt-dlp release
     check                       the rust, ui and scripts groups of `pnpm check`, with `--changed`
     check-locales               reports missing or unused translation keys
     check-licenses              cargo-deny and the npm licence check (`pnpm check-licenses`)
@@ -299,7 +302,9 @@ The runner reports a percentage that only grows, 100 once the tool has finished,
 ### 6.2 Where sidecars live
 
 - The installer ships each sidecar in the app's resources, named per target as Tauri requires (`ffmpeg-x86_64-pc-windows-msvc.exe`).
-- Updated versions go to the data folder (`components/<tool>/<version>/`). At start, the engine uses the newest **verified** version: the data folder if present, otherwise the bundled one.
+- Updated versions go to the data folder (`components/<tool>/<version>/<tool>[.exe]`). At start, the engine uses the newest **verified** version: the data folder if present, otherwise the bundled one. `components/<tool>/active.json` keeps the signed manifest (text and signature) that describes the version in use; at start its signature is checked again, and its version is used only if it is newer than the bundled one (`version` in `deps/sidecars.json`), since an app update may bring a newer one.
+- The runner receives a downloaded version with `Runner::use_downloaded(tool, path, sha256)`, the SHA-256 taken from the signed manifest, never from the file. Clones of the runner share it, so the engine's runner follows an update made while the app runs. The file is hashed before every start like a bundled sidecar; a downloaded file that was removed or altered is never run, and the bundled one takes over (logged).
+- A new version is downloaded into `<version>/<tool>[.exe].part`, checked (size, SHA-256), made executable on macOS and Linux, then renamed into place, so a half-written file never looks installed; `active.json` is replaced through a temporary file. The runner switches to it, then versions older than the one in use are removed (a newer folder holds a download to resume and is kept). Our own writes carry no quarantine attribute on macOS.
 - Each sidecar's SHA-256 is checked when `scripts/fetch-deps` places it, before every start (6.1), and again before every update is activated. Installer signing (DIST-03) changes the bytes of a signed binary, so the pins checked at start must then be the hashes of the signed sidecars.
 - The runner looks for `<folder>/<tool>[.exe]`: Tauri's `externalBin` copies `app/src-tauri/binaries/ffmpeg-<target>[.exe]` next to the app's executable under that name. `pnpm tauri dev` and the engine's tests use `Runner::fetched`, which reads `app/src-tauri/binaries/` directly under the target names `pnpm fetch-deps` gives them. `externalBin` is set by DIST-01, once a `deps-<date>` release exists, since `tauri build` fails without the files.
 
@@ -308,7 +313,7 @@ The runner reports a percentage that only grows, 100 once the tool has finished,
 - yt-dlp is not built: `deps/sidecars.json` pins the official release binaries (`yt-dlp.exe`, `yt-dlp_macos` for both Macs, `yt-dlp_linux`) with their SHA-256, checked against the release's `SHA2-256SUMS`, and its `source` (the release page). `update-sidecar-manifest` leaves an entry with a `source` as it is.
 - Its errors are read from its `ERROR:` line into a few reasons (`LinkProblem`), which the engine maps to `link-unsupported`, `link-private` (private, removed or blocked) and `network-error`; any other failure is `download-failed`. yt-dlp's own text is logged, never shown.
 - Sites change often, so yt-dlp updates on its own schedule, without an app release.
-- A GitHub workflow (`yt-dlp-watch.yml`) watches yt-dlp releases, checks their signature, runs a smoke test, and publishes a new signed component manifest. The app picks it up at its next update check.
+- A GitHub workflow (`yt-dlp-watch.yml`, daily and by hand) watches yt-dlp releases: it checks the release's `SHA2-256SUMS` against yt-dlp's GPG signature (key pinned in `deps/yt-dlp-public-key.asc`) and each file against those sums, runs `--version` of each file on Windows, both Macs and Linux, builds `manifest.json` with `scripts/component-manifest.js`, signs it with minisign (secret `MANIFEST_SIGNING_KEY`), and uploads both to the `components` release. The app picks it up at its next update check (section 10.3).
 - Recent yt-dlp versions need a JavaScript runtime (Deno) for some sites such as YouTube. It is installed as a component the first time it is needed, with the same verification, so the installer stays small.
 
 ---
@@ -525,7 +530,8 @@ Used for updates, components (yt-dlp, Deno) and modules:
 - **Resume**: data is written to a `.part` file; after a cut, the download continues with an HTTP `Range` request from where it stopped, even after the app restarts.
 - **Retries** with growing delays, then the next mirror in the list.
 - **One download at a time** by default, so it does not saturate the connection; pause and resume from the interface.
-- **Metered connection**: a setting that pauses all automatic downloads (detected automatically on Windows, set by hand elsewhere).
+- **Metered connection**: a setting that pauses all automatic downloads (detected automatically on Windows, set by hand elsewhere). On Windows the connection cost comes from WinRT (`NetworkInformation`): a data plan (fixed or variable cost), roaming or over the limit counts as metered. The setting for other systems comes with its interface.
+- **HTTPS only**, redirects included; certificates are checked against the system's store (`ureq` with `rustls`, the `ring` provider and `rustls-platform-verifier`). Each address is tried three times, after 2 then 4 seconds, then the next one. What is read from the network has a size limit: 64 KB for a manifest, the manifest's size for a file.
 - **Offline import**: any update, component or module file can be imported from a USB key and goes through the same checks.
 
 ### 10.3 Updates by parts
@@ -546,7 +552,9 @@ flowchart TB
 
 - The **app** and each **component** and **module** have their own version; only what changed is downloaded.
 - **App updates exclude the sidecars.** The installer contains everything; the update package (`.app.tar.gz`, `.nsis.zip`, `.AppImage.tar.gz`) is built without FFmpeg, qpdf and yt-dlp. At first launch the app copies its bundled sidecars into the data folder, so they keep working after a lean update.
-- The **manifest** is a small JSON file signed with minisign; the public key is compiled into the app. It is fetched at most once a day, and never on a metered connection.
+- The **manifest** is a small JSON file signed with minisign; the public key is compiled into the app (`deps/manifest.pub`). It is fetched at most once a day, and never on a metered connection.
+- Address: `https://github.com/ramzy-iam/socle-tools/releases/download/components/manifest.json`, and the same with `.minisig`. Format (schema 1): `{ "schema_version": 1, "components": { "yt-dlp": { "version": "2026.12.01", "targets": { "<target>": { "size": …, "sha256": "…", "urls": ["https://…"] } } } } }`. Sections other than `components` are ignored, so a later manifest can add the app and modules; a component is read only when asked for and strictly (unknown fields refused), so a new shape for Deno cannot break yt-dlp. A version is one to four numbers separated by dots (it is also a folder name). A manifest whose version is not newer than the one in use changes nothing, so an older signed manifest served again cannot downgrade.
+- The check runs on a background thread started after the app's start-up; it wakes every hour and fetches the manifest when the last fetch (saved as `components_checked_at` in `settings.json`) is a day old. A check that could not reach the server is tried again the next hour. Its errors are logged, never shown: the current version keeps working.
 
 ### 10.4 Modules
 

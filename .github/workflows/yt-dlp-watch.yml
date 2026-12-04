@@ -1,0 +1,166 @@
+# Watches yt-dlp releases (docs/dev/ARCHITECTURE.md §6.3): when a new one is out, checks its
+# SHA2-256SUMS against yt-dlp's GPG signature (key pinned in deps/yt-dlp-public-key.asc), checks
+# each file against those sums, runs each file on a system it is for, then publishes a component
+# manifest signed with minisign to the `components` release. The app checks that signature with the
+# public key compiled in from deps/manifest.pub before it downloads anything.
+
+name: yt-dlp-watch
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once could publish a manifest and the signature of another.
+concurrency:
+  group: yt-dlp-watch
+  cancel-in-progress: false
+
+env:
+  MANIFEST_URL: https://github.com/${{ github.repository }}/releases/download/components/manifest.json
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.latest.outputs.version }}
+      publish: ${{ steps.compare.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Find the latest yt-dlp release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(gh release view --repo yt-dlp/yt-dlp --json tagName --jq .tagName)"
+          # Also a folder name on the user's computer: numbers and dots only.
+          if ! [[ "$version" =~ ^[0-9]{1,9}(\.[0-9]{1,9}){0,3}$ ]]; then
+            echo "Unexpected yt-dlp version: $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Compare with the published manifest
+        id: compare
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          if ! curl --fail --silent --show-error --location --proto '=https' --output current.json "$MANIFEST_URL"; then
+            echo "No manifest published yet."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          published="$(node -e 'console.log(require("./current.json").components?.["yt-dlp"]?.version ?? "")')"
+          if [ "$published" = "$VERSION" ]; then
+            echo "yt-dlp $VERSION is already published."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download the release and check its signature and sums
+        if: steps.compare.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          gh release download "$VERSION" --repo yt-dlp/yt-dlp --dir files \
+            --pattern yt-dlp.exe --pattern yt-dlp_macos --pattern yt-dlp_linux \
+            --pattern SHA2-256SUMS --pattern SHA2-256SUMS.sig
+          gpg --dearmor < deps/yt-dlp-public-key.asc > "$RUNNER_TEMP/yt-dlp.gpg"
+          gpgv --keyring "$RUNNER_TEMP/yt-dlp.gpg" files/SHA2-256SUMS.sig files/SHA2-256SUMS
+          cd files
+          grep -E '  (yt-dlp\.exe|yt-dlp_macos|yt-dlp_linux)$' SHA2-256SUMS > checked.sums
+          test "$(wc -l < checked.sums)" -eq 3
+          sha256sum --check --strict checked.sums
+      - uses: actions/upload-artifact@v7
+        if: steps.compare.outputs.publish == 'true'
+        with:
+          name: yt-dlp
+          path: files/
+          if-no-files-found: error
+
+  smoke:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: windows-2025
+            file: yt-dlp.exe
+          - runner: macos-15
+            file: yt-dlp_macos
+          - runner: macos-15-intel
+            file: yt-dlp_macos
+          - runner: ubuntu-24.04
+            file: yt-dlp_linux
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: yt-dlp
+          path: files
+      - name: Run it
+        shell: bash
+        env:
+          FILE: ${{ matrix.file }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          chmod +x "files/$FILE"
+          printed="$("./files/$FILE" --ignore-config --version)"
+          echo "$FILE prints $printed"
+          test "$printed" = "$VERSION"
+
+  publish:
+    needs: [check, smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          name: yt-dlp
+          path: files
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends minisign
+      - name: Keep the other components of the published manifest
+        run: |
+          if curl --fail --silent --show-error --location --proto '=https' --output current.json "$MANIFEST_URL" \
+            && curl --fail --silent --show-error --location --proto '=https' --output current.json.minisig "$MANIFEST_URL.minisig"; then
+            # Only a manifest this repository signed is carried over, never one swapped on the release.
+            minisign -V -p deps/manifest.pub -m current.json
+          else
+            rm -f current.json
+          fi
+      - name: Build and sign the manifest
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+        run: |
+          current=""
+          if [ -f current.json ]; then current=current.json; fi
+          node scripts/component-manifest.js "$VERSION" files ${current:+"$current"} > manifest.json
+          umask 077
+          key="$RUNNER_TEMP/manifest.key"
+          printf '%s\n' "$MANIFEST_SIGNING_KEY" > "$key"
+          # The key has no password; with no terminal, minisign fails rather than wait for one.
+          minisign -S -s "$key" -m manifest.json -t "Socle Tools components, yt-dlp $VERSION" < /dev/null
+          rm -f "$key"
+          minisign -V -p deps/manifest.pub -m manifest.json
+      - name: Publish to the components release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          if ! gh release view components --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create components --repo "$GITHUB_REPOSITORY" --latest=false --title "Components" --notes \
+              "The signed manifest of the components Socle Tools updates on its own (yt-dlp), published by yt-dlp-watch.yml. The app checks its signature before using it."
+          fi
+          gh release upload components manifest.json manifest.json.minisig --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Published the manifest for yt-dlp $VERSION."

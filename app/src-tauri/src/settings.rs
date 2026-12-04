@@ -39,6 +39,24 @@ impl SettingsState {
         let file = self.file.lock().map_err(|_| SAVE_FAILED.to_owned())?;
         Ok(file.settings().output_folder.clone())
     }
+
+    /// When the component manifest was last fetched; `None` too when the lock was poisoned, so
+    /// the check simply runs.
+    pub fn components_checked_at(&self) -> Option<u64> {
+        let file = self.file.lock().ok()?;
+        file.settings().components_checked_at
+    }
+
+    /// A failure only means the next start checks again: it is logged, never shown.
+    pub fn record_components_check(&self, at: u64) {
+        let Ok(mut file) = self.file.lock() else {
+            tracing::warn!("component check time not saved: settings lock poisoned");
+            return;
+        };
+        if let Err(error) = file.record_components_check(at) {
+            tracing::warn!(error = %error, "component check time not saved");
+        }
+    }
 }
 
 /// `system_language` stays apart from the saved `language`, so the interface never sends the

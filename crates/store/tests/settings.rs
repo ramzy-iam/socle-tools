@@ -125,6 +125,22 @@ fn dl_01_the_download_reminder_is_remembered_once_shown() {
 }
 
 #[test]
+fn dl_02_the_last_component_check_survives_a_restart() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = settings_path(folder.path());
+    let mut file = SettingsFile::load(&path).unwrap();
+    assert_eq!(file.settings().components_checked_at, None);
+
+    file.record_components_check(1_800_000_000).unwrap();
+
+    let restarted = SettingsFile::load(&path).unwrap();
+    assert_eq!(
+        restarted.settings().components_checked_at,
+        Some(1_800_000_000)
+    );
+}
+
+#[test]
 fn null_resets_a_choice_and_an_absent_field_keeps_it() {
     let folder = tempfile::tempdir().unwrap();
     let mut file = SettingsFile::load(&settings_path(folder.path())).unwrap();

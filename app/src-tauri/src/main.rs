@@ -3,6 +3,7 @@
 
 mod allowed;
 mod bindings;
+mod components;
 mod dialogs;
 mod files;
 mod jobs;
