@@ -407,7 +407,8 @@ fn is_windows_device_name(name: &str) -> bool {
     matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered("COM") || numbered("LPT")
 }
 
-/// The picture yt-dlp wrote, as a `data:` URL, if it is small and a kind the webview shows.
+/// The picture yt-dlp wrote, as a `data:` URL, if it is small and a kind the webview shows. A
+/// thumbnail that cannot be read only leaves the picture out: the link is still analysed.
 fn read_thumbnail(folder: &Path) -> Option<String> {
     let entries = fs::read_dir(folder).ok()?;
     let path = entries
