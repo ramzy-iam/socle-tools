@@ -5,10 +5,13 @@ const QUALITY_LABEL_KEYS: Record<number, string> = {
   1440: 'quality-2k',
   1080: 'quality-full-hd',
   720: 'quality-hd',
-  480: 'quality-sd',
 }
 
+/** SD covers every small height, not just 480p. */
 export function qualityLabelKey(height: number): string | null {
+  if (height <= 480) {
+    return 'quality-sd'
+  }
   return QUALITY_LABEL_KEYS[height] ?? null
 }
 
@@ -29,15 +32,4 @@ export function recommendedQualityId(qualities: readonly DownloadQuality[]): str
   }
   const upToFullHd = videos.filter((quality) => (quality.height ?? 0) <= 1080)
   return (upToFullHd[0] ?? videos[videos.length - 1])?.id ?? null
-}
-
-/**
- * DL-04 offers the best picture up to 1080p and the sound only, last.
- * DL-05 will list every height the video offers, with the format.
- */
-export function offeredQualities(qualities: readonly DownloadQuality[]): DownloadQuality[] {
-  const videos = qualities.filter((quality) => quality.height !== null)
-  const best = videos.find((quality) => quality.id === recommendedQualityId(videos))
-  const audio = qualities.find((quality) => quality.height === null)
-  return [...(best ? [best] : []), ...(audio ? [audio] : [])]
 }

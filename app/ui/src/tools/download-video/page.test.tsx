@@ -1,14 +1,38 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from '@/lib/api/api'
+import { api, type DownloadQuality } from '@/lib/api/api'
 import { mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 const LINK = 'https://www.youtube.com/watch?v=8hP9D6kZseM'
 const THUMBNAIL = 'data:image/jpeg;base64,AAAA'
 
+const ALL_QUALITIES: DownloadQuality[] = [
+  { id: '2160', height: 2160, format: 'mp4', sizeBytes: 1_900_000_000 },
+  { id: '1440', height: 1440, format: 'mp4', sizeBytes: 880_000_000 },
+  { id: '1080', height: 1080, format: 'mp4', sizeBytes: 310_000_000 },
+  { id: '720', height: 720, format: 'mp4', sizeBytes: 150_000_000 },
+  { id: '480', height: 480, format: 'mp4', sizeBytes: 72_000_000 },
+  { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
+]
+
 afterEach(() => {
   vi.restoreAllMocks()
 })
+
+function mockAnalysis(qualities: DownloadQuality[], title = 'How to build a stone wall that lasts'): void {
+  vi.spyOn(api, 'analyze_link').mockResolvedValue({
+    ok: true,
+    info: {
+      url: LINK,
+      title,
+      site: 'YouTube',
+      durationSeconds: 222,
+      thumbnail: THUMBNAIL,
+      hasVideo: qualities.some((quality) => quality.height !== null),
+      qualities,
+    },
+  })
+}
 
 function submitLink(link: string): void {
   const input = screen.getByRole('textbox', { name: 'Video link' })
@@ -22,36 +46,33 @@ async function openDownload() {
   return rendered
 }
 
+function radio(value: string): HTMLInputElement {
+  return screen
+    .getAllByRole('radio')
+    .find((entry) => (entry as HTMLInputElement).value === value) as HTMLInputElement
+}
+
 describe('criterion DL-01: download a video from a link', () => {
-  it('DL-01 criterion 1: a supported link shows title, duration and thumbnail, then Download starts media_download with best-1080', async () => {
+  it('DL-01 criterion 1: a supported link shows title, duration and thumbnail, then Download starts media_download with the recommended height', async () => {
     const startJob = mockStartJob()
-    vi.spyOn(api, 'analyze_link').mockResolvedValue({
-      ok: true,
-      info: {
-        url: LINK,
-        title: 'How to build a stone wall that lasts',
-        site: 'YouTube',
-        durationSeconds: 222,
-        thumbnail: THUMBNAIL,
-        hasVideo: true,
-        qualities: [
-          { id: '2160', height: 2160, format: 'MP4', sizeBytes: 1_900_000_000 },
-          { id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 },
-          { id: '720', height: 720, format: 'MP4', sizeBytes: 150_000_000 },
-          { id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 },
-        ],
-      },
-    })
+    mockAnalysis(ALL_QUALITIES)
     const { container } = await openDownload()
 
     submitLink(LINK)
 
     expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
     expect(container.querySelector(`img[src="${THUMBNAIL}"]`)).toBeTruthy()
-    expect(screen.getByText('YouTube · 3 min 42 s · up to Full HD')).toBeTruthy()
+    expect(screen.getByText('YouTube · 3 min 42 s · up to 4K')).toBeTruthy()
     const radios = screen.getAllByRole('radio')
-    expect(radios.map((radio) => (radio as HTMLInputElement).value)).toEqual(['1080', 'audio-only'])
-    expect((radios[0] as HTMLInputElement).checked).toBe(true)
+    expect(radios.map((entry) => (entry as HTMLInputElement).value)).toEqual([
+      '2160',
+      '1440',
+      '1080',
+      '720',
+      '480',
+      'audio-only',
+    ])
+    expect((radios[2] as HTMLInputElement).checked).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
 
@@ -61,7 +82,7 @@ describe('criterion DL-01: download a video from a link', () => {
     const input = startInput(startJob)
     expect(input.toolId).toBe('download-video')
     expect(input.files).toEqual([LINK])
-    expect(input.options).toEqual({ quality: 'best-1080' })
+    expect(input.options).toEqual({ quality: '1080' })
   })
 
   it('DL-01 criterion 2: the reminder shows on the first download only and is saved', async () => {
@@ -122,21 +143,10 @@ describe('criterion DL-01: download a video from a link', () => {
 describe('criterion DL-04: download the audio only', () => {
   it('DL-04 criterion 1: Audio only sends audio-only and the button reads Download audio with its size', async () => {
     const startJob = mockStartJob()
-    vi.spyOn(api, 'analyze_link').mockResolvedValue({
-      ok: true,
-      info: {
-        url: LINK,
-        title: 'How to build a stone wall that lasts',
-        site: 'YouTube',
-        durationSeconds: 222,
-        thumbnail: THUMBNAIL,
-        hasVideo: true,
-        qualities: [
-          { id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 },
-          { id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 },
-        ],
-      },
-    })
+    mockAnalysis([
+      { id: '1080', height: 1080, format: 'mp4', sizeBytes: 310_000_000 },
+      { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
+    ])
     await openDownload()
     submitLink(LINK)
 
@@ -156,18 +166,10 @@ describe('criterion DL-04: download the audio only', () => {
   })
 
   it('DL-04 criterion 2: a link without video offers only Audio only, selected', async () => {
-    vi.spyOn(api, 'analyze_link').mockResolvedValue({
-      ok: true,
-      info: {
-        url: LINK,
-        title: 'A podcast episode',
-        site: 'YouTube',
-        durationSeconds: 222,
-        thumbnail: THUMBNAIL,
-        hasVideo: false,
-        qualities: [{ id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 }],
-      },
-    })
+    mockAnalysis(
+      [{ id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 }],
+      'A podcast episode',
+    )
     await openDownload()
     submitLink(LINK)
 
@@ -177,5 +179,104 @@ describe('criterion DL-04: download the audio only', () => {
     expect((radios[0] as HTMLInputElement).value).toBe('audio-only')
     expect((radios[0] as HTMLInputElement).checked).toBe(true)
     expect(screen.getByRole('button', { name: 'Download audio · 5 MB' })).toBeTruthy()
+  })
+})
+
+describe('criterion DL-05: choose quality and format', () => {
+  it('DL-05 criterion 1: the quality list shows each offered height highest first with name, resolution, format and estimated size, then Audio only', async () => {
+    mockAnalysis([
+      { id: '480', height: 480, format: 'mp4', sizeBytes: 72_000_000 },
+      { id: '2160', height: 2160, format: 'mp4', sizeBytes: 1_900_000_000 },
+      { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
+      { id: '1080', height: 1080, format: 'mp4', sizeBytes: 310_000_000 },
+      { id: '1440', height: 1440, format: 'mp4', sizeBytes: 880_000_000 },
+      { id: '720', height: 720, format: 'mp4', sizeBytes: 150_000_000 },
+    ])
+    await openDownload()
+    submitLink(LINK)
+
+    await screen.findByText('How to build a stone wall that lasts')
+    const radios = screen.getAllByRole('radio')
+    expect(radios.map((entry) => (entry as HTMLInputElement).value)).toEqual([
+      '2160',
+      '1440',
+      '1080',
+      '720',
+      '480',
+      'audio-only',
+    ])
+
+    const fourK = within(radio('2160').closest('label') as HTMLElement)
+    expect(fourK.getByText('4K')).toBeTruthy()
+    expect(fourK.getByText('2160p · MP4')).toBeTruthy()
+    expect(fourK.getByText('1.9 GB')).toBeTruthy()
+
+    const fullHd = within(radio('1080').closest('label') as HTMLElement)
+    expect(fullHd.getByText('Full HD')).toBeTruthy()
+    expect(fullHd.getByText('1080p · MP4')).toBeTruthy()
+
+    const sd = within(radio('480').closest('label') as HTMLElement)
+    expect(sd.getByText('SD')).toBeTruthy()
+    expect(sd.getByText('480p · MP4')).toBeTruthy()
+    expect(sd.getByText('72 MB')).toBeTruthy()
+
+    const audio = within(radio('audio-only').closest('label') as HTMLElement)
+    expect(audio.getByText('Audio only')).toBeTruthy()
+    expect(audio.getByText('MP3 · 192 kbps')).toBeTruthy()
+    expect(audio.getByText('5 MB')).toBeTruthy()
+    expect(
+      screen.getByText('Sizes are estimates. Only the qualities this video offers are listed.'),
+    ).toBeTruthy()
+  })
+
+  it('DL-05 criterion 2: the best up to 1080p is selected and Recommended, the lowest is Smallest video', async () => {
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+    submitLink(LINK)
+
+    await screen.findByText('How to build a stone wall that lasts')
+    expect(radio('1080').checked).toBe(true)
+    expect(within(radio('1080').closest('label') as HTMLElement).getByText('Recommended')).toBeTruthy()
+    expect(within(radio('480').closest('label') as HTMLElement).getByText('Smallest video')).toBeTruthy()
+    expect(within(radio('2160').closest('label') as HTMLElement).queryByText('Recommended')).toBeNull()
+  })
+
+  it('DL-05 criterion 3: choosing another quality changes the button to its name and size and sends its id', async () => {
+    const startJob = mockStartJob()
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+    submitLink(LINK)
+
+    await screen.findByText('How to build a stone wall that lasts')
+    fireEvent.click(radio('2160'))
+
+    const button = screen.getByRole('button', { name: 'Download 4K · 1.9 GB' })
+    fireEvent.click(button)
+
+    await waitFor(() => {
+      expect(startJob).toHaveBeenCalled()
+    })
+    expect(startInput(startJob).options).toEqual({ quality: '2160' })
+  })
+
+  it('DL-05 criterion 4: a quality the video does not offer is not shown', async () => {
+    mockAnalysis([
+      { id: '720', height: 720, format: 'mp4', sizeBytes: 150_000_000 },
+      { id: '480', height: 480, format: 'mp4', sizeBytes: 72_000_000 },
+      { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 1_000_000 },
+    ])
+    await openDownload()
+    submitLink(LINK)
+
+    await screen.findByText('How to build a stone wall that lasts')
+    expect(screen.getAllByRole('radio').map((entry) => (entry as HTMLInputElement).value)).toEqual([
+      '720',
+      '480',
+      'audio-only',
+    ])
+    expect(screen.queryByRole('radio', { name: /^4K/ })).toBeNull()
+    expect(screen.queryByRole('radio', { name: /^2K/ })).toBeNull()
+    expect(screen.queryByRole('radio', { name: /^Full HD/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Download HD · 150 MB' })).toBeTruthy()
   })
 })
