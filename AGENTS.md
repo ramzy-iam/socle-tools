@@ -25,6 +25,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 | `docs/dev/ARCHITECTURE.md` | How it is built: crates, processes, engine, sidecars, interface, MCP, downloads, data, security, build, tests |
 | `docs/dev/DEVELOPMENT.md` | Toolchain, setup on Windows, macOS and Linux, commands, code conventions, branches, pull requests, definition of done |
 | `docs/dev/DECISIONS.md` | Decisions taken while building, story by story, with why, and the points still open for the maintainer |
+| `docs/dev/MANIFEST-KEY.md` | How the maintainer makes, stores and replaces the key that signs component updates |
 | `docs/dev/backlog/` | User stories by area with acceptance criteria and dependencies; `docs/dev/backlog/releases/0.1.md` is the ordered list for the first version |
 | `docs/dev/prototype.html` | Clickable prototype of the screens; open it in a browser. The starting point for the interface, not shipped; screens may improve on it and the app is the reference where they differ |
 | `app/src-tauri/icons/` | App icons for Tauri (macOS `.icns`, Windows `.ico`, PNG sizes) |
