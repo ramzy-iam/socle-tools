@@ -38,7 +38,7 @@ As a user, I get yt-dlp updates without waiting for an app release, so that down
 Refs: ARCHITECTURE §6.3, §10.3
 
 ### DL-03 Get the JavaScript runtime when a site needs it
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: DL-02
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-02
 
 As a user, I am offered the small extra component some sites need, only the first time I need it, so that the installer stays light.
 
