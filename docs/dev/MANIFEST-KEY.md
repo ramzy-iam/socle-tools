@@ -4,19 +4,7 @@ The app updates yt-dlp (and later Deno) without an app release (DL-02). It trust
 
 These steps are for the maintainer only. Commands are for PowerShell on Windows, from the repository root, with the toolchain from `DEVELOPMENT.md` installed and `gh` signed in (`gh auth status`).
 
-## Current key
-
-| | |
-| --- | --- |
-| Key id | `9BA3A24E65083733` |
-| Public key | `deps/manifest.pub` (committed) |
-| Secret key | made on 2026-12-03, waiting at `C:\Users\ramse\.socle-keys\manifest-secret.key` until steps 3 to 5 are done |
-
-For this key, steps 1 and 2 are already done: start at step 3.
-
-## 1. Make a new key pair
-
-Only for a first key or to replace a lost or leaked one (see "Replacing the key").
+## 1. Make the key pair
 
 ```powershell
 New-Item -ItemType Directory -Force $HOME\.socle-keys | Out-Null
@@ -30,9 +18,9 @@ The tool writes the public key into `deps/manifest.pub` and the secret key into 
 ```powershell
 git switch -c chore/manifest-key origin/dev
 git add deps/manifest.pub
-git commit -m "chore(deps): new component manifest public key"
+git commit -m "chore(deps): component manifest public key"
 git push -u origin chore/manifest-key
-gh pr create --base dev --title "chore(deps): new component manifest public key" --body "Replaces deps/manifest.pub; the secret is set as MANIFEST_SIGNING_KEY."
+gh pr create --base dev --title "chore(deps): component manifest public key" --body "The key that signs the component manifest; the secret is set as MANIFEST_SIGNING_KEY."
 ```
 
 Merge it into `dev` before the workflow runs: the workflow checks its signature against `deps/manifest.pub` on its branch.
@@ -72,7 +60,7 @@ The release holds `manifest.json` and `manifest.json.minisig`. The app picks the
 
 Apps already installed only trust the key they were built with. After a new key:
 
-1. Steps 1 to 5 with the new key.
+1. Steps 1 to 5 with the new key (step 1 needs the old secret file gone or another path).
 2. Release an app version built with the new `deps/manifest.pub`.
 3. Until people install it, older apps ignore the new manifests and keep the yt-dlp they have: downloads keep working, but without updates.
 
