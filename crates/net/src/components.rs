@@ -1,5 +1,6 @@
 use std::fs::{self, File};
 use std::io::{self, Read};
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use minisign_verify::PublicKey;
@@ -132,36 +133,7 @@ impl Components {
     /// folder is kept: it holds a download to resume. A version still running (Windows keeps
     /// its file locked) stays until the next time.
     pub fn remove_older(&self, component: &str, in_use: &Version) {
-        let entries = match fs::read_dir(self.folder.join(component)) {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return,
-            Err(error) => {
-                tracing::warn!(component, error = %error, "older versions not listed");
-                return;
-            }
-        };
-        for entry in entries {
-            let entry = match entry {
-                Ok(entry) => entry,
-                Err(error) => {
-                    tracing::warn!(component, error = %error, "older versions not listed");
-                    return;
-                }
-            };
-            let name = entry.file_name();
-            let Some(version) = name.to_str().and_then(|name| Version::parse(name).ok()) else {
-                continue;
-            };
-            if version >= *in_use {
-                continue;
-            }
-            match fs::remove_dir_all(entry.path()) {
-                Ok(()) => tracing::info!(component, %version, "older version removed"),
-                Err(error) => {
-                    tracing::warn!(component, %version, error = %error, "older version not removed");
-                }
-            }
-        }
+        remove_older(&self.folder.join(component), component, in_use);
     }
 
     /// Downloads the release into `<version>/<name>.part`, checks its size and SHA-256, then
@@ -183,7 +155,10 @@ impl Components {
         part.push(".part");
         let part = PathBuf::from(part);
 
-        self.client.download(&release.urls, &part, release.size)?;
+        self.client
+            .download(&release.urls, &part, release.size, &mut |_| {
+                ControlFlow::Continue(())
+            })?;
         let actual = sha256(&part).map_err(NetError::file("read a downloaded component"))?;
         if actual != release.sha256 {
             fs::remove_file(&part).map_err(NetError::file("remove a damaged download"))?;
@@ -219,6 +194,40 @@ impl Components {
     }
 }
 
+/// Removes the version folders in `folder` older than `in_use`; other entries are left alone.
+pub(crate) fn remove_older(folder: &Path, component: &str, in_use: &Version) {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return,
+        Err(error) => {
+            tracing::warn!(component, error = %error, "older versions not listed");
+            return;
+        }
+    };
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                tracing::warn!(component, error = %error, "older versions not listed");
+                return;
+            }
+        };
+        let name = entry.file_name();
+        let Some(version) = name.to_str().and_then(|name| Version::parse(name).ok()) else {
+            continue;
+        };
+        if version >= *in_use {
+            continue;
+        }
+        match fs::remove_dir_all(entry.path()) {
+            Ok(()) => tracing::info!(component, %version, "older version removed"),
+            Err(error) => {
+                tracing::warn!(component, %version, error = %error, "older version not removed");
+            }
+        }
+    }
+}
+
 /// The text of a small file, `None` when it does not exist. A file larger than a manifest and
 /// its signature is not one the app wrote.
 fn read_small(path: &Path) -> Result<Option<String>, NetError> {
@@ -240,7 +249,7 @@ fn read_small(path: &Path) -> Result<Option<String>, NetError> {
     Ok(Some(text))
 }
 
-fn sha256(path: &Path) -> io::Result<String> {
+pub(crate) fn sha256(path: &Path) -> io::Result<String> {
     let mut file = File::open(path)?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0; 64 * 1024];
@@ -260,13 +269,13 @@ fn sha256(path: &Path) -> io::Result<String> {
 
 /// Our own writes carry no quarantine attribute on macOS, so only the executable bit is needed.
 #[cfg(unix)]
-fn make_executable(path: &Path) -> Result<(), NetError> {
+pub(crate) fn make_executable(path: &Path) -> Result<(), NetError> {
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(path, fs::Permissions::from_mode(0o755))
         .map_err(NetError::file("make a component executable"))
 }
 
 #[cfg(not(unix))]
-fn make_executable(_path: &Path) -> Result<(), NetError> {
+pub(crate) fn make_executable(_path: &Path) -> Result<(), NetError> {
     Ok(())
 }

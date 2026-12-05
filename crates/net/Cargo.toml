@@ -18,6 +18,9 @@ loopback-http = []
 keygen = ["dep:minisign"]
 
 [dependencies]
+# Not used directly: picks flate2's pure-Rust backend (miniz_oxide, already in the tree) for zip's
+# deflate, which selects none on its own.
+flate2.workspace = true
 minisign = { workspace = true, optional = true }
 minisign-verify.workspace = true
 rustls.workspace = true
@@ -27,6 +30,7 @@ sha2.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 ureq.workspace = true
+zip.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Networking_Connectivity"] }

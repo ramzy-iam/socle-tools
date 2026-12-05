@@ -11,6 +11,7 @@ import type {
   FileDragEvent,
   FileKind,
   Job,
+  JsRuntimeStatus,
   LinkAnalysis,
   McpSettings,
   Settings,
@@ -162,15 +163,36 @@ export interface MockRequestInput {
   folder?: string
 }
 
+export interface MockJsRuntimeOptions {
+  /** Makes the next analyses report a site that needs the extra part; defaults to true. */
+  needed?: boolean
+  /** The code the next install rejects with; null lets it succeed. */
+  failure?: string | null
+  /** Number of progress steps before the install settles. */
+  steps?: number
+  /** Time between two progress steps. */
+  stepMs?: number
+}
+
 export interface MockApi extends AppApi {
   /** Stands in for the MCP server until the backend lands: an assistant calls a tool. */
   simulateAssistantRequest(input?: MockRequestInput): ConfirmationRequest
   /** Stands in for the native drag-and-drop event in the browser and in the tests. */
   simulateFileDrag(event: FileDragEvent): void
+  /** Makes the extra part some sites need behave as a test or the browser demo asks. */
+  simulateJsRuntime(options?: MockJsRuntimeOptions): void
   reset(): void
 }
 
 const MEGABYTE = 1_000_000
+
+const JS_RUNTIME_VERSION = '2.9.8'
+
+const DEFAULT_JS_RUNTIME: JsRuntimeStatus = {
+  installedVersion: null,
+  downloadBytes: 42_900_000,
+  installedBytes: 98_100_000,
+}
 
 const DEFAULT_STORAGE: StorageCategory[] = [
   { id: 'components', bytes: 74 * MEGABYTE, removable: true },
@@ -202,6 +224,12 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   const requests = new Map<string, ConfirmationRequest>()
   let fileDragDepth = 0
   let stopDomDrag: (() => void) | null = null
+  let jsRuntime: JsRuntimeStatus = { ...DEFAULT_JS_RUNTIME }
+  let jsRuntimeNeeded = false
+  let jsRuntimeFailure: string | null = null
+  let jsRuntimeSteps = 5
+  let jsRuntimeStepMs = 120
+  let jsRuntimeCancelled = false
 
   const listeners: { [K in keyof AppEvents]: Set<(payload: AppEvents[K]) => void> } = {
     'job-progress': new Set(),
@@ -211,6 +239,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     'files-opened': new Set(),
     'file-drag': new Set(),
     'mcp-request-confirmation': new Set(),
+    'js-runtime-progress': new Set(),
   }
 
   function emit<K extends keyof AppEvents>(event: K, payload: AppEvents[K]): void {
@@ -498,7 +527,37 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     },
 
     analyze_link(url: string): Promise<LinkAnalysis> {
-      return Promise.resolve(analyzeMockLink(url))
+      return Promise.resolve(analyzeMockLink(url, jsRuntimeNeeded && jsRuntime.installedVersion === null))
+    },
+
+    get_js_runtime(): Promise<JsRuntimeStatus> {
+      return Promise.resolve({ ...jsRuntime })
+    },
+
+    async install_js_runtime(): Promise<JsRuntimeStatus> {
+      jsRuntimeCancelled = false
+      if (jsRuntimeFailure) {
+        throw jsRuntimeFailure
+      }
+      for (let step = 1; step <= jsRuntimeSteps; step += 1) {
+        await sleep(jsRuntimeStepMs)
+        if (jsRuntimeCancelled) {
+          jsRuntimeCancelled = false
+          throw 'cancelled'
+        }
+        emit('js-runtime-progress', {
+          receivedBytes: Math.round((jsRuntime.downloadBytes * step) / jsRuntimeSteps),
+          totalBytes: jsRuntime.downloadBytes,
+        })
+      }
+      jsRuntime = { ...jsRuntime, installedVersion: JS_RUNTIME_VERSION }
+      jsRuntimeNeeded = false
+      return { ...jsRuntime }
+    },
+
+    cancel_js_runtime_install(): Promise<void> {
+      jsRuntimeCancelled = true
+      return Promise.resolve()
     },
 
     start_job(input: StartJobInput): Promise<Job> {
@@ -693,12 +752,31 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       emit('file-drag', event)
     },
 
+    simulateJsRuntime(options: MockJsRuntimeOptions = {}): void {
+      jsRuntimeNeeded = options.needed ?? true
+      if (options.failure !== undefined) {
+        jsRuntimeFailure = options.failure
+      }
+      if (options.steps !== undefined) {
+        jsRuntimeSteps = Math.max(1, options.steps)
+      }
+      if (options.stepMs !== undefined) {
+        jsRuntimeStepMs = options.stepMs
+      }
+    },
+
     reset(): void {
       mcp = { enabled: false, allowedFolders: [] }
       assistants = createAssistants()
       activity = createActivity()
       requests.clear()
       requestCount = 0
+      jsRuntime = { ...DEFAULT_JS_RUNTIME }
+      jsRuntimeNeeded = false
+      jsRuntimeFailure = null
+      jsRuntimeSteps = 5
+      jsRuntimeStepMs = 120
+      jsRuntimeCancelled = false
     },
 
     // The mock cannot open a browser; FND-06 wires the real system opener for FEED-04.
@@ -797,7 +875,7 @@ function clone(job: Job): Job {
   }
 }
 
-function analyzeMockLink(url: string): LinkAnalysis {
+function analyzeMockLink(url: string, needsJsRuntime: boolean): LinkAnalysis {
   let host = ''
   try {
     host = new URL(url).hostname.replace(/^www\./, '')
@@ -829,6 +907,7 @@ function analyzeMockLink(url: string): LinkAnalysis {
       qualities: MOCK_QUALITIES.filter((quality) => !audioOnly || quality.height === null).map((quality) => ({
         ...quality,
       })),
+      needsJsRuntime,
     },
   }
 }

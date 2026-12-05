@@ -162,6 +162,26 @@ describe('a refused clear shows its message', () => {
   })
 })
 
+describe('DL-03 criterion 3: the downloaded component is listed in Storage and can be removed', () => {
+  it('lists the extra part under components and removes it', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    await screen.findByText('Socle Tools uses 312 MB')
+    const row = rowOf('Remove Downloaded components')
+    expect(within(row).getByText('Downloaded components')).toBeTruthy()
+    expect(within(row).getByText(/^74 MB$/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Downloaded components' }))
+
+    await waitFor(() => {
+      expect(within(rowOf('Remove Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
+    })
+    expect(api.clear_storage).toHaveBeenCalledWith('components')
+  })
+})
+
 describe('JOB-09 criterion 4: files and results are never deleted', () => {
   it('keeps the promise visible and only calls the storage commands', async () => {
     stubbedStorage()

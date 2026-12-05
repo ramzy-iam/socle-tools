@@ -40,10 +40,14 @@ pub enum NetError {
     Parse(#[source] serde_json::Error),
     #[error("the manifest is not valid: {reason}")]
     Invalid { reason: &'static str },
-    #[error(
-        "{component} {version} does not match the SHA-256 of the manifest; the file was deleted"
-    )]
+    #[error("{component} {version} does not match its SHA-256; the file was deleted")]
     HashMismatch { component: String, version: String },
+    #[error("the download was cancelled")]
+    Cancelled,
+    #[error("the archive cannot be read")]
+    Archive(#[source] zip::result::ZipError),
+    #[error("the archive is not the one pinned: {reason}")]
+    UnexpectedArchive { reason: &'static str },
     /// The path is left out: it names the user's data folder, and logs carry paths only at debug
     /// level (ARCHITECTURE §11).
     #[error("cannot {action}")]

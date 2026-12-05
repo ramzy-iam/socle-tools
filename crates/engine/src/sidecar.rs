@@ -94,6 +94,15 @@ pub(crate) async fn describe(
         .map_err(|error| op_error(operation, &error))
 }
 
+/// Whether yt-dlp's next start gets the JavaScript runtime: installed, and its file still matches
+/// its pin. False before the runner is set.
+pub(crate) async fn js_runtime_ready() -> bool {
+    match RUNNER.get() {
+        Some(runner) => runner.js_runtime_ready().await,
+        None => false,
+    }
+}
+
 fn runner(operation: &'static str) -> Result<&'static Runner, OpError> {
     RUNNER.get().ok_or_else(|| {
         tracing::error!(operation, "sidecar runner not set");

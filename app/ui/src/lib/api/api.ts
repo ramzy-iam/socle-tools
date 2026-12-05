@@ -110,9 +110,26 @@ export interface DownloadInfo {
   /** False for a link with sound only. */
   hasVideo: boolean
   qualities: DownloadQuality[]
+  /** True when the site needs the extra component and it is not installed yet. */
+  needsJsRuntime: boolean
 }
 
 export type LinkAnalysis = { ok: true; info: DownloadInfo } | { ok: false; error: EngineError }
+
+/** The extra component some sites need, as the screen shows it before asking. */
+export interface JsRuntimeStatus {
+  /** The installed version; null once Settings → Storage removed it. */
+  installedVersion: string | null
+  /** The size of the download, shown before asking. */
+  downloadBytes: number
+  /** The space it takes once installed. */
+  installedBytes: number
+}
+
+export interface JsRuntimeProgressEvent {
+  receivedBytes: number
+  totalBytes: number
+}
 
 export interface Settings {
   theme: Theme
@@ -238,6 +255,7 @@ export interface AppEvents {
   'files-opened': FilesOpenedEvent
   'file-drag': FileDragEvent
   'mcp-request-confirmation': ConfirmationRequest
+  'js-runtime-progress': JsRuntimeProgressEvent
 }
 
 export interface AppApi {
@@ -246,6 +264,11 @@ export interface AppApi {
   /** How many pages the PDF has; rejects with the engine's code when it cannot read it. */
   count_pdf_pages(path: string): Promise<number>
   analyze_link(url: string): Promise<LinkAnalysis>
+  get_js_runtime(): Promise<JsRuntimeStatus>
+  /** Downloads the extra component after the person agreed; rejects with an error code. */
+  install_js_runtime(): Promise<JsRuntimeStatus>
+  /** Stops the install; the pending `install_js_runtime` rejects with `cancelled`. */
+  cancel_js_runtime_install(): Promise<void>
   start_job(input: StartJobInput): Promise<Job>
   cancel_job(jobId: string): Promise<void>
   /** Runs the failed items of a job again, as a new job; the finished ones stay as they are. */

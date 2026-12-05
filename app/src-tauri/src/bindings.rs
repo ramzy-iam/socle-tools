@@ -22,6 +22,7 @@ use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
 
 use crate::files::ClassifiedFile;
+use crate::js_runtime::{JsRuntimeProgress, JsRuntimeStatus};
 use crate::settings::SettingsView;
 use crate::storage::{StorageCategoryId, StorageUsage};
 use crate::tools::ToolInfo;
@@ -88,6 +89,9 @@ commands! {
     jobs::clear_finished() -> ();
     jobs::reveal_in_folder(path: PathBuf) -> ();
     links::analyze_link(url: String) -> DownloadInfo;
+    js_runtime::get_js_runtime() -> JsRuntimeStatus;
+    js_runtime::install_js_runtime() -> JsRuntimeStatus;
+    js_runtime::cancel_js_runtime_install() -> ();
     tools::list_tools() -> Vec<ToolInfo>;
     storage::get_storage_usage() -> StorageUsage;
     storage::clear_storage(category: StorageCategoryId) -> StorageUsage;
@@ -122,6 +126,7 @@ events! {
     JobItemState => "job-item-state";
     JobDone => "job-done";
     JobFailed => "job-failed";
+    JsRuntimeProgress => "js-runtime-progress";
 }
 
 pub fn emit<E: Event>(app: &AppHandle, payload: E) -> tauri::Result<()> {

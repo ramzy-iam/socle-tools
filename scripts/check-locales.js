@@ -32,6 +32,7 @@ const RUST_CONSTANTS_NOT_CODES = new Set([
   'BINARIES',
   'THUMBNAIL_NAME',
   'UNTITLED',
+  'DENO',
 ])
 
 function main() {

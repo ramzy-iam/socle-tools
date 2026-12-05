@@ -22,16 +22,23 @@ struct Sidecars {
 
 impl Sidecars {
     fn install(tool: Tool) -> Self {
+        Self::install_all(&[tool])
+    }
+
+    /// yt-dlp needs FFmpeg too: the runner checks it before giving it as `--ffmpeg-location`.
+    fn install_all(tools: &[Tool]) -> Self {
         let folder = TempDir::new().unwrap();
-        let binary = binary_path(folder.path(), tool);
-        fs::copy(FAKE_SIDECAR, &binary).unwrap();
-        let sha256: String = Sha256::digest(fs::read(&binary).unwrap())
+        let sidecars: Vec<serde_json::Value> = tools
             .iter()
-            .map(|byte| format!("{byte:02x}"))
+            .map(|tool| {
+                let binary = binary_path(folder.path(), *tool);
+                fs::copy(FAKE_SIDECAR, &binary).unwrap();
+                serde_json::json!({ "binary": tool.binary(), "version": "1", "targets": {
+                    "test-target": { "sha256": file_sha256(&binary) }
+                } })
+            })
             .collect();
-        let manifest = serde_json::json!({ "sidecars": [
-            { "binary": tool.binary(), "version": "1", "targets": { "test-target": { "sha256": sha256 } } }
-        ] });
+        let manifest = serde_json::json!({ "sidecars": sidecars });
         let pins = Pins::from_manifest(&manifest.to_string(), "test-target").unwrap();
         let runner = Runner::new(folder.path().to_path_buf(), pins);
         Self { folder, runner }
@@ -45,6 +52,13 @@ impl Sidecars {
             .await?;
         Ok(percents)
     }
+}
+
+fn file_sha256(path: &Path) -> String {
+    Sha256::digest(fs::read(path).unwrap())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 fn binary_path(folder: &Path, tool: Tool) -> PathBuf {
@@ -168,10 +182,7 @@ async fn a_downloaded_version_is_checked_before_every_start_and_the_bundled_one_
     let components = TempDir::new().unwrap();
     let downloaded = binary_path(components.path(), Tool::Qpdf);
     fs::copy(&bundled, &downloaded).unwrap();
-    let sha256: String = Sha256::digest(fs::read(&downloaded).unwrap())
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let sha256 = file_sha256(&downloaded);
     // Without the bundled binary, a tool that starts can only be the downloaded one; `fail`
     // makes it exit with an error, which shows it ran.
     fs::remove_file(&bundled).unwrap();
@@ -202,6 +213,79 @@ async fn a_downloaded_version_is_checked_before_every_start_and_the_bundled_one_
         matches!(bundled_again, Err(SidecarError::Failed { .. })),
         "the bundled one takes over: {bundled_again:?}"
     );
+}
+
+/// The arguments yt-dlp receives, as the fake prints them.
+async fn yt_dlp_arguments(sidecars: &Sidecars) -> Vec<String> {
+    let invocation = Invocation::new(Tool::YtDlp)
+        .arg("--print")
+        .arg("print-args")
+        .link("https://www.example.org/watch?v=1");
+    let printed = sidecars
+        .runner
+        .capture(invocation, &CancellationToken::new(), drop)
+        .await
+        .unwrap();
+    serde_json::from_str(printed.trim()).unwrap()
+}
+
+/// A stand-in for Deno in a folder of its own, and its SHA-256.
+fn stand_in_deno(folder: &Path) -> (PathBuf, String) {
+    let deno = folder.join(format!("deno{}", std::env::consts::EXE_SUFFIX));
+    fs::write(&deno, b"a stand-in for deno").unwrap();
+    let sha256 = file_sha256(&deno);
+    (deno, sha256)
+}
+
+#[tokio::test]
+async fn criterion_1_once_the_runtime_is_installed_yt_dlp_is_given_it() {
+    let sidecars = Sidecars::install_all(&[Tool::YtDlp, Tool::Ffmpeg]);
+    let components = TempDir::new().unwrap();
+    let (deno, sha256) = stand_in_deno(components.path());
+
+    let without = yt_dlp_arguments(&sidecars).await;
+    assert!(!sidecars.runner.js_runtime_ready().await);
+    // Set on a clone, as the app does once the engine holds its own.
+    sidecars.runner.clone().use_js_runtime(deno.clone(), sha256);
+    let with = yt_dlp_arguments(&sidecars).await;
+
+    assert!(without.contains(&"--no-js-runtimes".to_owned()));
+    assert!(!without.contains(&"--js-runtimes".to_owned()));
+    assert!(sidecars.runner.js_runtime_ready().await);
+    let option = with.iter().position(|arg| arg == "--js-runtimes").unwrap();
+    assert_eq!(with[option + 1], format!("deno:{}", deno.display()));
+    let cleared = with
+        .iter()
+        .position(|arg| arg == "--no-js-runtimes")
+        .unwrap();
+    assert!(
+        cleared < option,
+        "the runtimes found on the computer are cleared first"
+    );
+    assert!(with.contains(&"--no-remote-components".to_owned()));
+}
+
+#[tokio::test]
+async fn criterion_2_a_runtime_whose_sha256_does_not_match_is_not_given_to_yt_dlp() {
+    let sidecars = Sidecars::install_all(&[Tool::YtDlp, Tool::Ffmpeg]);
+    let components = TempDir::new().unwrap();
+    let (deno, sha256) = stand_in_deno(components.path());
+    sidecars.runner.use_js_runtime(deno.clone(), sha256);
+
+    let mut file = OpenOptions::new().append(true).open(&deno).unwrap();
+    file.write_all(b"tampered").unwrap();
+    drop(file);
+    let altered = yt_dlp_arguments(&sidecars).await;
+    let altered_ready = sidecars.runner.js_runtime_ready().await;
+    fs::remove_file(&deno).unwrap();
+    let removed = yt_dlp_arguments(&sidecars).await;
+    let removed_ready = sidecars.runner.js_runtime_ready().await;
+
+    for (args, ready) in [(altered, altered_ready), (removed, removed_ready)] {
+        assert!(!ready);
+        assert!(!args.contains(&"--js-runtimes".to_owned()), "{args:?}");
+        assert!(args.contains(&"--no-js-runtimes".to_owned()));
+    }
 }
 
 #[tokio::test]
