@@ -32,6 +32,9 @@ const { commands, events } = vi.hoisted(() => ({
     classify_files: vi.fn(),
     count_pdf_pages: vi.fn(),
     analyze_link: vi.fn(),
+    get_js_runtime: vi.fn(),
+    install_js_runtime: vi.fn(),
+    cancel_js_runtime_install: vi.fn(),
     get_settings: vi.fn(),
     set_settings: vi.fn(),
     open_logs_folder: vi.fn(),
@@ -53,6 +56,7 @@ const { commands, events } = vi.hoisted(() => ({
     job_item_state: vi.fn(),
     job_done: vi.fn(),
     job_failed: vi.fn(),
+    js_runtime_progress: vi.fn(),
   },
 }))
 
@@ -68,6 +72,9 @@ const USED_COMMANDS = [
   'classify_files',
   'count_pdf_pages',
   'analyze_link',
+  'get_js_runtime',
+  'install_js_runtime',
+  'cancel_js_runtime_install',
   'get_settings',
   'set_settings',
   'open_logs_folder',
@@ -124,6 +131,17 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
       qualities: [],
       needs_js_runtime: false,
     } satisfies EngineDownloadInfo)
+    commands.get_js_runtime.mockResolvedValue({
+      installed_version: null,
+      download_bytes: 42_900_000,
+      installed_bytes: 98_100_000,
+    })
+    commands.install_js_runtime.mockResolvedValue({
+      installed_version: '2.9.8',
+      download_bytes: 42_900_000,
+      installed_bytes: 98_100_000,
+    })
+    commands.cancel_js_runtime_install.mockResolvedValue(null)
     commands.get_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.set_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.open_logs_folder.mockResolvedValue(null)
@@ -142,6 +160,9 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.classify_files(['/home/you/a.pdf'])
     await api.count_pdf_pages('/home/you/a.pdf')
     await api.analyze_link('https://vimeo.com/123456')
+    await api.get_js_runtime()
+    await api.install_js_runtime()
+    await api.cancel_js_runtime_install()
     await api.get_settings()
     await api.set_settings({ theme: 'dark' })
     await api.open_logs_folder()
@@ -159,6 +180,9 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.classify_files).toHaveBeenCalledWith(['/home/you/a.pdf'])
     expect(commands.count_pdf_pages).toHaveBeenCalledWith('/home/you/a.pdf')
     expect(commands.analyze_link).toHaveBeenCalledWith('https://vimeo.com/123456')
+    expect(commands.get_js_runtime).toHaveBeenCalledOnce()
+    expect(commands.install_js_runtime).toHaveBeenCalledOnce()
+    expect(commands.cancel_js_runtime_install).toHaveBeenCalledOnce()
     expect(commands.get_settings).toHaveBeenCalledOnce()
     expect(commands.set_settings).toHaveBeenCalledWith({ theme: 'dark' })
     expect(commands.open_logs_folder).toHaveBeenCalledOnce()
@@ -302,6 +326,7 @@ describe('DL-01: the link analysis crosses the bridge as typed values', () => {
         thumbnail: 'data:image/jpeg;base64,AAAA',
         hasVideo: true,
         qualities: [{ id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 }],
+        needsJsRuntime: false,
       },
     })
   })
@@ -314,6 +339,52 @@ describe('DL-01: the link analysis crosses the bridge as typed values', () => {
     )
 
     expect(analysis).toEqual({ ok: false, error: { code: 'link-private', args: {} } })
+  })
+})
+
+describe('DL-03: the extra part crosses the bridge as typed values', () => {
+  it('maps the runtime status and keeps the install error code', async () => {
+    commands.get_js_runtime.mockResolvedValue({
+      installed_version: null,
+      download_bytes: 42_900_000,
+      installed_bytes: 98_100_000,
+    })
+    commands.install_js_runtime.mockResolvedValue({
+      installed_version: '2.9.8',
+      download_bytes: 42_900_000,
+      installed_bytes: 98_100_000,
+    })
+    const api = createTauriApi(createMockApi())
+
+    expect(await api.get_js_runtime()).toEqual({
+      installedVersion: null,
+      downloadBytes: 42_900_000,
+      installedBytes: 98_100_000,
+    })
+    expect(await api.install_js_runtime()).toEqual({
+      installedVersion: '2.9.8',
+      downloadBytes: 42_900_000,
+      installedBytes: 98_100_000,
+    })
+
+    commands.install_js_runtime.mockRejectedValue('component-damaged')
+    await expect(api.install_js_runtime()).rejects.toBe('component-damaged')
+  })
+
+  it('turns the js-runtime-progress event into bytes', () => {
+    const listeners: ((payload: { received_bytes: number; total_bytes: number }) => void)[] = []
+    events.js_runtime_progress.mockImplementation((handler) => {
+      listeners.push(handler)
+      return Promise.resolve(() => {})
+    })
+    const api = createTauriApi(createMockApi())
+    const received: { receivedBytes: number; totalBytes: number }[] = []
+    const off = api.subscribe('js-runtime-progress', (event) => received.push(event))
+
+    listeners[0]?.({ received_bytes: 21_450_000, total_bytes: 42_900_000 })
+
+    expect(received).toEqual([{ receivedBytes: 21_450_000, totalBytes: 42_900_000 }])
+    off()
   })
 })
 

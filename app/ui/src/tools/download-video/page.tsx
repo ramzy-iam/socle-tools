@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { Download, FolderOpen, Link2, Play } from 'lucide-react'
+import { CircleAlert, Download, FolderOpen, Link2, Play } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Alert } from '@/components/tool/alert'
 import { JobStatus } from '@/components/tool/job-status'
 import { Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { api, type DownloadQuality, type EngineError, type LinkAnalysis } from '@/lib/api/api'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
@@ -55,6 +56,16 @@ function messageFor(error: EngineError, translator: Translator): string {
   return translator.t(errorMessageKey(error.code), errorArgs(error))
 }
 
+// The command rejects with a bare code, like the link analysis.
+function rejectionError(rejection: unknown): EngineError {
+  return { code: typeof rejection === 'string' ? rejection : 'component-download-failed', args: {} }
+}
+
+type RuntimeState =
+  | { phase: 'asking'; downloadBytes: number }
+  | { phase: 'installing'; downloadBytes: number; receivedBytes: number; totalBytes: number }
+  | { phase: 'failed'; downloadBytes: number; error: EngineError }
+
 export function DownloadVideoPage() {
   const translator = useFluent()
   const t = translator.t
@@ -64,6 +75,8 @@ export function DownloadVideoPage() {
   const [checking, setChecking] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showReminder, setShowReminder] = useState(false)
+  const [runtime, setRuntime] = useState<RuntimeState | null>(null)
+  const [runtimeDismissed, setRuntimeDismissed] = useState(false)
 
   const info = analysis?.ok ? analysis.info : null
   const qualities = info ? sortQualities(info.qualities) : []
@@ -75,6 +88,8 @@ export function DownloadVideoPage() {
     qualities.find((quality) => quality.id === recommendedId) ??
     qualities[0] ??
     null
+  // The normal Download button waits while the extra part is being offered or installed.
+  const runtimeBlocking = info !== null && info.needsJsRuntime && !runtimeDismissed
 
   async function analyse(value: string): Promise<void> {
     const link = value.trim()
@@ -83,6 +98,8 @@ export function DownloadVideoPage() {
     }
     setChecking(true)
     setShowReminder(false)
+    setRuntime(null)
+    setRuntimeDismissed(false)
     try {
       const result = await api.analyze_link(link)
       setAnalysis(result)
@@ -91,11 +108,53 @@ export function DownloadVideoPage() {
         setShowReminder(true)
         useSettingsStore.getState().update({ downloadReminderSeen: true })
       }
+      if (result.ok && result.info.needsJsRuntime) {
+        await offerRuntime()
+      }
     } catch {
       setAnalysis({ ok: false, error: { code: 'unknown', args: {} } })
       setSelectedId(null)
     } finally {
       setChecking(false)
+    }
+  }
+
+  async function offerRuntime(): Promise<void> {
+    try {
+      const status = await api.get_js_runtime()
+      setRuntime({ phase: 'asking', downloadBytes: status.downloadBytes })
+    } catch (rejection) {
+      setAnalysis({ ok: false, error: rejectionError(rejection) })
+      setSelectedId(null)
+    }
+  }
+
+  async function installRuntime(downloadBytes: number): Promise<void> {
+    setRuntime({ phase: 'installing', downloadBytes, receivedBytes: 0, totalBytes: downloadBytes })
+    const stop = api.subscribe('js-runtime-progress', (event) => {
+      setRuntime({
+        phase: 'installing',
+        downloadBytes,
+        receivedBytes: event.receivedBytes,
+        totalBytes: event.totalBytes,
+      })
+    })
+    try {
+      await api.install_js_runtime()
+      stop()
+      setRuntime(null)
+      await analyse(url)
+    } catch (rejection) {
+      stop()
+      setRuntime({ phase: 'failed', downloadBytes, error: rejectionError(rejection) })
+    }
+  }
+
+  async function cancelRuntimeInstall(downloadBytes: number): Promise<void> {
+    try {
+      await api.cancel_js_runtime_install()
+    } catch (rejection) {
+      setRuntime({ phase: 'failed', downloadBytes, error: rejectionError(rejection) })
     }
   }
 
@@ -129,6 +188,8 @@ export function DownloadVideoPage() {
               setUrl(event.target.value)
               setAnalysis(null)
               setSelectedId(null)
+              setRuntime(null)
+              setRuntimeDismissed(false)
             }}
             className="min-w-0 flex-1 bg-transparent text-foreground outline-none"
           />
@@ -254,10 +315,10 @@ export function DownloadVideoPage() {
           <JobStatus job={download.job} onCancel={() => void download.cancel()} />
 
           <div className="flex items-center gap-3 pt-1">
-            <span className="min-w-0 flex-1 text-[13px] text-muted-foreground">{t('download-extra')}</span>
+            <span className="flex-1" />
             <Button
               className="shrink-0"
-              disabled={!selected || download.running}
+              disabled={!selected || download.running || runtimeBlocking}
               onClick={() => {
                 if (selected) {
                   void download.start(info.url, info.title, selected.id)
@@ -270,6 +331,111 @@ export function DownloadVideoPage() {
           </div>
         </Panel>
       ) : null}
+
+      <RuntimeDialog
+        runtime={runtime}
+        open={runtime !== null && !runtimeDismissed}
+        translator={translator}
+        onDismiss={() => setRuntimeDismissed(true)}
+        onInstall={(downloadBytes) => void installRuntime(downloadBytes)}
+        onCancel={(downloadBytes) => void cancelRuntimeInstall(downloadBytes)}
+      />
     </Page>
+  )
+}
+
+interface RuntimeDialogProps {
+  runtime: RuntimeState | null
+  open: boolean
+  translator: Translator
+  onDismiss(): void
+  onInstall(downloadBytes: number): void
+  onCancel(downloadBytes: number): void
+}
+
+function RuntimeDialog({ runtime, open, translator, onDismiss, onInstall, onCancel }: RuntimeDialogProps) {
+  const { t } = translator
+
+  if (!runtime) {
+    return null
+  }
+
+  const percent =
+    runtime.phase === 'installing' && runtime.totalBytes > 0
+      ? Math.min(100, Math.round((runtime.receivedBytes / runtime.totalBytes) * 100))
+      : 0
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          return
+        }
+        if (runtime.phase === 'installing') {
+          onCancel(runtime.downloadBytes)
+          return
+        }
+        onDismiss()
+      }}
+    >
+      <DialogContent>
+        <div className="p-5 pe-12">
+          <DialogTitle>{t('download-component-title')}</DialogTitle>
+          {runtime.phase === 'asking' ? (
+            <DialogDescription className="mt-1.5 text-sm">
+              {t('download-component-body', {
+                size: formatBytes(runtime.downloadBytes, translator),
+              })}
+            </DialogDescription>
+          ) : null}
+          {runtime.phase === 'installing' ? (
+            <div className="mt-3 flex flex-col gap-2">
+              <div
+                role="progressbar"
+                aria-label={t('download-component-progress-label')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                aria-valuetext={t('download-component-installing', { progress: percent })}
+                className="h-1.5 overflow-hidden rounded-full bg-secondary"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+                  style={{ width: `${Math.max(percent, 4)}%` }}
+                />
+              </div>
+              <DialogDescription className="text-sm text-muted-foreground">
+                {t('download-component-installing', { progress: percent })}
+              </DialogDescription>
+            </div>
+          ) : null}
+          {runtime.phase === 'failed' ? (
+            <DialogDescription className="mt-3 flex items-start gap-3 rounded-xl bg-destructive/10 px-3.5 py-3 text-[13px] text-destructive-text">
+              <CircleAlert className="mt-px size-4 flex-none" aria-hidden />
+              <span className="opacity-90">{messageFor(runtime.error, translator)}</span>
+            </DialogDescription>
+          ) : null}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-border bg-surface-sunken px-5 py-3.5">
+          {runtime.phase === 'installing' ? (
+            <Button variant="outline" onClick={() => onCancel(runtime.downloadBytes)}>
+              {t('download-component-cancel')}
+            </Button>
+          ) : (
+            <>
+              <Button variant="outline" onClick={onDismiss}>
+                {t('download-component-not-now')}
+              </Button>
+              <Button onClick={() => onInstall(runtime.downloadBytes)}>
+                {runtime.phase === 'failed'
+                  ? t('download-component-retry')
+                  : t('download-component-download')}
+              </Button>
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

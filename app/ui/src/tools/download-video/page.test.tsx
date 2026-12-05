@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, type DownloadQuality } from '@/lib/api/api'
+import { api, type DownloadQuality, type JsRuntimeStatus } from '@/lib/api/api'
 import { mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 const LINK = 'https://www.youtube.com/watch?v=8hP9D6kZseM'
@@ -30,6 +30,7 @@ function mockAnalysis(qualities: DownloadQuality[], title = 'How to build a ston
       thumbnail: THUMBNAIL,
       hasVideo: qualities.some((quality) => quality.height !== null),
       qualities,
+      needsJsRuntime: false,
     },
   })
 }
@@ -278,5 +279,126 @@ describe('criterion DL-05: choose quality and format', () => {
     expect(screen.queryByRole('radio', { name: /^2K/ })).toBeNull()
     expect(screen.queryByRole('radio', { name: /^Full HD/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Download HD · 150 MB' })).toBeTruthy()
+  })
+})
+
+const RUNTIME: JsRuntimeStatus = {
+  installedVersion: null,
+  downloadBytes: 42_900_000,
+  installedBytes: 98_100_000,
+}
+
+describe('criterion DL-03: get the extra component when a site needs it', () => {
+  it('DL-03 criterion 1: a site that needs the extra component asks with its size, installs after agreement, then continues', async () => {
+    const startJob = mockStartJob()
+    const info = {
+      url: LINK,
+      title: 'How to build a stone wall that lasts',
+      site: 'YouTube',
+      durationSeconds: 222,
+      thumbnail: THUMBNAIL,
+      hasVideo: true,
+      qualities: ALL_QUALITIES,
+      needsJsRuntime: true,
+    }
+    const analyze = vi.spyOn(api, 'analyze_link')
+    analyze.mockResolvedValueOnce({ ok: true, info })
+    analyze.mockResolvedValueOnce({ ok: true, info: { ...info, needsJsRuntime: false } })
+    vi.spyOn(api, 'get_js_runtime').mockResolvedValue(RUNTIME)
+    let resolveInstall: (status: JsRuntimeStatus) => void = () => {}
+    const install = vi.spyOn(api, 'install_js_runtime').mockImplementation(
+      () =>
+        new Promise<JsRuntimeStatus>((resolve) => {
+          resolveInstall = resolve
+        }),
+    )
+    vi.spyOn(api, 'cancel_js_runtime_install').mockResolvedValue()
+    let onProgress: ((event: { receivedBytes: number; totalBytes: number }) => void) | null = null
+    vi.spyOn(api, 'subscribe').mockImplementation((event, handler) => {
+      if (event === 'js-runtime-progress') {
+        onProgress = handler as (event: { receivedBytes: number; totalBytes: number }) => void
+      }
+      return () => {}
+    })
+
+    await openDownload()
+    submitLink(LINK)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Some sites need a small extra download the first time')).toBeTruthy()
+    expect(within(dialog).getByText(/43 MB/)).toBeTruthy()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }))
+    await waitFor(() => {
+      expect(install).toHaveBeenCalled()
+    })
+
+    act(() => {
+      onProgress?.({ receivedBytes: 21_450_000, totalBytes: 42_900_000 })
+    })
+    const progress = await screen.findByRole('progressbar', {
+      name: 'Downloading the extra part',
+    })
+    await waitFor(() => {
+      expect(progress.getAttribute('aria-valuenow')).toBe('50')
+    })
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeTruthy()
+
+    await act(async () => {
+      resolveInstall({
+        installedVersion: '2.9.8',
+        downloadBytes: RUNTIME.downloadBytes,
+        installedBytes: RUNTIME.installedBytes,
+      })
+    })
+
+    await waitFor(() => {
+      expect(analyze).toHaveBeenCalledTimes(2)
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
+    await waitFor(() => {
+      expect(startJob).toHaveBeenCalled()
+    })
+    expect(startInput(startJob).files).toEqual([LINK])
+  })
+
+  it('DL-03 criterion 2: a damaged component shows its message and the download is not attempted', async () => {
+    const startJob = mockStartJob()
+    const analyze = vi.spyOn(api, 'analyze_link').mockResolvedValue({
+      ok: true,
+      info: {
+        url: LINK,
+        title: 'How to build a stone wall that lasts',
+        site: 'YouTube',
+        durationSeconds: 222,
+        thumbnail: THUMBNAIL,
+        hasVideo: true,
+        qualities: ALL_QUALITIES,
+        needsJsRuntime: true,
+      },
+    })
+    vi.spyOn(api, 'get_js_runtime').mockResolvedValue(RUNTIME)
+    vi.spyOn(api, 'install_js_runtime').mockRejectedValue('component-damaged')
+    vi.spyOn(api, 'cancel_js_runtime_install').mockResolvedValue()
+    vi.spyOn(api, 'subscribe').mockImplementation(() => () => {})
+
+    await openDownload()
+    submitLink(LINK)
+
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }))
+
+    expect(
+      await screen.findByText(
+        'The extra part arrived damaged and was deleted. Try again, and report the problem if it keeps happening.',
+      ),
+    ).toBeTruthy()
+    expect(analyze).toHaveBeenCalledTimes(1)
+    expect(startJob).not.toHaveBeenCalled()
+    expect(within(dialog).getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })

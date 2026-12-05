@@ -6,6 +6,7 @@ import type {
   ItemState as EngineItemState,
   Job as EngineJob,
   JobItemState as EngineJobItemState,
+  JsRuntimeStatus as JsRuntimeStatusBinding,
   JsonValue,
   SettingsChanges as SettingsChangesBinding,
   SettingsView as SettingsViewBinding,
@@ -29,6 +30,8 @@ import type {
   JobItemStateEvent,
   JobProgressEvent,
   JobState,
+  JsRuntimeProgressEvent,
+  JsRuntimeStatus,
   LinkAnalysis,
   Settings,
   SettingsChanges,
@@ -197,6 +200,18 @@ export function createTauriApi(fallback: AppApi): AppApi {
       }
     },
 
+    async get_js_runtime(): Promise<JsRuntimeStatus> {
+      return toJsRuntimeStatus(await commands.get_js_runtime())
+    },
+
+    async install_js_runtime(): Promise<JsRuntimeStatus> {
+      return toJsRuntimeStatus(await commands.install_js_runtime())
+    },
+
+    async cancel_js_runtime_install(): Promise<void> {
+      await commands.cancel_js_runtime_install()
+    },
+
     async start_job(input: StartJobInput): Promise<Job> {
       const operation = operationOf(input.toolId)
       if (operation === undefined) {
@@ -333,6 +348,17 @@ export function createTauriApi(fallback: AppApi): AppApi {
             }),
           )
         }
+        case 'js-runtime-progress': {
+          const onProgress = handler as (event: JsRuntimeProgressEvent) => void
+          return attach('js-runtime-progress', () =>
+            events.js_runtime_progress((payload) =>
+              onProgress({
+                receivedBytes: payload.received_bytes,
+                totalBytes: payload.total_bytes,
+              }),
+            ),
+          )
+        }
         case 'file-drag': {
           const onDrag = handler as (event: FileDragEvent) => void
           return attach('file-drag', () =>
@@ -464,6 +490,15 @@ function toDownloadInfo(info: DownloadInfoBinding): DownloadInfo {
       format: quality.format,
       sizeBytes: quality.size_bytes,
     })),
+    needsJsRuntime: info.needs_js_runtime,
+  }
+}
+
+function toJsRuntimeStatus(status: JsRuntimeStatusBinding): JsRuntimeStatus {
+  return {
+    installedVersion: status.installed_version,
+    downloadBytes: status.download_bytes,
+    installedBytes: status.installed_bytes,
   }
 }
 
