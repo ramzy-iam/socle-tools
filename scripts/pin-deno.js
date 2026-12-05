@@ -15,7 +15,12 @@ const zlib = require('node:zlib')
 const { ROOT } = require('./licenses.js')
 
 const PIN = path.join(ROOT, 'deps', 'deno.json')
-const TARGETS = ['x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu']
+const TARGETS = [
+  'x86_64-pc-windows-msvc',
+  'aarch64-apple-darwin',
+  'x86_64-apple-darwin',
+  'x86_64-unknown-linux-gnu',
+]
 const VERSION = /^\d+\.\d+\.\d+$/
 const SHA256 = /\b[0-9a-f]{64}\b/gi
 
