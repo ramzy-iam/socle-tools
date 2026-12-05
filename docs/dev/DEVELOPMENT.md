@@ -99,7 +99,7 @@ On Windows 11, WSL2 with WSLg opens Linux apps in their own window: use it to tr
 | Third-party notices | `pnpm third-party-licenses` writes `target/notices/THIRD_PARTY_LICENSES.txt` (Rust crates through `cargo-about`, npm production packages, fonts, sidecars from `deps/sidecars.json`) |
 | Format | `cargo fmt` and `pnpm format` |
 | Regenerate the TypeScript bindings | Automatic in `pnpm tauri dev`; `pnpm bindings` otherwise. `cargo test` fails when the committed file is out of date |
-| Make the key that signs the component manifest | Maintainer only, once: `cargo run -p socle-net --features keygen --bin manifest-key -- <file outside the repository>` writes the public key to `deps/manifest.pub` (compiled into the app) and the secret key to that file, which becomes the `MANIFEST_SIGNING_KEY` repository secret of `yt-dlp-watch.yml` |
+| Make the key that signs the component manifest | Maintainer only, once: `cargo run -p socle-net --features keygen --bin manifest-key -- <file outside the repository>` writes the public key to `deps/manifest.pub` (compiled into the app) and the secret key to that file, which becomes the `MANIFEST_SIGNING_KEY` repository secret of `yt-dlp-watch.yml`; every step in `docs/dev/MANIFEST-KEY.md` |
 | Build an installer for this computer | `pnpm build`: `tauri build` with `app/src-tauri/tauri.build.conf.json`, which generates the third-party notices first and bundles them. A plain `pnpm tauri build` has no notices, and About cannot open them |
 
 FND-01 creates these scripts, except `fetch-deps` (FND-05), `bindings` (FND-06), `check-licenses`, `third-party-licenses` and `build` (FND-09), and `check` (a later build chore); this table is their contract. A change to a command updates this table in the same pull request.
