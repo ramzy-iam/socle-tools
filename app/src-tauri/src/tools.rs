@@ -11,7 +11,7 @@ use socle_sidecar::{Pins, Runner, Tool};
 use tauri::{App, Manager, State};
 use ts_rs::TS;
 
-use crate::components;
+use crate::{components, js_runtime};
 
 #[derive(Debug, Serialize, TS)]
 pub struct ToolInfo {
@@ -45,6 +45,7 @@ pub fn start(app: &App) -> anyhow::Result<()> {
     let bundled_yt_dlp = pins.version(Tool::YtDlp).map(str::to_owned);
     let runner = runner(pins)?;
     components::start(app, runner.clone(), bundled_yt_dlp.as_deref());
+    js_runtime::start(app, runner.clone());
     sidecar::set_runner(runner);
     let registry = Registry::builtin().context("cannot list the operations")?;
     // Shared with the job queue (`jobs::start`).

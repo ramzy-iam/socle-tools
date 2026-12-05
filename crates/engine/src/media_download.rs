@@ -61,6 +61,10 @@ const BEST_UP_TO_1080: &str = "bv*[height<=?1080][ext=mp4]+ba[ext=m4a]/b[height<
 /// The best sound, whatever container the site gives, made MP3 afterwards.
 const BEST_AUDIO: &str = "ba/b";
 
+/// The sites (yt-dlp's `extractor_key`) whose videos yt-dlp reads in full only with a JavaScript
+/// runtime (DL-03). Without one, yt-dlp still describes the video, with fewer formats.
+const NEEDS_JS_RUNTIME: [&str; 1] = ["Youtube"];
+
 /// The quality to download: the best up to 1080p, the sound only, or one height the video offers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Quality {
@@ -156,6 +160,9 @@ pub struct DownloadInfo {
     pub has_video: bool,
     /// One per picture height the video offers, highest first.
     pub qualities: Vec<DownloadQuality>,
+    /// True when the site needs the JavaScript runtime and it is not installed: the interface
+    /// offers it, with its size, before downloading.
+    pub needs_js_runtime: bool,
 }
 
 /// One height a video offers, or its sound, with the size of what downloading it would give.
@@ -305,7 +312,7 @@ pub async fn analyze_link(url: &str, temporary: &Path) -> Result<DownloadInfo, O
     };
     let described = described?;
     let link = link.to_owned();
-    tokio::task::spawn_blocking(move || {
+    let mut info = tokio::task::spawn_blocking(move || {
         let thumbnail = read_thumbnail(folder.path());
         download_info(link, &described, thumbnail)
     })
@@ -313,7 +320,11 @@ pub async fn analyze_link(url: &str, temporary: &Path) -> Result<DownloadInfo, O
     .map_err(|error| {
         tracing::error!(operation = ID, error = %error, "link description not read");
         OpError::new(JOB_FAILED)
-    })?
+    })??;
+    if info.needs_js_runtime && sidecar::js_runtime_ready().await {
+        info.needs_js_runtime = false;
+    }
+    Ok(info)
 }
 
 fn analysis_folder(temporary: &Path) -> Result<tempfile::TempDir, OpError> {
@@ -568,6 +579,10 @@ fn download_info(
     } else {
         described.formats.iter().any(Format::has_video)
     };
+    let needs_js_runtime = described
+        .extractor_key
+        .as_deref()
+        .is_some_and(|key| NEEDS_JS_RUNTIME.contains(&key));
     let site = described
         .webpage_url_domain
         .map(|domain| domain.trim_start_matches("www.").to_owned())
@@ -581,6 +596,7 @@ fn download_info(
         thumbnail,
         has_video,
         qualities: qualities(&described.formats, described.duration),
+        needs_js_runtime,
     })
 }
 
@@ -926,6 +942,21 @@ mod tests {
             .map(|quality| quality.height)
             .collect();
         assert_eq!(heights, [Some(720), Some(360), None]);
+    }
+
+    #[test]
+    fn a_site_that_needs_the_runtime_is_reported() {
+        let fixture = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/sidecar/yt-dlp-youtube-without-runtime.json"
+        );
+        let youtube = fs::read_to_string(fixture).unwrap();
+        let info = download_info(String::new(), &youtube, None).unwrap();
+        assert!(info.needs_js_runtime);
+
+        let other = json!({ "title": "Clip", "extractor_key": "Vimeo", "formats": [] });
+        let info = download_info(String::new(), &other.to_string(), None).unwrap();
+        assert!(!info.needs_js_runtime);
     }
 
     #[test]

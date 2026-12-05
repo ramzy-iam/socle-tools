@@ -19,6 +19,9 @@ export const commands = {
   clear_finished: () => invoke<null>('clear_finished'),
   reveal_in_folder: (path: string) => invoke<null>('reveal_in_folder', { path }),
   analyze_link: (url: string) => invoke<DownloadInfo>('analyze_link', { url }),
+  get_js_runtime: () => invoke<JsRuntimeStatus>('get_js_runtime'),
+  install_js_runtime: () => invoke<JsRuntimeStatus>('install_js_runtime'),
+  cancel_js_runtime_install: () => invoke<null>('cancel_js_runtime_install'),
   list_tools: () => invoke<Array<ToolInfo>>('list_tools'),
   get_storage_usage: () => invoke<StorageUsage>('get_storage_usage'),
   clear_storage: (category: StorageCategoryId) => invoke<StorageUsage>('clear_storage', { category }),
@@ -30,6 +33,7 @@ export const events = {
   job_item_state: (handler: (payload: JobItemState) => void) => listen<JobItemState>('job-item-state', (event) => handler(event.payload)),
   job_done: (handler: (payload: JobDone) => void) => listen<JobDone>('job-done', (event) => handler(event.payload)),
   job_failed: (handler: (payload: JobFailed) => void) => listen<JobFailed>('job-failed', (event) => handler(event.payload)),
+  js_runtime_progress: (handler: (payload: JsRuntimeProgress) => void) => listen<JsRuntimeProgress>('js-runtime-progress', (event) => handler(event.payload)),
 };
 
 export type AudioFormat = "mp3" | "m4a" | "wav";
@@ -77,7 +81,12 @@ has_video: boolean,
 /**
  * One per picture height the video offers, highest first.
  */
-qualities: Array<DownloadQuality>, };
+qualities: Array<DownloadQuality>, 
+/**
+ * True when the site needs the JavaScript runtime and it is not installed: the interface
+ * offers it, with its size, before downloading.
+ */
+needs_js_runtime: boolean, };
 
 /**
  * One height a video offers, or its sound, with the size of what downloading it would give.
@@ -171,6 +180,28 @@ export type JobProgress = { job_id: string, items: Array<ItemProgress>, };
  * The state of a job (ARCHITECTURE §5.3).
  */
 export type JobState = "queued" | "running" | "done" | "failed" | "cancelled";
+
+/**
+ * Sent while the runtime downloads, a few times a second, and once complete.
+ */
+export type JsRuntimeProgress = { received_bytes: number, total_bytes: number, };
+
+/**
+ * The JavaScript runtime some sites need (DL-03), as the interface shows it before asking.
+ */
+export type JsRuntimeStatus = { 
+/**
+ * Set once installed; empty again once Settings → Storage removed it.
+ */
+installed_version: string | null, 
+/**
+ * The size of the download, shown before asking.
+ */
+download_bytes: number, 
+/**
+ * The space it takes once installed.
+ */
+installed_bytes: number, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 

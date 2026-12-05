@@ -32,6 +32,8 @@ export const ERROR_CODES = [
   'download-failed',
   'link-unsupported',
   'link-private',
+  'component-download-failed',
+  'component-damaged',
   'tool-missing',
   'job-failed',
   'operation-panicked',

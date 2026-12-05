@@ -102,7 +102,7 @@ fn update(
 }
 
 /// The error with its causes, which `Display` alone leaves out.
-fn chain(error: NetError) -> String {
+pub(crate) fn chain(error: NetError) -> String {
     format!("{:#}", anyhow::Error::new(error))
 }
 

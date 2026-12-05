@@ -122,6 +122,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
       thumbnail: null,
       has_video: true,
       qualities: [],
+      needs_js_runtime: false,
     } satisfies EngineDownloadInfo)
     commands.get_settings.mockResolvedValue(SETTINGS_VIEW)
     commands.set_settings.mockResolvedValue(SETTINGS_VIEW)
@@ -284,6 +285,7 @@ describe('DL-01: the link analysis crosses the bridge as typed values', () => {
       thumbnail: 'data:image/jpeg;base64,AAAA',
       has_video: true,
       qualities: [{ id: '1080', height: 1080, format: 'MP4', size_bytes: 310_000_000 }],
+      needs_js_runtime: false,
     } satisfies EngineDownloadInfo)
 
     const analysis = await createTauriApi(createMockApi()).analyze_link(

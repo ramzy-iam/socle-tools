@@ -7,6 +7,7 @@ mod components;
 mod dialogs;
 mod files;
 mod jobs;
+mod js_runtime;
 mod licenses;
 mod links;
 mod locales;
