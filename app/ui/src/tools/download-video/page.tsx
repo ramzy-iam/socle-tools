@@ -7,7 +7,6 @@ import { Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { api, type DownloadQuality, type EngineError, type LinkAnalysis } from '@/lib/api/api'
-import type { VideoQuality } from '@/lib/bindings'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
@@ -15,7 +14,7 @@ import type { Translator } from '@/lib/i18n/messages'
 import { useSettingsStore } from '@/lib/stores/settings'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTimestamp } from './format'
-import { offeredQualities, qualityLabelKey } from './qualities'
+import { qualityLabelKey, recommendedQualityId, sortQualities } from './qualities'
 import { useDownloadJob } from './use-download-job'
 
 function qualityTitle(quality: DownloadQuality, translator: Translator): string {
@@ -32,7 +31,7 @@ function qualityDetail(quality: DownloadQuality, translator: Translator): string
   }
   return translator.t('download-quality-resolution', {
     height: String(quality.height),
-    format: quality.format,
+    format: quality.format.toUpperCase(),
   })
 }
 
@@ -52,10 +51,6 @@ function actionLabel(quality: DownloadQuality | null, translator: Translator): s
     : translator.t('download-action-no-size', { quality: title })
 }
 
-function downloadQuality(quality: DownloadQuality): VideoQuality {
-  return quality.height === null ? 'audio-only' : 'best-1080'
-}
-
 function messageFor(error: EngineError, translator: Translator): string {
   return translator.t(errorMessageKey(error.code), errorArgs(error))
 }
@@ -71,9 +66,15 @@ export function DownloadVideoPage() {
   const [showReminder, setShowReminder] = useState(false)
 
   const info = analysis?.ok ? analysis.info : null
-  const qualities = info ? offeredQualities(info.qualities) : []
-  const recommendedId = qualities.find((quality) => quality.height !== null)?.id ?? null
-  const selected = qualities.find((quality) => quality.id === selectedId) ?? qualities[0] ?? null
+  const qualities = info ? sortQualities(info.qualities) : []
+  const recommendedId = recommendedQualityId(qualities)
+  const bestVideo = qualities.find((quality) => quality.height !== null) ?? null
+  const smallestId = qualities.filter((quality) => quality.height !== null).at(-1)?.id ?? null
+  const selected =
+    qualities.find((quality) => quality.id === selectedId) ??
+    qualities.find((quality) => quality.id === recommendedId) ??
+    qualities[0] ??
+    null
 
   async function analyse(value: string): Promise<void> {
     const link = value.trim()
@@ -85,7 +86,7 @@ export function DownloadVideoPage() {
     try {
       const result = await api.analyze_link(link)
       setAnalysis(result)
-      setSelectedId(result.ok ? (offeredQualities(result.info.qualities)[0]?.id ?? null) : null)
+      setSelectedId(result.ok ? recommendedQualityId(result.info.qualities) : null)
       if (result.ok && !useSettingsStore.getState().settings.downloadReminderSeen) {
         setShowReminder(true)
         useSettingsStore.getState().update({ downloadReminderSeen: true })
@@ -163,11 +164,11 @@ export function DownloadVideoPage() {
             <div className="flex min-w-0 flex-col gap-1.5">
               <b className="text-md font-semibold">{info.title}</b>
               <span className="text-muted-foreground">
-                {selected && selected.height !== null
+                {bestVideo
                   ? t('download-meta', {
                       site: info.site,
                       duration: formatDuration(info.durationSeconds, translator),
-                      quality: qualityTitle(selected, translator),
+                      quality: qualityTitle(bestVideo, translator),
                     })
                   : t('download-meta-audio', {
                       site: info.site,
@@ -218,6 +219,9 @@ export function DownloadVideoPage() {
                         {t('download-recommended')}
                       </span>
                     ) : null}
+                    {quality.id === smallestId ? (
+                      <span className="text-xs text-muted-foreground">{t('download-smallest')}</span>
+                    ) : null}
                     {quality.sizeBytes === null ? null : (
                       <span className="min-w-16 text-end font-mono text-xs">
                         {formatBytes(quality.sizeBytes, translator)}
@@ -256,7 +260,7 @@ export function DownloadVideoPage() {
               disabled={!selected || download.running}
               onClick={() => {
                 if (selected) {
-                  void download.start(info.url, info.title, downloadQuality(selected))
+                  void download.start(info.url, info.title, selected.id)
                 }
               }}
             >

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { api, type Job } from '@/lib/api/api'
-import type { MediaDownloadOptions, VideoQuality } from '@/lib/bindings'
+import type { MediaDownloadOptions } from '@/lib/bindings'
 import { loadJobs } from '@/lib/api/bridge'
 import { useJobsStore } from '@/lib/stores/jobs'
 
@@ -15,7 +15,7 @@ export function useDownloadJob() {
     ),
   )
 
-  const start = useCallback(async (url: string, title: string, quality: VideoQuality) => {
+  const start = useCallback(async (url: string, title: string, quality: string) => {
     const options = { quality } satisfies MediaDownloadOptions
     const started = await api.start_job({
       toolId: 'download-video',

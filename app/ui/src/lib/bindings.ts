@@ -54,7 +54,7 @@ export type ConvertOptions = { format?: Format, quality?: number,
 background?: string, keep_metadata?: boolean, };
 
 /**
- * What a link shows before it is downloaded (DL-01), and the qualities DL-05 will offer.
+ * What a link shows before it is downloaded, and the qualities it offers.
  */
 export type DownloadInfo = { url: string, title: string, 
 /**
@@ -176,7 +176,11 @@ export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in
 
 export type MediaConvertOptions = { format?: VideoFormat, };
 
-export type MediaDownloadOptions = { quality?: VideoQuality, };
+export type MediaDownloadOptions = { 
+/**
+ * `best-1080` (the default), `audio-only`, or the id of a height the video offers (`"720"`).
+ */
+quality?: string, };
 
 export type MergeOptions = { 
 /**
@@ -289,8 +293,3 @@ export type VideoFormat = "mp4" | "mov" | "mkv" | "avi" | "webm";
  * A ready-made compression recipe for where the video will be sent (ARCHITECTURE §8).
  */
 export type VideoPreset = "whatsapp" | "discord" | "email" | "smaller";
-
-/**
- * The quality to download. DL-04 adds the sound only, DL-05 the heights the video offers.
- */
-export type VideoQuality = "best-1080" | "audio-only";

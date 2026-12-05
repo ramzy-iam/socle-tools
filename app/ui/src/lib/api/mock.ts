@@ -122,12 +122,12 @@ const DOWNLOAD_SITES: Record<string, string> = {
 }
 
 const MOCK_QUALITIES: DownloadQuality[] = [
-  { id: '2160', height: 2160, format: 'MP4', sizeBytes: 1_900_000_000 },
-  { id: '1440', height: 1440, format: 'MP4', sizeBytes: 880_000_000 },
-  { id: '1080', height: 1080, format: 'MP4', sizeBytes: 310_000_000 },
-  { id: '720', height: 720, format: 'MP4', sizeBytes: 150_000_000 },
-  { id: '480', height: 480, format: 'MP4', sizeBytes: 72_000_000 },
-  { id: 'audio-only', height: null, format: 'MP3', sizeBytes: 5_000_000 },
+  { id: '2160', height: 2160, format: 'mp4', sizeBytes: 1_900_000_000 },
+  { id: '1440', height: 1440, format: 'mp4', sizeBytes: 880_000_000 },
+  { id: '1080', height: 1080, format: 'mp4', sizeBytes: 310_000_000 },
+  { id: '720', height: 720, format: 'mp4', sizeBytes: 150_000_000 },
+  { id: '480', height: 480, format: 'mp4', sizeBytes: 72_000_000 },
+  { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
 ]
 
 const PERMISSION_KINDS = ['process-files', 'download']
