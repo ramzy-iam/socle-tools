@@ -59,7 +59,7 @@ As a user, I save only the sound of an online video as MP3, so that I listen to 
 Refs: PLAN §4
 
 ### DL-05 Choose quality and format
-Release: 0.1 · Persona: everyone · Status: in progress · Depends on: DL-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-01
 
 As a user, I pick the quality and format among those available, so that I save space or get the best image.
 
