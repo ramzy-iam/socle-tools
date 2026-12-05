@@ -15,6 +15,8 @@ const FONTS = path.join('app', 'ui', 'src', 'assets', 'fonts')
 const SIDECARS = path.join('deps', 'sidecars.json')
 // C libraries linked into the app itself; cargo-about only sees Rust crates.
 const LIBRARIES = path.join('deps', 'libraries.json')
+// The JavaScript runtime the app downloads the first time a site needs it (DL-03).
+const JS_RUNTIME = path.join('deps', 'deno.json')
 // The source of the sidecars is published with their binaries (ARCHITECTURE §8).
 const DEPS_RELEASE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/tag\/deps-\d{4}-\d{2}-\d{2}$/
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)([.-]|$)/i
@@ -27,6 +29,7 @@ function main() {
     version: readJson(path.join(ROOT, 'package.json')).version,
     sidecars: sidecarNotices(ROOT),
     libraries: libraryNotices(ROOT),
+    downloaded: downloadedNotices(ROOT),
     fonts: fontNotices(ROOT),
     npm: npmNotices(npmPackages({ productionOnly: true })),
     rust: rustNotices(),
@@ -35,7 +38,7 @@ function main() {
   console.log(`Wrote ${path.relative(ROOT, OUTPUT)}`)
 }
 
-function render({ version, sidecars, libraries, fonts, npm, rust }) {
+function render({ version, sidecars, libraries, downloaded, fonts, npm, rust }) {
   return [
     `Socle Tools ${version}: third-party licences`,
     '',
@@ -43,6 +46,7 @@ function render({ version, sidecars, libraries, fonts, npm, rust }) {
     'It includes the components below, each under its own licence, reproduced here.',
     section('Programs bundled with the app', sidecars),
     section('Libraries built into the app', libraries),
+    section('Programs downloaded when a site needs them', downloaded),
     section('Fonts', fonts),
     section('Interface libraries (npm)', npm),
     section('Rust crates', rust),
@@ -90,6 +94,12 @@ function requiredField(file, entry, field) {
   const value = entry[field]
   if (typeof value !== 'string' || value === '') throw new Error(`${file}: an entry has no ${field}`)
   return value
+}
+
+// Not in the installer, but the app fetches it from its publisher and runs it.
+function downloadedNotices(root) {
+  const file = path.join(root, JS_RUNTIME)
+  return listedComponent(root, file, readJson(file))
 }
 
 function libraryNotices(root) {
@@ -159,7 +169,16 @@ function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 }
 
-module.exports = { OUTPUT, DEPS_RELEASE, render, sidecarNotices, libraryNotices, fontNotices, npmNotices }
+module.exports = {
+  OUTPUT,
+  DEPS_RELEASE,
+  render,
+  sidecarNotices,
+  libraryNotices,
+  downloadedNotices,
+  fontNotices,
+  npmNotices,
+}
 
 if (require.main === module) {
   try {
