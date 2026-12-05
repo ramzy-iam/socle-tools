@@ -2,6 +2,8 @@
 // runner puts its own options first; the fake skips them up to the first word it knows:
 //
 //   echo <output>                  writes its whole argument list to <output>, as JSON
+//   print-args …                   prints its whole argument list on standard output, as JSON,
+//                                  whatever follows (for yt-dlp, which gets no output file)
 //   replay <stdout> <stderr>       prints <stderr> to standard error, then <stdout> to standard
 //                                  output, as FFmpeg does with `-progress pipe:1`
 //   tree <heartbeat>               starts a child that writes to <heartbeat> every 20 ms, then
@@ -17,7 +19,15 @@ use std::process::{Command, ExitCode};
 use std::time::Duration;
 use std::{env, fs, thread};
 
-const MODES: &[&str] = &["echo", "replay", "tree", "beat", "fail", "refuse"];
+const MODES: &[&str] = &[
+    "echo",
+    "print-args",
+    "replay",
+    "tree",
+    "beat",
+    "fail",
+    "refuse",
+];
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -28,6 +38,7 @@ fn main() -> ExitCode {
     let params: Vec<PathBuf> = args[start + 1..].iter().map(PathBuf::from).collect();
     let result = match (args[start].as_str(), params.as_slice()) {
         ("echo", [output]) => echo(&args, output),
+        ("print-args", _) => print_args(&args),
         ("replay", [stdout, stderr]) => replay(stdout, stderr),
         ("tree", [heartbeat]) => tree(heartbeat),
         ("beat", [heartbeat]) => beat(heartbeat),
@@ -46,6 +57,10 @@ fn main() -> ExitCode {
 
 fn echo(args: &[String], output: &Path) -> io::Result<()> {
     fs::write(output, serde_json::to_vec(args)?)
+}
+
+fn print_args(args: &[String]) -> io::Result<()> {
+    writeln!(io::stdout(), "{}", serde_json::to_string(args)?)
 }
 
 fn replay(stdout: &Path, stderr: &Path) -> io::Result<()> {

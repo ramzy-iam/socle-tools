@@ -16,6 +16,7 @@ tauri-plugin-opener = "2.7.3"
 anyhow = "1.0.105"
 base64 = "0.23.1"
 fast_image_resize = { version = "6.2.0", features = ["image"] }
+flate2 = "1.1.11"
 fluent-bundle = "0.16.0"
 fs4 = "1.1.0"
 image = { version = "0.25.10", default-features = false, features = ["avif", "bmp", "gif", "jpeg", "png", "rayon", "tiff", "webp"] }
@@ -55,6 +56,8 @@ unic-langid = "0.9.6"
 # The system's certificate store (platform-verifier), not a bundled root list.
 ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 windows = "0.62.2"
+# Reads the Deno zip; deflate through flate2, already in the tree.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
@@ -139,19 +140,41 @@ pub(crate) async fn verified_program(
     expected: &str,
     tool: Tool,
 ) -> Result<PathBuf, SidecarError> {
-    let path = program.clone();
-    let actual = tokio::task::spawn_blocking(move || sha256(&path))
+    let actual = sha256_of(program.clone())
         .await
-        .map_err(|error| SidecarError::Io {
-            tool,
-            source: io::Error::other(error),
-        })?
         .map_err(|source| SidecarError::Missing { tool, source })?;
     if actual != expected {
         tracing::warn!(%tool, "sidecar refused: SHA-256 does not match its pin");
         return Err(SidecarError::Unverified { tool });
     }
     Ok(program)
+}
+
+/// The SHA-256 of a file, read off the async runtime.
+pub(crate) async fn sha256_of(path: PathBuf) -> io::Result<String> {
+    tokio::task::spawn_blocking(move || sha256(&path))
+        .await
+        .map_err(io::Error::other)?
+}
+
+/// The value of yt-dlp's `--js-runtimes`, which only the runner sets, never an operation (it is
+/// not in [`YT_DLP_OPTIONS`]): `deno:` and the absolute path of the verified program, which
+/// yt-dlp splits at the first colon. Anything else is refused.
+pub(crate) fn js_runtime_value(program: &Path) -> Result<OsString, SidecarError> {
+    let refuse = |reason| SidecarError::UnsafeArguments {
+        tool: Tool::YtDlp,
+        reason,
+    };
+    if !program.is_absolute() {
+        return Err(refuse("the JavaScript runtime path is not absolute"));
+    }
+    let deno = format!("deno{}", std::env::consts::EXE_SUFFIX);
+    if program.file_name() != Some(deno.as_ref()) {
+        return Err(refuse("the JavaScript runtime is not Deno"));
+    }
+    let mut value = OsString::from("deno:");
+    value.push(program.as_os_str());
+    Ok(value)
 }
 
 fn sha256(path: &Path) -> io::Result<String> {
@@ -338,6 +361,31 @@ mod tests {
         }
         assert!(refused(&yt_dlp(&[]).link(link).arg("--exec")));
         assert!(refused(&Invocation::new(Tool::Ffmpeg).arg("-i").link(link)));
+    }
+
+    #[test]
+    fn only_the_runner_gives_yt_dlp_a_javascript_runtime_and_only_deno_by_its_absolute_path() {
+        let link = "https://www.example.org/watch?v=1";
+        let deno = absolute(&format!("deno{}", std::env::consts::EXE_SUFFIX));
+        let from_operation = yt_dlp(&["--js-runtimes", "node"]).link(link);
+        assert!(refused(&from_operation), "an operation may not choose one");
+
+        let mut expected = OsString::from("deno:");
+        expected.push(deno.as_os_str());
+        assert_eq!(js_runtime_value(&deno).unwrap(), expected);
+        for program in [
+            PathBuf::from(format!("deno{}", std::env::consts::EXE_SUFFIX)),
+            absolute("node"),
+            absolute("deno.cmd"),
+        ] {
+            assert!(
+                matches!(
+                    js_runtime_value(&program),
+                    Err(SidecarError::UnsafeArguments { .. })
+                ),
+                "{program:?} was accepted"
+            );
+        }
     }
 
     #[test]

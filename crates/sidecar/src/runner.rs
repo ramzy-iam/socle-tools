@@ -11,7 +11,7 @@ use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::error::{LinkProblem, SidecarError};
-use crate::guard::{check_arguments, verified_program};
+use crate::guard::{check_arguments, js_runtime_value, sha256_of, verified_program};
 use crate::invocation::Invocation;
 use crate::pins::Pins;
 use crate::progress::{FfmpegProgress, YT_DLP_PROGRESS_PREFIX, YtDlpProgress, duration_seconds};
@@ -29,6 +29,7 @@ pub struct Runner {
     pins: Pins,
     naming: Naming,
     downloaded: Arc<Mutex<BTreeMap<Tool, Downloaded>>>,
+    js_runtime: Arc<Mutex<Option<Downloaded>>>,
 }
 
 /// A version of a tool downloaded after the app was installed (ARCHITECTURE §6.2), with the
@@ -58,6 +59,7 @@ impl Runner {
             pins,
             naming: Naming::Bundled,
             downloaded: Arc::default(),
+            js_runtime: Arc::default(),
         }
     }
 
@@ -69,6 +71,7 @@ impl Runner {
             pins,
             naming: Naming::Fetched,
             downloaded: Arc::default(),
+            js_runtime: Arc::default(),
         }
     }
 
@@ -81,6 +84,22 @@ impl Runner {
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         downloaded.insert(tool, Downloaded { program, sha256 });
+    }
+
+    /// Gives yt-dlp the JavaScript runtime at `program` (Deno) from its next start on, as long as
+    /// its SHA-256 is `sha256`, checked before every start. The caller takes the SHA-256 from the
+    /// pin compiled into the app, never from the file.
+    pub fn use_js_runtime(&self, program: PathBuf, sha256: String) {
+        *self
+            .js_runtime
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Downloaded { program, sha256 });
+    }
+
+    /// Whether yt-dlp's next start gets a JavaScript runtime: one was given and its file still
+    /// matches its SHA-256.
+    pub async fn js_runtime_ready(&self) -> bool {
+        self.verified_js_runtime().await.is_some()
     }
 
     /// Runs the tool to its end. `on_progress` receives a percentage that only grows, 100 once
@@ -181,6 +200,11 @@ impl Runner {
         if tool == Tool::YtDlp {
             let ffmpeg = self.verified(Tool::Ffmpeg).await?;
             leading.extend([OsString::from("--ffmpeg-location"), ffmpeg.into_os_string()]);
+            // After `--no-js-runtimes`, so that this runtime is the only one yt-dlp may use.
+            if let Some(runtime) = self.verified_js_runtime().await {
+                let value = js_runtime_value(&runtime)?;
+                leading.extend([OsString::from("--js-runtimes"), value]);
+            }
         }
         spawn(program, &leading, invocation).map_err(|source| SidecarError::Start { tool, source })
     }
@@ -208,6 +232,31 @@ impl Runner {
             .sha256(tool)
             .ok_or(SidecarError::NotPinned { tool })?;
         verified_program(self.program(tool), pin, tool).await
+    }
+
+    /// The JavaScript runtime when one was given and its file still matches its SHA-256. A
+    /// runtime removed (Settings → Storage) or altered is not used, and yt-dlp runs without one.
+    async fn verified_js_runtime(&self) -> Option<PathBuf> {
+        let runtime = self
+            .js_runtime
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()?;
+        match sha256_of(runtime.program.clone()).await {
+            Ok(actual) if actual == runtime.sha256 => Some(runtime.program),
+            Ok(_) => {
+                tracing::warn!("JavaScript runtime refused: SHA-256 does not match its pin");
+                None
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                tracing::info!("JavaScript runtime removed; yt-dlp runs without one");
+                None
+            }
+            Err(error) => {
+                tracing::warn!(error = %error, "JavaScript runtime not checked; yt-dlp runs without one");
+                None
+            }
+        }
     }
 
     fn program(&self, tool: Tool) -> PathBuf {

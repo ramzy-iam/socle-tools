@@ -1,5 +1,6 @@
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
+use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread;
@@ -20,6 +21,11 @@ const FIRST_RETRY_DELAY: Duration = Duration::from_secs(2);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// A connection that sends nothing for this long is dropped and tried again.
 const READ_TIMEOUT: Duration = Duration::from_secs(60);
+const CHUNK_BYTES: usize = 64 * 1024;
+
+/// Told the bytes in the partial file after each chunk; `Break` stops the download, which keeps
+/// what it received so that the next one resumes.
+pub(crate) type OnProgress<'a> = &'a mut dyn FnMut(u64) -> ControlFlow<()>;
 
 /// Fetches over HTTPS only (ARCHITECTURE §12): every address, and every redirect, must be
 /// `https`. Certificates are checked against the system's own store, so that a computer whose
@@ -84,15 +90,22 @@ impl Client {
 
     /// Downloads `size` bytes into `part`, resuming what an earlier try left there (ARCHITECTURE
     /// §10.2). Each address is tried a few times with growing delays, then the next one.
-    pub(crate) fn download(&self, urls: &[String], part: &Path, size: u64) -> Result<(), NetError> {
+    pub(crate) fn download(
+        &self,
+        urls: &[String],
+        part: &Path,
+        size: u64,
+        on_progress: OnProgress<'_>,
+    ) -> Result<(), NetError> {
         let mut last_error = NetError::NoUrl;
         for url in urls {
             for attempt in 0..ATTEMPTS {
                 if attempt > 0 {
                     thread::sleep(FIRST_RETRY_DELAY * 2_u32.pow(attempt - 1));
                 }
-                match self.download_from(url, part, size) {
+                match self.download_from(url, part, size, on_progress) {
                     Ok(()) => return Ok(()),
+                    Err(NetError::Cancelled) => return Err(NetError::Cancelled),
                     // Asking again will not make the address https.
                     Err(error @ NetError::InsecureUrl { .. }) => {
                         tracing::warn!(error = %error, "download address refused");
@@ -109,7 +122,13 @@ impl Client {
         Err(last_error)
     }
 
-    fn download_from(&self, url: &str, part: &Path, size: u64) -> Result<(), NetError> {
+    fn download_from(
+        &self,
+        url: &str,
+        part: &Path,
+        size: u64,
+        on_progress: OnProgress<'_>,
+    ) -> Result<(), NetError> {
         self.check_url(url)?;
         let mut offset = partial_length(part)?;
         if offset > size {
@@ -150,12 +169,24 @@ impl Client {
         let expected = size - offset;
         // One byte more than expected is read, so that a longer answer is noticed.
         let mut body = response.into_body().into_reader().take(expected + 1);
-        let received = io::copy(&mut body, &mut file).map_err(|source| NetError::Transfer {
-            url: url.to_owned(),
-            source,
-        })?;
+        let copied = copy(&mut body, &mut file, |received| {
+            on_progress(offset + received.min(expected))
+        });
         file.sync_all()
             .map_err(NetError::file("write a partial download"))?;
+        let received = match copied {
+            Ok(received) => received,
+            Err(CopyError::Read(source)) => {
+                return Err(NetError::Transfer {
+                    url: url.to_owned(),
+                    source,
+                });
+            }
+            Err(CopyError::Write(source)) => {
+                return Err(NetError::file("write a partial download")(source));
+            }
+            Err(CopyError::Stopped) => return Err(NetError::Cancelled),
+        };
         if received > expected {
             fs::remove_file(part).map_err(NetError::file("remove a partial download"))?;
             return Err(NetError::TooLarge {
@@ -182,6 +213,37 @@ impl Client {
         Err(NetError::InsecureUrl {
             url: url.to_owned(),
         })
+    }
+}
+
+/// Why [`copy`] stopped before the end of the answer.
+enum CopyError {
+    Read(io::Error),
+    Write(io::Error),
+    Stopped,
+}
+
+/// Copies the answer into the partial file chunk by chunk, telling `on_progress` the bytes
+/// copied so far. Returns how many were copied.
+fn copy(
+    body: &mut impl Read,
+    file: &mut File,
+    mut on_progress: impl FnMut(u64) -> ControlFlow<()>,
+) -> Result<u64, CopyError> {
+    let mut buffer = vec![0; CHUNK_BYTES];
+    let mut received = 0;
+    loop {
+        let read = match body.read(&mut buffer) {
+            Ok(0) => return Ok(received),
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(CopyError::Read(error)),
+        };
+        file.write_all(&buffer[..read]).map_err(CopyError::Write)?;
+        received += read as u64;
+        if on_progress(received).is_break() {
+            return Err(CopyError::Stopped);
+        }
     }
 }
 
