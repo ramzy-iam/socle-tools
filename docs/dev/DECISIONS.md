@@ -495,3 +495,9 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Hand test still open:** on Windows, paste a YouTube link, accept the extra download, watch its progress, cancel and resume it, then download; remove Components in Settings → Storage and check the next YouTube link offers it again (once the interface is wired).
 - **The screen asks before the extra download.** When `needs_js_runtime` is true, the download screen says "Some sites need a small extra download the first time" with its size, and offers Download or Not now. It then shows progress from `js-runtime-progress` with Cancel, analyses the link again and continues. A failure shows its message (`component-damaged` stops before any download). The interface never names the program. Settings → Storage needed no change: the part is in Components. Where: `tools/download-video/page.tsx`, `lib/api/`, `locales/`.
 - **Open point: "small" is the story's word for a 43 MB download** (98 MB installed on Windows). The size is shown, so the person decides; a lighter runtime could be weighed if this proves too heavy on slow connections.
+
+### Prototype synced to the app
+
+- **`docs/dev/prototype.html` now shows the app as of this commit**, so the maintainer can edit it by hand and the app can be resynced from it. The screens, wording and states follow `app/ui` and `locales/en/main.ftl`; the CSS tokens match `app/ui/src/styles/socle.css`.
+- **Kept as "in prototype only":** the Privacy category, the Personal details screens and the password tool (0.3), and the window mock's title bar (the app uses the system title bar). The future screens are reachable from the screens bar, not from the sidebar.
+- **Left open:** the prototype shows one representative set of states (empty, running, done, notice and error) rather than duplicating every state on every screen; storage loading and error states are not shown.
