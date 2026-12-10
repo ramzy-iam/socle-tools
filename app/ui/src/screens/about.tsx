@@ -4,12 +4,11 @@ import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/api'
+import { APP_VERSION } from '@/lib/app-version'
 import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
 import { useResolvedTheme } from '@/lib/theme'
 
-// FND-06 provides the version from the backend; the interface ships it ahead of the bindings.
-const APP_VERSION = '0.1.0'
 const REPOSITORY_URL = 'https://github.com/ramzy-iam/socle-tools'
 
 export function AboutScreen() {

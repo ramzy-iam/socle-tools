@@ -99,12 +99,12 @@ describe('criterion 1: a first launch plays the Socle animation and shows the lo
     }
   })
 
-  it('draws the brand gradient on the welcome panel only', async () => {
+  it('draws gradients on the welcome panel and the splash only', async () => {
     const gradientRules = cssRules(stylesCss).filter((rule) => bodyOf(rule).includes('gradient('))
 
     expect(gradientRules.length).toBeGreaterThan(0)
     for (const rule of gradientRules) {
-      expect(selectorOf(rule)).toContain('.welcome-stage')
+      expect(selectorOf(rule)).toMatch(/\.welcome-stage|\.splash/)
     }
 
     resetStores({ welcomeSeen: false })
