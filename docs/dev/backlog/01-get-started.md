@@ -177,7 +177,7 @@ As a user, I go back from a tool to the page that opened it, so that I never won
 Refs: PLAN §5 · ARCHITECTURE §7.1 · prototype: every tool screen
 
 ### START-14 Choose the theme from a menu
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-05
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-05
 
 As a user, I pick System, Light or Dark from one menu, in Settings and on the welcome, so that the choice is the same everywhere.
 

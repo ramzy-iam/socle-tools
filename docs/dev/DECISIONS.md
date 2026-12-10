@@ -521,3 +521,9 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **One word per action.** Every Storage row says Clear (the components row no longer says Remove), the assistant request dialog says Not now, and the empty Queue opens All tools with Browse all tools. `storage-remove*`, `assistants-request-refuse` and `queue-empty-action` are removed; the Queue reuses `home-browse-all`.
 - **The tool main button was already disabled while its job runs.** START-12 adds the test that locks it, on Compress PDF.
 - **Not done:** the welcome screen's responsive headline and the app window chrome are outside the story's screen list and keep their current sizes; no product icons exist to show per assistant, so the neutral icon is used for all.
+
+### START-14 Choose the theme from a menu
+
+- **One select menu for both choices.** The language list was generalised into `components/ui/select-menu.tsx`; `LanguageMenu` and the new `ThemeMenu` are thin wrappers, so keyboard, focus and closing behave the same. The theme toggle button and the segmented theme control are gone.
+- **Welcome theme menu is icon only**, showing the icon of the current choice (System, Sun or Moon) with the choice in its name and tooltip (`Theme: Dark`).
+- **The "more languages" note is removed** from the language menu, with its text.
