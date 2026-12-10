@@ -136,12 +136,7 @@ export function QueueScreen() {
                   {t('queue-section-finished')}
                 </h2>
                 {canClear ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ms-auto"
-                    onClick={() => void handleClear()}
-                  >
+                  <Button variant="ghost" size="sm" className="ms-auto" onClick={() => void handleClear()}>
                     {t('queue-clear-finished')}
                   </Button>
                 ) : null}
