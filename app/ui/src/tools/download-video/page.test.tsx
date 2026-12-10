@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, type DownloadQuality, type JsRuntimeStatus } from '@/lib/api/api'
+import { useSettingsStore } from '@/lib/stores/settings'
 import { mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 const LINK = 'https://www.youtube.com/watch?v=8hP9D6kZseM'
@@ -443,5 +444,32 @@ describe('criterion DL-07: clear the link field', () => {
     expect(screen.queryByText('How to build a stone wall that lasts')).toBeNull()
     expect(screen.queryAllByRole('radio')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Clear the link' })).toBeNull()
+  })
+})
+
+describe('criterion DL-FOLDER: Change picks the folder of this download', () => {
+  it('DL-FOLDER criterion 1: Change opens the folder picker and the download goes to the chosen folder', async () => {
+    const RESULTS = '/Users/amina/Results'
+    const pickFolder = vi.spyOn(api, 'pick_folder').mockResolvedValue(RESULTS)
+    mockAnalysis(ALL_QUALITIES)
+    const { router } = await openDownload()
+    submitLink(LINK)
+    await screen.findByText('How to build a stone wall that lasts')
+    expect(screen.getByText('Saved in Downloads')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+
+    expect(await screen.findByText(`Saved in ${RESULTS}, never overwritten`)).toBeTruthy()
+    expect(pickFolder).toHaveBeenCalledTimes(1)
+    expect(router.state.location.pathname).toBe('/tools/video/download-video')
+
+    const startJob = mockStartJob()
+    fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
+
+    await waitFor(() => {
+      expect(startJob).toHaveBeenCalled()
+    })
+    expect(startInput(startJob).outputFolder).toBe(RESULTS)
+    expect(useSettingsStore.getState().settings.outputFolder).toBeNull()
   })
 })
