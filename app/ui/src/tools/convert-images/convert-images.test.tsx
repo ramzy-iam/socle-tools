@@ -111,7 +111,7 @@ describe('IMG-01 convert images', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Convert \d+ images$/ }))
 
-    expect(await screen.findByText(/\d+ %/)).toBeTruthy()
+    expect(await screen.findByText(/\d+%/)).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
 
     expect(await screen.findByText('Cancelled. Nothing was written.')).toBeTruthy()
