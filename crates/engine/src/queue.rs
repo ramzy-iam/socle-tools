@@ -117,7 +117,10 @@ impl JobRecord {
     }
 
     /// Cancelled if any item was cancelled, otherwise done if any item is done, otherwise failed.
-    fn finish(&self) -> (String, JobState) {
+    /// A tool with one result per file skips the files it cannot process, so a done job counts
+    /// its failed items as skipped. A combining job gives all its items one state, so it is done
+    /// with none skipped, or failed.
+    fn finish(&self) -> (String, JobState, usize) {
         let mut job = lock(&self.job);
         let has = |wanted: fn(&ItemState) -> bool| job.items.iter().any(|item| wanted(&item.state));
         let state = if has(|state| matches!(state, ItemState::Cancelled)) {
@@ -128,7 +131,15 @@ impl JobRecord {
             JobState::Failed
         };
         job.state = state;
-        (job.id.clone(), state)
+        job.skipped = match state {
+            JobState::Done => job
+                .items
+                .iter()
+                .filter(|item| matches!(item.state, ItemState::Failed { .. }))
+                .count(),
+            _ => 0,
+        };
+        (job.id.clone(), state, job.skipped)
     }
 }
 
@@ -234,6 +245,7 @@ impl Queue {
                 tool_id: operation.id(),
                 origin,
                 state: JobState::Queued,
+                skipped: 0,
                 items: items.iter().map(queued_item).collect(),
             }),
             cancellation: CancellationToken::new(),
@@ -529,10 +541,10 @@ async fn run_job(
     if let Err(error) = forwarding.await {
         tracing::error!(error = %error, "progress forwarding stopped");
     }
-    let (job_id, state) = record.finish();
-    tracing::info!(job = %job_id, state = ?state, "job finished");
+    let (job_id, state, skipped) = record.finish();
+    tracing::info!(job = %job_id, state = ?state, skipped, "job finished");
     match state {
-        JobState::Done => (shared.events)(JobEvent::Done(JobDone { job_id })),
+        JobState::Done => (shared.events)(JobEvent::Done(JobDone { job_id, skipped })),
         JobState::Failed => (shared.events)(JobEvent::Failed(JobFailed { job_id })),
         JobState::Queued | JobState::Running | JobState::Cancelled => {}
     }
