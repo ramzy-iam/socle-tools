@@ -545,3 +545,8 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **The logo is the prototype's animated vertical Socle Tools logo**, extracted unchanged from `docs/dev/prototype.html` into `animated-tools-on-light.svg` and `animated-tools-on-dark.svg`. With reduced motion the splash shows the Socle Tools lockup, still, and the grid and corner marks do not animate.
 - **Gradients are allowed on the splash as well as the welcome**: the blueprint grid and the glow are gradients, so the test that keeps gradients off the app screens now accepts `.splash`.
 - **The version** is `APP_VERSION` in `lib/app-version.ts`, shared with About (it was a constant in About). It is still written by hand until FND-06 provides the version from the backend.
+
+### DL-07 Clear the link field
+
+- **The clear button (x) shows only while the field holds text**, as in the prototype, and puts the focus back in the field. It resets the same state typing resets (analysis, chosen quality, extra-component offer), through one function shared with the field's change handler. Where: `app/ui/src/tools/download-video/page.tsx`.
+- **Open point:** a link still being checked when the field is cleared (or edited) can still show its result when the check ends; this was already true when typing and is not changed here.

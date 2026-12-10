@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { CircleAlert, Download, FolderOpen, Link2, Play } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { CircleAlert, Download, FolderOpen, Link2, Play, X } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Alert } from '@/components/tool/alert'
 import { JobStatus } from '@/components/tool/job-status'
 import { Panel } from '@/components/tool/tool-page'
@@ -71,6 +71,7 @@ export function DownloadVideoPage() {
   const t = translator.t
   const download = useDownloadJob()
   const [url, setUrl] = useState('')
+  const linkInput = useRef<HTMLInputElement>(null)
   const [analysis, setAnalysis] = useState<LinkAnalysis | null>(null)
   const [checking, setChecking] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -158,6 +159,19 @@ export function DownloadVideoPage() {
     }
   }
 
+  function changeLink(value: string): void {
+    setUrl(value)
+    setAnalysis(null)
+    setSelectedId(null)
+    setRuntime(null)
+    setRuntimeDismissed(false)
+  }
+
+  function clearLink(): void {
+    changeLink('')
+    linkInput.current?.focus()
+  }
+
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     void analyse(url)
@@ -179,20 +193,28 @@ export function DownloadVideoPage() {
   return (
     <Page titleKey="tool-download-video-name" descriptionKey="download-video-subtitle">
       <form className="flex gap-2.5" onSubmit={submit}>
-        <div className="flex h-10 flex-1 items-center gap-2 rounded-md border border-input bg-surface px-3 text-muted-foreground shadow-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+        <div className="flex h-10 flex-1 items-center gap-2 rounded-md border border-input bg-surface ps-3 pe-1 text-muted-foreground shadow-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <Link2 className="size-4 flex-none" aria-hidden />
           <input
+            ref={linkInput}
             aria-label={t('download-link-label')}
+            placeholder={t('download-link-placeholder')}
             value={url}
             onChange={(event) => {
-              setUrl(event.target.value)
-              setAnalysis(null)
-              setSelectedId(null)
-              setRuntime(null)
-              setRuntimeDismissed(false)
+              changeLink(event.target.value)
             }}
             className="min-w-0 flex-1 bg-transparent text-foreground outline-none"
           />
+          {url.length > 0 ? (
+            <button
+              type="button"
+              aria-label={t('download-link-clear')}
+              onClick={clearLink}
+              className="flex size-7 flex-none items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          ) : null}
         </div>
         <Button type="button" variant="outline" disabled={checking} onClick={() => void paste()}>
           {t('download-paste')}

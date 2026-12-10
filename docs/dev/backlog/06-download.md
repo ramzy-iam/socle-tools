@@ -81,7 +81,7 @@ _Acceptance criteria are written when this version starts._
 Refs: PLAN §4
 
 ### DL-07 Clear the link field
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-01
 
 As a user, I empty the link field in one click, so that I can paste another link quickly.
 

@@ -123,6 +123,8 @@ extract-audio-action = Extraire l'audio
 
 download-video-subtitle = Depuis YouTube, TikTok, Instagram, Facebook, X, Vimeo…
 download-link-label = Lien de la vidéo
+download-link-placeholder = Collez le lien d'une page vidéo
+download-link-clear = Effacer le lien
 download-paste = Coller
 download-checking = Vérification du lien…
 download-audio-only = Audio seul
