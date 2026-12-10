@@ -8,9 +8,11 @@ import { useAssistantsStore } from '@/lib/stores/assistants'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { useNavigationStore } from '@/lib/stores/navigation'
+import { useSplashStore } from '@/lib/stores/splash'
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/lib/stores/settings'
 
-// Existing screens assume the app has already been welcomed; a first-launch test opts out.
+// Existing screens assume the app has already been welcomed and the splash has played; a first-launch
+// or splash test opts out.
 export function resetStores(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): void {
   mockApi.reset()
   const settings = { ...DEFAULT_SETTINGS, welcomeSeen: true, ...overrides }
@@ -19,6 +21,7 @@ export function resetStores(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): v
   useDroppedFilesStore.getState().clear()
   useAssistantsStore.getState().reset()
   useNavigationStore.getState().reset()
+  useSplashStore.setState({ phase: 'done' })
   void api.set_settings(settings)
 }
 

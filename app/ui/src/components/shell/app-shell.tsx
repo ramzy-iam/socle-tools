@@ -14,7 +14,9 @@ import { screenLabelKey } from '@/lib/screen-label'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useNavigationStore } from '@/lib/stores/navigation'
 import { useSettingsStore } from '@/lib/stores/settings'
+import { useSplashStore } from '@/lib/stores/splash'
 import { useApplyTheme } from '@/lib/theme'
+import { Splash } from '@/screens/splash'
 import { Sidebar } from './sidebar'
 
 export function AppShell() {
@@ -33,6 +35,14 @@ export function AppShell() {
   const activeToolId = toolIdFromPath(pathname)
   const hydrated = useSettingsStore((state) => state.hydrated)
   const welcomeSeen = useSettingsStore((state) => state.settings.welcomeSeen)
+  const splashPhase = useSplashStore((state) => state.phase)
+  const finishSplash = useSplashStore((state) => state.finish)
+
+  useEffect(() => {
+    if (hydrated) {
+      useSplashStore.getState().begin(welcomeSeen)
+    }
+  }, [hydrated, welcomeSeen])
 
   useEffect(() => {
     pathnameRef.current = pathname
@@ -133,8 +143,12 @@ export function AppShell() {
     })
   }, [navigate])
 
-  if (!hydrated) {
+  if (!hydrated || splashPhase === 'pending') {
     return <div className="h-screen bg-background" />
+  }
+
+  if (splashPhase === 'playing') {
+    return <Splash onDone={finishSplash} />
   }
 
   if (!welcomeSeen && pathname !== '/welcome') {

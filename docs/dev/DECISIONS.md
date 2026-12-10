@@ -537,3 +537,11 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Waiting jobs show an empty bar, and percentages have no space.** In the Queue and in a tool's running state, a queued job renders the track alone; only a running job with an unknown value keeps the moving bar. Percentages in both locales read `48%`; the larger part of the Queue layout is left for JOB-10.
 - **Reduced motion keeps a gentle pulse.** The universal no-animation rule stays; the queue's loading bar now pulses (opacity 0.35 at mid-cycle, 1.6 s) instead of freezing, as the prototype does for its spinner and indeterminate bar.
 - **Not done:** the Queue's grouped layout, its row structure and its actions are untouched (JOB-10); the indeterminate pulse is implemented for the queue bar, the only loading indicator the app animates today.
+
+### START-11 See a splash screen when the app opens
+
+- **When it plays.** Once the settings are read, `useSplashStore.begin(welcomeSeen)` decides for this run: `welcomeSeen` true plays the splash, false goes to the welcome and no splash follows "Get started". The shell shows the splash instead of the app and then the screen at the current address (Home on a normal start). Where: `app/ui/src/lib/stores/splash.ts`, `components/shell/app-shell.tsx`, `screens/splash.tsx`.
+- **"Waits on the last frame if the app is still loading" is covered by the settings read**, the only thing the interface waits for at start: the splash begins when it ends, so nothing is left loading after the 2.8 s. If a later story adds a longer start-up task, the splash waits on it in the same place.
+- **The logo is the prototype's animated vertical Socle Tools logo**, extracted unchanged from `docs/dev/prototype.html` into `animated-tools-on-light.svg` and `animated-tools-on-dark.svg`. With reduced motion the splash shows the Socle Tools lockup, still, and the grid and corner marks do not animate.
+- **Gradients are allowed on the splash as well as the welcome**: the blueprint grid and the glow are gradients, so the test that keeps gradients off the app screens now accepts `.splash`.
+- **The version** is `APP_VERSION` in `lib/app-version.ts`, shared with About (it was a constant in About). It is still written by hand until FND-06 provides the version from the backend.

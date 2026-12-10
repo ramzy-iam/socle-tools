@@ -136,7 +136,7 @@ As a user, I drop a folder of photos or PDFs and get the tools for the files ins
 Refs: PLAN §5 · ARCHITECTURE §7.2, §12
 
 ### START-11 See a splash screen when the app opens
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-02
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-02
 
 As a user, I see a short splash while the app opens, from the second launch on, so that the start feels calm and I know it is loading.
 
