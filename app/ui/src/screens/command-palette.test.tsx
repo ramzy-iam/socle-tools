@@ -147,6 +147,21 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
   })
 })
 
+describe('PALETTE-RING', () => {
+  it('the palette search field draws no focus frame of its own', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: HOME_HEADING })
+
+    const dialog = await openPalette()
+    const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
+    const field = input.parentElement
+
+    expect(field).not.toBeNull()
+    expect(field?.className).not.toContain('focus-within:ring')
+  })
+})
+
 describe('NO-MCP: AI assistants are not part of the app', () => {
   it('NO-MCP criterion 2: the command palette has no assistant entry', async () => {
     resetStores()

@@ -625,3 +625,9 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **Rust and the generated bindings are unchanged.** The app keeps Job.origin and the assistant-activity storage category because the backend still reports them; the Queue no longer draws an Assistant label and the Storage screen filters the assistant activity category out before counting, so it is hidden in the interface only. Where: app/ui/src/lib/api/api.ts and app/ui/src/screens/storage.tsx.
 - **The prototype and the assistant logos are untouched.** The prototype still shows the assistant screens as the reference for a later return; the SVGs in app/ui/src/assets/brand/assistants/ stay as files, and no interface file imports them.
 - **Not done:** the Rust MCP commands that no screen calls stay in the backend, and the DECISIONS entries above are kept as history rather than rewritten.
+
+### Command palette search field without the green frame
+
+- **The search row no longer draws a focus frame.** The Pine `focus-within` ring around the row that wraps the input is removed, as in the prototype's `.p-search`: the field sits flush under the dialog's rounded top corners, and only the existing thin divider separates it from the results. The palette opens with the input focused, and its caret and placeholder are enough to show where typing goes. Where: `app/ui/src/components/command-palette.tsx`.
+- **Keyboard focus stays visible everywhere else** in the dialog, including the result items and the footer; only the search row changed.
+- **Not done:** no other palette styling changed, and the dialog's rounded top corners are untouched.
