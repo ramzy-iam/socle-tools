@@ -39,7 +39,7 @@ export function DroppedNotice({ toolId }: { toolId: string | null }) {
   return (
     <div
       role="status"
-      className="fixed end-6 bottom-6 z-40 flex w-[360px] items-start gap-3 rounded-[14px] border border-border bg-popover p-3.5 shadow-[var(--shadow-lg)]"
+      className="fixed end-6 bottom-6 z-40 flex w-[360px] items-start gap-3 rounded-lg border border-border bg-popover p-3.5 shadow-[var(--shadow-lg)]"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
         <Icon className="size-4" aria-hidden />
@@ -47,7 +47,7 @@ export function DroppedNotice({ toolId }: { toolId: string | null }) {
       <div className="min-w-0 flex-1">
         <b className="block font-semibold">{title}</b>
         {error === null && skipped.length > 0 ? (
-          <span className="mt-0.5 block text-[13px] break-words text-muted-foreground">
+          <span className="mt-0.5 block text-sm break-words text-muted-foreground">
             {t('dropped-notice-skipped', { count: skipped.length, names })}
           </span>
         ) : null}

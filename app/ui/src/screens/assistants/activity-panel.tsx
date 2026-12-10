@@ -70,7 +70,7 @@ export function ActivityPanel() {
                     <th
                       key={key}
                       scope="col"
-                      className="pb-2 pe-2 text-start text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground"
+                      className="pb-2 pe-2 text-start text-sm font-semibold text-muted-foreground"
                     >
                       {t(key)}
                     </th>

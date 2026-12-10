@@ -24,7 +24,7 @@ function navClass(active: boolean, collapsed: boolean): string {
     collapsed && 'justify-center px-0',
     active && 'bg-sidebar-active text-sidebar-foreground',
     active &&
-      "before:absolute before:-start-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-e-[3px] before:bg-highlight-brand before:content-['']",
+      "before:absolute before:-start-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-e-xs before:bg-highlight-brand before:content-['']",
   )
 }
 
@@ -169,7 +169,7 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
           className={
             collapsed
               ? 'mx-1.5 my-3 h-px bg-sidebar-border'
-              : 'mx-2.5 mt-4 mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-label'
+              : 'mx-2.5 mt-4 mb-1.5 text-xs font-semibold text-sidebar-label'
           }
         >
           {collapsed ? null : t('nav-tools')}

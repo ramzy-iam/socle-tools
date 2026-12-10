@@ -534,11 +534,12 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
 })
 
 describe('queue layout: empty state', () => {
-  it('says nothing is running and offers a tool', async () => {
+  it('says nothing is running and offers to browse all tools', async () => {
     resetStores()
     renderApp('/queue')
 
     expect(await screen.findByText('Nothing running')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Choose a tool' })).toBeTruthy()
+    const browse = screen.getByRole('link', { name: 'Browse all tools' })
+    expect(browse.getAttribute('href')).toBe('/tools')
   })
 })

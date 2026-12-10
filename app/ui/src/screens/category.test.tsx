@@ -14,31 +14,27 @@ const CATEGORIES = [
   {
     id: 'pdf',
     title: 'PDF',
-    description: 'Merge, split, compress and convert PDFs.',
     tools: ['merge-pdf', 'split-pdf', 'compress-pdf', 'pdf-images', 'images-pdf'],
   },
   {
     id: 'images',
     title: 'Images',
-    description: 'Convert, compress and resize photos.',
     tools: ['convert-images', 'compress-images', 'resize-images'],
   },
   {
     id: 'video',
     title: 'Video and audio',
-    description: 'Convert, compress or save a video from a link, and extract its sound.',
     tools: ['convert-video', 'compress-video', 'extract-audio', 'download-video'],
   },
 ] as const
 
 describe('UI-CATEGORY criterion 1: a category page lists its tools', () => {
-  it('shows the title, the description and one card per tool in sidebar order', async () => {
+  it('shows the title and one card per tool in sidebar order', async () => {
     for (const category of CATEGORIES) {
       resetStores()
       const { unmount } = renderApp(`/tools/${category.id}`)
 
       expect(await screen.findByRole('heading', { name: category.title })).toBeTruthy()
-      expect(screen.getByText(category.description)).toBeTruthy()
       expect(toolHrefs(category.id)).toEqual(category.tools.map((tool) => `/tools/${category.id}/${tool}`))
 
       unmount()

@@ -42,7 +42,7 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
           />
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {running ? t('job-progress', { progress }) : t('job-queued')}
           </span>
           <Button variant="outline" size="sm" className="ms-auto" onClick={onCancel}>
@@ -56,7 +56,7 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
   if (job.state === 'done') {
     const saved = job.items.filter((item) => item.state === 'done').length
     return (
-      <div className="flex items-start gap-3 rounded-lg bg-success/10 p-3 text-[13px] text-success-text">
+      <div className="flex items-start gap-3 rounded-lg bg-success/10 p-3 text-sm text-success-text">
         <CircleCheck className="mt-0.5 size-4 flex-none" aria-hidden />
         <b className="font-semibold">{t('job-done', { count: saved })}</b>
       </div>
@@ -65,7 +65,7 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
 
   if (job.state === 'cancelled') {
     return (
-      <div className="flex items-start gap-3 rounded-lg bg-muted p-3 text-[13px] text-muted-foreground">
+      <div className="flex items-start gap-3 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
         <CircleX className="mt-0.5 size-4 flex-none" aria-hidden />
         <span>{t('job-cancelled')}</span>
       </div>
@@ -76,7 +76,7 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
   const error = job.error ?? failedItem?.error ?? null
 
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-destructive/10 p-3 text-[13px] text-destructive-text">
+    <div className="flex items-start gap-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive-text">
       <CircleAlert className="mt-0.5 size-4 flex-none" aria-hidden />
       <div>
         <b className="block font-semibold">{t('job-failed-title')}</b>

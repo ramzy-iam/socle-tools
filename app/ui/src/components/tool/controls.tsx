@@ -161,7 +161,7 @@ export function TextField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       <div
@@ -215,7 +215,7 @@ export function Slider({ id, label, value, min, max, onChange, disabled }: Slide
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="flex items-center justify-between text-[13px] font-medium">
+      <label htmlFor={id} className="flex items-center justify-between text-sm font-medium">
         {label}
         <span className="font-mono text-sm">{value}</span>
       </label>
@@ -248,7 +248,7 @@ export function Slider({ id, label, value, min, max, onChange, disabled }: Slide
 export function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-2.5">
-      <legend className="mb-2.5 text-[15px] font-semibold">{title}</legend>
+      <legend className="mb-2.5 text-base font-semibold">{title}</legend>
       {children}
     </fieldset>
   )

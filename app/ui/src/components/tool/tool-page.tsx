@@ -28,7 +28,7 @@ export function Panel({ title, badge, className, children }: PanelProps) {
       )}
     >
       {title ? (
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           {title}
           {badge ? (
             <span className="ms-auto inline-flex h-[22px] items-center rounded-full bg-secondary px-2 text-sm font-semibold">
@@ -76,7 +76,7 @@ export function OutputRow({ outputFolder, onChoose }: OutputRowProps) {
 
   return (
     <>
-      <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+      <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
         <FolderOpen className="size-4 flex-none" aria-hidden />
         <span id={destinationId} className="min-w-0 truncate" title={folder ?? undefined}>
           {folder ? t('output-folder-in', { folder }) : t('output-folder')}

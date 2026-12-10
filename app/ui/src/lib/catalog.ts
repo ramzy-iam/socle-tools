@@ -29,7 +29,6 @@ export interface ToolDefinition {
 export interface CategoryDefinition {
   readonly id: string
   readonly nameKey: string
-  readonly descriptionKey: string
   readonly icon: LucideIcon
   readonly tools: readonly ToolDefinition[]
 }
@@ -39,7 +38,6 @@ export const CATEGORIES = [
   {
     id: 'pdf',
     nameKey: 'category-pdf-name',
-    descriptionKey: 'category-pdf-description',
     icon: FileText,
     tools: [
       {
@@ -89,7 +87,6 @@ export const CATEGORIES = [
   {
     id: 'images',
     nameKey: 'category-images-name',
-    descriptionKey: 'category-images-description',
     icon: Image,
     tools: [
       {
@@ -121,7 +118,6 @@ export const CATEGORIES = [
   {
     id: 'video',
     nameKey: 'category-video-name',
-    descriptionKey: 'category-video-description',
     icon: Film,
     tools: [
       {

@@ -108,7 +108,7 @@ export function PermissionsDialog({ assistant, kinds, onClose }: PermissionsDial
           </div>
 
           <div>
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <div className="mb-1.5 text-sm font-semibold text-muted-foreground">
               {t('assistants-permissions-each')}
             </div>
             <div className="flex flex-col border-t border-border">

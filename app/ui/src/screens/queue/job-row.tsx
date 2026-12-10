@@ -40,7 +40,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
   return (
     <li className="flex flex-col gap-2.5 border-t border-border px-[18px] py-4 first:border-t-0">
       <div className="flex items-center gap-3">
-        <span className={`flex size-8 shrink-0 items-center justify-center rounded-[9px] ${status.tone}`}>
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-md ${status.tone}`}>
           <status.icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
       </div>
 
       {job.state !== 'failed' && failedItems.length > 0 ? (
-        <ul className="ms-11 flex flex-col gap-1.5 text-[13px]">
+        <ul className="ms-11 flex flex-col gap-1.5 text-sm">
           {failedItems.map((item) => (
             <li key={item.path} className="flex items-center gap-2 text-destructive-text">
               <X className="size-4 shrink-0" aria-hidden />
@@ -144,7 +144,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
         </ul>
       ) : null}
 
-      <div role="status" className="ms-11 text-[13px]">
+      <div role="status" className="ms-11 text-sm">
         {rowError ? (
           <ul className="flex flex-col gap-1.5">
             <li className="flex items-center gap-2 text-destructive-text">
@@ -158,7 +158,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
       {job.state === 'done' && outputs.length > 0 ? <OutputList items={outputs} /> : null}
 
       {notices.length > 0 ? (
-        <ul className="ms-11 flex flex-col gap-1.5 text-[13px] text-muted-foreground">
+        <ul className="ms-11 flex flex-col gap-1.5 text-sm text-muted-foreground">
           {notices.map((item) => (
             <li key={item.path} className="flex items-start gap-2">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -169,7 +169,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
       ) : null}
 
       {job.state === 'failed' && job.error ? (
-        <div className="ms-11 text-[13px]">
+        <div className="ms-11 text-sm">
           <details>
             <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               {t('queue-details')}
@@ -210,7 +210,7 @@ function OutputList({ items }: { items: (JobItem & { output: string })[] }) {
   )
 
   return (
-    <div className="ms-11 text-[13px]">
+    <div className="ms-11 text-sm">
       {rows.length > VISIBLE_OUTPUTS ? (
         <details>
           <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">

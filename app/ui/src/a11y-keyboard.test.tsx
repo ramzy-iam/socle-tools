@@ -129,7 +129,7 @@ describe('criterion 1: every action is reachable with the keyboard, focus is vis
   it('leaves no focusable control inside an inert region outside the welcome screen', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: /^(Good morning|Good afternoon|Good evening)$/ })
+    await screen.findByRole('heading', { name: /^Home$/ })
 
     for (const node of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
       expect(node.closest('[inert]')).toBeNull()

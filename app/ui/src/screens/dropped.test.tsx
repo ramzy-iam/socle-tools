@@ -6,7 +6,7 @@ import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { fileNames } from '@/test/tool-helpers'
 import { renderApp, resetStores } from '@/test/render-app'
 
-const GREETING = /^(Good morning|Good afternoon|Good evening)$/
+const HOME_HEADING = /^Home$/
 
 function dropFiles(...names: string[]): void {
   const paths = names.map((name) => `C:\\Users\\you\\Documents\\${name}`)
@@ -24,7 +24,7 @@ describe('START-04 criterion 1: three PDFs dropped on Home suggest PDF tools, an
   it('suggests PDF tools for three PDFs and opens one with the three files', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('scan.pdf', 'report.pdf', 'invoice.pdf')
 
@@ -48,7 +48,7 @@ describe('START-04 criterion 2: a mix of images and videos suggests tools for ea
   it('suggests tools for each kind with the number of files concerned', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('sea.jpg', 'logo.png', 'phone.heic', 'clip.mp4', 'holiday.mov')
 
@@ -65,7 +65,7 @@ describe('dropped summary names the formats', () => {
   it('names one format, and lists mixed formats in the order they appear', async () => {
     resetStores()
     const single = renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('IMG_4012.HEIC', 'IMG_4013.HEIC')
 
@@ -74,7 +74,7 @@ describe('dropped summary names the formats', () => {
 
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('sea.jpg', 'logo.png', 'phone.heic')
 
@@ -86,7 +86,7 @@ describe('START-04 criterion 3: a file no tool supports says which kinds of file
   it('says which kinds of files are supported', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('notes.txt')
 
@@ -102,7 +102,7 @@ describe('START-04 criterion 3: a file no tool supports says which kinds of file
     ])
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('Holidays')
 
@@ -146,7 +146,7 @@ describe('START-04: a classification failure is reported, never swallowed', () =
     vi.spyOn(api, 'classify_files').mockRejectedValue('too-many-paths')
     resetStores()
     const dropped = renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     dropFiles('scan.pdf')
 

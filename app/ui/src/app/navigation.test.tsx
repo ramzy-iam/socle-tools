@@ -2,13 +2,13 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp, resetStores } from '@/test/render-app'
 
-const HOME_GREETING = /^(Good morning|Good afternoon|Good evening)$/
+const HOME_HEADING = /^Home$/
 
 describe('criterion 2: Back returns to the previous screen and names it', () => {
   it('returns to the previous screen and names it', async () => {
     resetStores()
     const { router } = renderApp('/')
-    await screen.findByRole('heading', { name: HOME_GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     await act(async () => {
       await router.navigate({
@@ -23,13 +23,13 @@ describe('criterion 2: Back returns to the previous screen and names it', () => 
 
     fireEvent.click(back)
 
-    expect(await screen.findByRole('heading', { name: HOME_GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 
   it('keeps going back through the screens already visited', async () => {
     resetStores()
     const { router } = renderApp('/')
-    await screen.findByRole('heading', { name: HOME_GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     await act(async () => {
       await router.navigate({
@@ -51,13 +51,13 @@ describe('criterion 2: Back returns to the previous screen and names it', () => 
     expect(await screen.findByRole('heading', { name: 'PDF' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
-    expect(await screen.findByRole('heading', { name: HOME_GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 
   it('shows no Back button on Home', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: HOME_GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
   })

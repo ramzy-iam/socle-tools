@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp, resetStores } from '@/test/render-app'
 
-const GREETING = /^(Good morning|Good afternoon|Good evening)$/
+const HOME_HEADING = /^Home$/
 
 async function openPalette(): Promise<HTMLElement> {
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
@@ -41,7 +41,7 @@ describe('START-03 criterion 3: Ctrl/Cmd+K opens a palette that finds tools and 
   it('also opens with Cmd+K and finds Queue and Report a problem', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     fireEvent.keyDown(window, { key: 'k', metaKey: true })
     const dialog = await screen.findByRole('dialog', { name: 'Command palette' })
@@ -114,7 +114,7 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
   it('names Home when the tool came from the palette', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     const dialog = await openPalette()
     const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
@@ -126,7 +126,7 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
     const back = screen.getByRole('button', { name: 'Back to Home' })
     fireEvent.click(back)
 
-    expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 
   it('names the category when the palette was opened on a category page', async () => {

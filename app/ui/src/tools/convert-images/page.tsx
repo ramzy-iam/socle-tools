@@ -69,7 +69,7 @@ export function ConvertImagesPage() {
           ) : null}
           {usesBackground ? (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="convert-background" className="text-[13px] font-medium">
+              <label htmlFor="convert-background" className="text-sm font-medium">
                 {t('background')}
               </label>
               <div className="flex items-center gap-2.5">

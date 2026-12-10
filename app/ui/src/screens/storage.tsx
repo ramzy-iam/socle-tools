@@ -227,7 +227,7 @@ export function StorageScreen() {
           {usage.categories.map((category) => (
             <span key={category.id} className="inline-flex items-center gap-1.5">
               <span
-                className={cn('size-2 rounded-[3px]', CATEGORY_COPY[category.id].swatch)}
+                className={cn('size-2 rounded-xs', CATEGORY_COPY[category.id].swatch)}
                 aria-hidden="true"
               />
               {t(CATEGORY_COPY[category.id].legend)}
@@ -266,7 +266,7 @@ export function StorageScreen() {
                 aria-busy={clearing}
                 className="flex items-center gap-3.5 border-t border-border py-3.5 first:border-t-0"
               >
-                <span className={cn('size-2.5 shrink-0 rounded-[3px]', copy.swatch)} aria-hidden="true" />
+                <span className={cn('size-2.5 shrink-0 rounded-xs', copy.swatch)} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{name}</p>
                   <p className="text-sm text-muted-foreground">{t(copy.description)}</p>
@@ -278,17 +278,10 @@ export function StorageScreen() {
                   variant="outline"
                   size="sm"
                   disabled={busy || cleared}
-                  aria-label={t(
-                    category.id === 'components' ? 'storage-remove-category' : 'storage-clear-category',
-                    { name },
-                  )}
+                  aria-label={t('storage-clear-category', { name })}
                   onClick={() => void clearCategory(category.id)}
                 >
-                  {clearing
-                    ? t('storage-clearing')
-                    : category.id === 'components'
-                      ? t('storage-remove')
-                      : t('storage-clear')}
+                  {clearing ? t('storage-clearing') : t('storage-clear')}
                 </Button>
               </div>
             )
@@ -301,7 +294,7 @@ export function StorageScreen() {
           <h2 className="text-base font-semibold">{t('storage-essential')}</h2>
           <div className="mt-2 flex items-center gap-3.5 py-3.5">
             <span
-              className={cn('size-2.5 shrink-0 rounded-[3px]', CATEGORY_COPY.essential.swatch)}
+              className={cn('size-2.5 shrink-0 rounded-xs', CATEGORY_COPY.essential.swatch)}
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">

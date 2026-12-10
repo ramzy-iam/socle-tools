@@ -76,7 +76,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
   it('names every button, link and field on Home and in the sidebar', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: /^(Good morning|Good afternoon|Good evening)$/ })
+    await screen.findByRole('heading', { name: /^Home$/ })
 
     const controls = Array.from(
       document.querySelectorAll<HTMLElement>(

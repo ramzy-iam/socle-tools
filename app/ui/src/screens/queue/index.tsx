@@ -83,7 +83,6 @@ export function QueueScreen() {
   return (
     <Page
       titleKey="queue-title"
-      descriptionKey="queue-description"
       back={false}
       actions={
         canClear ? (
@@ -95,13 +94,13 @@ export function QueueScreen() {
     >
       {jobs.length === 0 ? (
         <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-surface px-5 py-14 text-center text-muted-foreground ring-1 ring-border">
-          <div className="flex size-[52px] items-center justify-center rounded-[14px] bg-primary-soft text-primary-soft-foreground">
+          <div className="flex size-[52px] items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
             <List className="size-6" aria-hidden />
           </div>
           <b className="text-base text-foreground">{t('queue-empty-title')}</b>
           <span className="max-w-[42ch]">{t('queue-empty-description')}</span>
           <Button asChild variant="outline" className="mt-1">
-            <Link to="/">{t('queue-empty-action')}</Link>
+            <Link to="/tools">{t('home-browse-all')}</Link>
           </Button>
         </div>
       ) : (

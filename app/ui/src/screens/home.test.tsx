@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '@/lib/api/mock'
 import { renderApp, resetStores } from '@/test/render-app'
 
-const GREETING = /^(Good morning|Good afternoon|Good evening)$/
+const HOME_HEADING = /^Home$/
 
 async function homeField() {
   return screen.findByRole('combobox', { name: 'What do you want to do?' })
 }
 
 describe('START-03 criterion 1: Home is one place to start', () => {
-  it('shows a greeting, the drop card, the field, four shortcuts and Browse all tools', async () => {
+  it('shows the drop card, the field, four shortcuts and Browse all tools', async () => {
     resetStores()
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Drop your files here' })).toBeTruthy()
     expect(await homeField()).toBeTruthy()
 
@@ -26,7 +26,7 @@ describe('START-03 criterion 1: Home is one place to start', () => {
   it('lists every category of this version in the sidebar', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     const mainNav = screen.getByRole('navigation', { name: 'Main' })
     const categories = within(mainNav)
@@ -40,7 +40,7 @@ describe('START-03 criterion 1: Home is one place to start', () => {
   it('opens Download video from Home under the Video category', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     const shortcut = screen.getByRole('link', { name: 'Save a video from a link' })
     expect(shortcut.getAttribute('href')).toBe('/tools/video/download-video')
@@ -138,7 +138,7 @@ describe('START-04: the drop card reacts to a file drag', () => {
   it('lights the drop card while files are dragged over the window and turns it off when they leave', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     const card = screen.getByRole('heading', { name: 'Drop your files here' }).closest('section')
     expect(card?.getAttribute('data-dragging')).toBe('false')
@@ -168,13 +168,13 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
 
-    expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 
   it('names Home when the tool came from a shortcut', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     fireEvent.click(screen.getByRole('link', { name: 'Make a PDF smaller' }))
 
@@ -182,6 +182,6 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
 
-    expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 })
