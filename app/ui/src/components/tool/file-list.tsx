@@ -136,7 +136,7 @@ export function FileList({
                   {unsupported ? (
                     <span className="text-sm text-muted-foreground">{unsupported}</span>
                   ) : meta ? (
-                    <span className="text-sm text-muted-foreground">{meta}</span>
+                    <span className="text-sm tabular-nums text-muted-foreground">{meta}</span>
                   ) : null}
                 </div>
                 <button

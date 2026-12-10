@@ -64,7 +64,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex flex-wrap items-center gap-0.5 rounded-md border border-input bg-muted p-[3px]"
+      className="flex w-full flex-wrap items-center gap-0.5 rounded-md border border-input bg-muted p-[3px]"
       onKeyDown={onKeyDown}
     >
       {options.map((option, index) => {
@@ -84,8 +84,9 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
               onChange(option.value)
             }}
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
-              selected && 'border border-border bg-surface-raised text-foreground shadow-sm',
+              'inline-flex h-8 flex-auto items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
+              selected &&
+                'border border-border bg-surface-raised text-foreground shadow-sm dark:border-neutral-600 dark:bg-neutral-700 dark:font-semibold dark:text-neutral-0',
             )}
           >
             {Icon ? <Icon className="size-[15px]" aria-hidden /> : null}

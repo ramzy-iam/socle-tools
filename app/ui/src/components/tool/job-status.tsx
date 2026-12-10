@@ -32,17 +32,19 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
           aria-label={t('queue-progress-label', { tool: toolName })}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={progress}
+          aria-valuenow={running ? progress : undefined}
           aria-valuetext={running ? t('job-progress', { progress }) : t('job-queued')}
           className="h-1.5 overflow-hidden rounded-full bg-secondary"
         >
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-            style={{ width: `${Math.max(progress, 4)}%` }}
-          />
+          {running ? (
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+              style={{ width: `${Math.max(progress, 4)}%` }}
+            />
+          ) : null}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground tabular-nums">
             {running ? t('job-progress', { progress }) : t('job-queued')}
           </span>
           <Button variant="outline" size="sm" className="ms-auto" onClick={onCancel}>

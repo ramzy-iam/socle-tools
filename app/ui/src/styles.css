@@ -37,7 +37,8 @@ body {
   }
 }
 
-/* START-06: with reduced motion, no transition or animation runs anywhere. */
+/* START-06: with reduced motion, no transition or animation runs anywhere, except
+   loading indicators, which keep a gentle pulse instead of freezing (START-15). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -49,6 +50,14 @@ body {
 
   .queue-progress-indeterminate {
     width: 100%;
+    transform: none;
+    animation: queue-progress-pulse 1.6s ease-in-out infinite !important;
+  }
+}
+
+@keyframes queue-progress-pulse {
+  50% {
+    opacity: 0.35;
   }
 }
 

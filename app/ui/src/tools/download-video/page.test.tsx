@@ -282,6 +282,23 @@ describe('criterion DL-05: choose quality and format', () => {
   })
 })
 
+describe('START-15 criterion 5: times and sizes use the aligned figures of file rows', () => {
+  it('shows the video time and the quality sizes with tabular figures, not monospace', async () => {
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+    submitLink(LINK)
+    await screen.findByText('How to build a stone wall that lasts')
+
+    const time = screen.getByText('3:42')
+    expect(time.className).toContain('tabular-nums')
+    expect(time.className).not.toContain('font-mono')
+
+    const size = within(radio('2160').closest('label') as HTMLElement).getByText('1.9 GB')
+    expect(size.className).toContain('tabular-nums')
+    expect(size.className).not.toContain('font-mono')
+  })
+})
+
 const RUNTIME: JsRuntimeStatus = {
   installedVersion: null,
   downloadBytes: 42_900_000,

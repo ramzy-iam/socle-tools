@@ -271,7 +271,7 @@ export function StorageScreen() {
                   <p className="font-semibold">{name}</p>
                   <p className="text-sm text-muted-foreground">{t(copy.description)}</p>
                 </div>
-                <span className="min-w-16 text-end font-mono text-sm">
+                <span className="min-w-16 text-end text-sm tabular-nums">
                   {formatBytes(category.bytes, translator)}
                 </span>
                 <Button
@@ -301,7 +301,7 @@ export function StorageScreen() {
               <p className="font-semibold">{t(CATEGORY_COPY.essential.name)}</p>
               <p className="text-sm text-muted-foreground">{t(CATEGORY_COPY.essential.description)}</p>
             </div>
-            <span className="min-w-16 text-end font-mono text-sm">
+            <span className="min-w-16 text-end text-sm tabular-nums">
               {formatBytes(essential.bytes, translator)}
             </span>
             <span className="inline-flex min-w-20 items-center justify-end gap-1.5 text-xs text-muted-foreground">

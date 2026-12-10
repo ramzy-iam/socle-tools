@@ -188,7 +188,7 @@ As a user, I pick System, Light or Dark from one menu, in Settings and on the we
 Refs: PLAN §5, §8 · ARCHITECTURE §7 · prototype: Settings, Welcome
 
 ### START-15 Keyboard and readability fixes from the audit
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-06
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-06
 
 As a user, I choose options with the keyboard and read figures and selections easily, so that every screen is comfortable to use.
 

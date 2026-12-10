@@ -220,14 +220,14 @@ export function DownloadVideoPage() {
                 <Play className="absolute inset-0 m-auto size-7 text-muted-foreground" aria-hidden />
               )}
               {info.durationSeconds === null ? null : (
-                <span className="absolute end-2 bottom-2 rounded-xs bg-[var(--overlay)] px-1.5 py-0.5 font-mono text-xs font-medium text-primary-foreground">
+                <span className="absolute end-2 bottom-2 rounded-xs bg-[var(--overlay)] px-1.5 py-0.5 text-xs font-medium tabular-nums text-primary-foreground">
                   {formatTimestamp(info.durationSeconds)}
                 </span>
               )}
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
               <b className="text-base font-semibold">{info.title}</b>
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground tabular-nums">
                 {bestVideo
                   ? t('download-meta', {
                       site: info.site,
@@ -243,7 +243,7 @@ export function DownloadVideoPage() {
           </div>
 
           <fieldset className="flex min-w-0 flex-col gap-2.5">
-            <legend className="mb-2.5 text-base font-semibold">{t('quality')}</legend>
+            <legend className="mb-4 text-base font-semibold">{t('quality')}</legend>
             <div className="flex flex-col overflow-hidden rounded-xl border border-border">
               {qualities.map((quality) => {
                 const checked = quality.id === selectedId
@@ -287,7 +287,7 @@ export function DownloadVideoPage() {
                       <span className="text-xs text-muted-foreground">{t('download-smallest')}</span>
                     ) : null}
                     {quality.sizeBytes === null ? null : (
-                      <span className="min-w-16 text-end font-mono text-xs">
+                      <span className="min-w-16 text-end text-xs tabular-nums">
                         {formatBytes(quality.sizeBytes, translator)}
                       </span>
                     )}

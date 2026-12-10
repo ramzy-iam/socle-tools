@@ -77,7 +77,7 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(screen.getByText('Compress video')).toBeTruthy()
     const bar = screen.getByRole('progressbar', { name: 'Compress video progress' })
     expect(bar.getAttribute('aria-valuenow')).toBe('42')
-    expect(screen.getByText('42 %')).toBeTruthy()
+    expect(screen.getByText('42%')).toBeTruthy()
     expect(screen.getByText('about 1 minute left')).toBeTruthy()
 
     expect(screen.getAllByText('Working').length).toBeGreaterThan(0)
@@ -175,6 +175,32 @@ describe('criterion JOB-01: follow every job in the queue', () => {
   })
 })
 
+describe('START-15 criterion 6: a waiting job shows an empty bar and percentages have no space', () => {
+  it('leaves the queued bar empty and still, and writes 48%', async () => {
+    await showQueue([
+      job({
+        id: 'running',
+        toolId: 'compress-video',
+        items: [item({ path: '/videos/holiday.mov', state: 'running', progress: 48 })],
+      }),
+      job({
+        id: 'waiting',
+        toolId: 'convert-images',
+        state: 'queued',
+        items: [item({ path: '/photos/IMG_0001.HEIC', state: 'queued', progress: 0 })],
+      }),
+    ])
+
+    expect(screen.getByText('48%')).toBeTruthy()
+
+    const waitingBar = screen.getByRole('progressbar', { name: 'Convert images progress' })
+    expect(waitingBar.getAttribute('aria-valuenow')).toBeNull()
+    expect(waitingBar.getAttribute('aria-valuetext')).toBe('Waiting to start')
+    expect(waitingBar.children).toHaveLength(0)
+    expect(waitingBar.className).not.toContain('queue-progress-indeterminate')
+  })
+})
+
 describe('criterion MEDIA-01: follow a conversion in the queue', () => {
   it('MEDIA-01 criterion 3: a running conversion shows its progress and time left', async () => {
     // list_jobs carries no progress: the Tauri api gives a running item null until a
@@ -200,7 +226,7 @@ describe('criterion MEDIA-01: follow a conversion in the queue', () => {
 
     const bar = screen.getByRole('progressbar', { name: 'Convert video progress' })
     expect(bar.getAttribute('aria-valuenow')).toBe('42')
-    expect(screen.getByText('42 %')).toBeTruthy()
+    expect(screen.getByText('42%')).toBeTruthy()
     expect(screen.getByText('about 1 minute left')).toBeTruthy()
   })
 })
