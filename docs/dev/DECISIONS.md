@@ -566,3 +566,8 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **The row opens for jobs of several files only**, as in the prototype: up to five files with their kind icon and a label for screen readers, problems and running files first, then the earliest others, and the rest summed by state ("N more files").
 - **The existing output list, notices, details and report link stay under the row.** They carry JOB-03, JOB-05 and IMG-02 and are not restyled; the per-file remove button is left to JOB-12. An assistant job uses the same row with the Assistant badge next to its file or title.
 - **The mock's reset also clears its jobs**, so a test no longer finds another test's jobs in the queue. Where: `lib/api/mock.ts`.
+
+### JOB-12 Remove finished jobs from the queue
+
+- **`remove_job(job_id)` removes one finished job** (done, failed or cancelled) from the queue; `clear_finished` stays for "Clear finished". Both only forget the queue's record: no result file is opened, moved or deleted, and the results stay where they were saved. A job still queued or running is refused with `job-not-finished`; a job that is no longer in the queue gives `job-unknown`. Neither command sends an event: the interface lists the jobs again after the call, as it does after `clear_finished`. Where: `crates/engine/src/queue.rs`, `app/src-tauri/src/jobs.rs`.
+- **A removed job's results can no longer be revealed from the app**, because `reveal_in_folder` only opens files that a job still in the queue produced (ARCHITECTURE §12). Unchanged rule, now visible to the person: removing a row ends "Show in folder" for it.

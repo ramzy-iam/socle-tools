@@ -692,5 +692,6 @@ error-classify-failed = Socle Tools could not check the chosen files. Try again.
 error-test-wait-failed = This test file failed on purpose, to check how the queue shows a failure.
 error-job-no-files = No file was chosen. Add at least one file, then try again.
 error-job-unknown = This job is no longer in the queue.
+error-job-not-finished = This job is still running. Cancel it first, or wait for it to finish.
 error-path-not-allowed = Socle Tools can only open the files you added and the results it made. Add the file again, then try again.
 error-output-missing = This result cannot be found any more. Check that it has not been moved or deleted.

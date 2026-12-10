@@ -695,5 +695,6 @@ error-classify-failed = Socle Tools n'a pas pu vérifier les fichiers choisis. R
 error-test-wait-failed = Ce fichier de test a échoué exprès, pour vérifier comment la file d'attente affiche un échec.
 error-job-no-files = Aucun fichier n'a été choisi. Ajoutez au moins un fichier, puis réessayez.
 error-job-unknown = Cette tâche n'est plus dans la file d'attente.
+error-job-not-finished = Cette tâche est encore en cours. Annulez-la ou attendez qu'elle se termine.
 error-path-not-allowed = Socle Tools ne peut ouvrir que les fichiers que vous avez ajoutés et les résultats qu'il a créés. Ajoutez de nouveau le fichier, puis réessayez.
 error-output-missing = Ce résultat est introuvable. Vérifiez qu'il n'a pas été déplacé ou supprimé.
