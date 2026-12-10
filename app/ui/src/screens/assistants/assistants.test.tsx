@@ -121,7 +121,7 @@ describe('criterion MCP-03: choose the folders an assistant can use', () => {
 })
 
 describe('criterion MCP-06: confirm a download asked by an assistant', () => {
-  it('shows the link and asks Allow or Refuse while the assistant waits', async () => {
+  it('shows the link and asks Allow or Not now while the assistant waits', async () => {
     resetStores()
     await api.set_mcp_enabled(true)
     await api.connect_assistant('claude-desktop')
@@ -137,7 +137,7 @@ describe('criterion MCP-06: confirm a download asked by an assistant', () => {
     })
     expect(dialog.textContent).toContain('https://example.com/watch?v=42')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refuse' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()

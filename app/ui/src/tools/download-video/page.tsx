@@ -210,20 +210,23 @@ export function DownloadVideoPage() {
       {info ? (
         <Panel>
           <div className="grid grid-cols-[200px_minmax(0,1fr)] items-center gap-4">
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-gradient-to-br from-pine-300 to-pine-700">
+            <div
+              data-testid="video-thumb"
+              className="relative aspect-video overflow-hidden rounded-md bg-surface-sunken shadow-[inset_0_0_0_1px_var(--border)]"
+            >
               {info.thumbnail ? (
                 <img src={info.thumbnail} alt="" className="absolute inset-0 size-full object-cover" />
               ) : (
-                <Play className="absolute inset-0 m-auto size-9 text-primary-foreground" aria-hidden />
+                <Play className="absolute inset-0 m-auto size-7 text-muted-foreground" aria-hidden />
               )}
               {info.durationSeconds === null ? null : (
-                <span className="absolute end-2 bottom-2 rounded-[5px] bg-[var(--overlay)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary-foreground">
+                <span className="absolute end-2 bottom-2 rounded-xs bg-[var(--overlay)] px-1.5 py-0.5 font-mono text-xs font-medium text-primary-foreground">
                   {formatTimestamp(info.durationSeconds)}
                 </span>
               )}
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <b className="text-md font-semibold">{info.title}</b>
+              <b className="text-base font-semibold">{info.title}</b>
               <span className="text-muted-foreground">
                 {bestVideo
                   ? t('download-meta', {
@@ -240,7 +243,7 @@ export function DownloadVideoPage() {
           </div>
 
           <fieldset className="flex min-w-0 flex-col gap-2.5">
-            <legend className="mb-2.5 text-[15px] font-semibold">{t('quality')}</legend>
+            <legend className="mb-2.5 text-base font-semibold">{t('quality')}</legend>
             <div className="flex flex-col overflow-hidden rounded-xl border border-border">
               {qualities.map((quality) => {
                 const checked = quality.id === selectedId
@@ -271,7 +274,7 @@ export function DownloadVideoPage() {
                     </span>
                     <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
                       <b className="font-semibold">{qualityTitle(quality, translator)}</b>
-                      <span className="text-[13px] text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         {qualityDetail(quality, translator)}
                       </span>
                     </span>
@@ -301,7 +304,7 @@ export function DownloadVideoPage() {
             </Alert>
           ) : null}
 
-          <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+          <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
             <FolderOpen className="size-4 flex-none" aria-hidden />
             <span className="min-w-0">{t('download-saved')}</span>
             <Link
@@ -411,7 +414,7 @@ function RuntimeDialog({ runtime, open, translator, onDismiss, onInstall, onCanc
             </div>
           ) : null}
           {runtime.phase === 'failed' ? (
-            <DialogDescription className="mt-3 flex items-start gap-3 rounded-xl bg-destructive/10 px-3.5 py-3 text-[13px] text-destructive-text">
+            <DialogDescription className="mt-3 flex items-start gap-3 rounded-xl bg-destructive/10 px-3.5 py-3 text-sm text-destructive-text">
               <CircleAlert className="mt-px size-4 flex-none" aria-hidden />
               <span className="opacity-90">{messageFor(runtime.error, translator)}</span>
             </DialogDescription>

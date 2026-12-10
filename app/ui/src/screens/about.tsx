@@ -58,7 +58,7 @@ export function AboutScreen() {
       </section>
 
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
-        <h2 className="text-[15px] font-semibold">{t('about-problem-title')}</h2>
+        <h2 className="text-base font-semibold">{t('about-problem-title')}</h2>
         <p className="text-muted-foreground">{t('about-problem-description')}</p>
         <div>
           <Button
@@ -80,7 +80,7 @@ export function AboutScreen() {
       </section>
 
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
-        <h2 className="text-[15px] font-semibold">{t('storage-logs-name')}</h2>
+        <h2 className="text-base font-semibold">{t('storage-logs-name')}</h2>
         <p className="text-muted-foreground">{t('storage-logs-description')}</p>
         <div>
           <Button

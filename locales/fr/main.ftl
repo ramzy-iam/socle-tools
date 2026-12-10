@@ -33,11 +33,8 @@ shortcut-key-search = K
 ## Categories
 
 category-pdf-name = PDF
-category-pdf-description = Fusionner, découper, compresser et convertir des PDF.
 category-images-name = Images
-category-images-description = Convertir, compresser et redimensionner des photos.
 category-video-name = Vidéo et audio
-category-video-description = Convertir, compresser ou enregistrer une vidéo depuis un lien, et en extraire le son.
 
 ## Tools of 0.1
 
@@ -69,16 +66,13 @@ tool-download-video-description = Enregistrer une vidéo depuis un lien
 ## Screens
 
 home-title = Accueil
-home-description = Un seul point de départ : déposez des fichiers ou dites ce que vous voulez faire.
 
 queue-title = File d'attente
-queue-description = Chaque tâche, avec sa progression, son bouton d'annulation et son résultat.
 
 assistants-title = Assistants IA
 assistants-description = Laissez Claude, VS Code ou Cursor utiliser Socle Tools pour vous.
 
 settings-title = Paramètres
-settings-description = Tout ce que l'application retient pour vous.
 settings-nav-general = Général
 settings-general-title = Général
 settings-general-description = Langue, thème et destination de vos résultats.
@@ -255,7 +249,7 @@ assistants-request-generic-title = { $name } demande votre autorisation
 assistants-request-generic-description = { $name } attend votre réponse ; il abandonne après 2 minutes.
 assistants-request-always = Toujours autoriser ceci de { $name }
 assistants-request-hint = Vous pouvez changer cela dans Paramètres — Assistants IA.
-assistants-request-refuse = Refuser
+assistants-request-not-now = Pas maintenant
 assistants-request-allow = Autoriser
 
 ## IMG-01
@@ -418,9 +412,6 @@ queue-item-larger-than-original = Légèrement plus lourd que l'original — les
 
 ## START-03
 
-home-greeting-morning = Bonjour
-home-greeting-afternoon = Bon après-midi
-home-greeting-evening = Bonsoir
 home-drop-title = Déposez vos fichiers ici
 home-drop-description = PDF, images ou vidéo. Rien ne quitte cet ordinateur.
 home-choose-files = Choisir des fichiers
@@ -438,7 +429,6 @@ home-looking-for = Vous cherchez autre chose ?
 home-browse-all = Parcourir tous les outils
 
 browse-title = Tous les outils
-browse-description = Tous les outils de cette version, par catégorie.
 
 palette-title = Palette de commandes
 palette-search-label = Rechercher un outil ou une action
@@ -568,8 +558,6 @@ storage-load-error = Impossible de mesurer l'espace utilisé. Vos fichiers n'ont
 storage-retry = Réessayer
 storage-clear = Vider
 storage-clear-category = Vider { $name }
-storage-remove = Supprimer
-storage-remove-category = Supprimer { $name }
 storage-clearing = Suppression…
 storage-cleared = { $size } libérés. Vos fichiers et résultats n'ont pas été touchés.
 storage-nothing-to-free = Plus rien à libérer. Vos fichiers et résultats n'ont pas été touchés.
@@ -614,7 +602,6 @@ unit-byte = o
 queue-clear-finished = Effacer les tâches terminées
 queue-empty-title = Rien en cours
 queue-empty-description = Les tâches que vous lancez, et celles que lance votre assistant IA, apparaissent ici.
-queue-empty-action = Choisir un outil
 queue-assistant = Assistant
 queue-cancel = Annuler
 queue-retry = { $count ->

@@ -74,7 +74,7 @@ describe('JOB-09 criterion 1: Storage lists each category with its size and the 
       screen.queryByRole('button', { name: 'Clear Socle Tools, its tools and your settings' }),
     ).toBeNull()
     expect(
-      screen.queryByRole('button', { name: 'Remove Socle Tools, its tools and your settings' }),
+      screen.queryByRole('button', { name: 'Clear Socle Tools, its tools and your settings' }),
     ).toBeNull()
   })
 })
@@ -94,7 +94,7 @@ describe('JOB-09 criterion 2: Clear deletes only that category and updates its s
       expect(within(rowOf('Clear Temporary files')).getByText(/^0 B$/)).toBeTruthy()
     })
     expect(api.clear_storage).toHaveBeenCalledWith('temporary')
-    expect(within(rowOf('Remove Downloaded components')).getByText(/^74 MB$/)).toBeTruthy()
+    expect(within(rowOf('Clear Downloaded components')).getByText(/^74 MB$/)).toBeTruthy()
     expect(within(rowOf('Clear Technical logs')).getByText(/^16 MB$/)).toBeTruthy()
     expect(screen.getByText(/^169 MB$/)).toBeTruthy()
   })
@@ -105,10 +105,10 @@ describe('JOB-09 criterion 2: Clear deletes only that category and updates its s
     renderApp('/settings/storage')
 
     await screen.findByText('Socle Tools uses 312 MB')
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Downloaded components' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Downloaded components' }))
 
     await waitFor(() => {
-      expect(within(rowOf('Remove Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
+      expect(within(rowOf('Clear Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
     })
     expect(api.clear_storage).toHaveBeenCalledWith('components')
     expect(within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)).toBeTruthy()
@@ -140,7 +140,7 @@ describe('JOB-09 criterion 3: Free up space clears everything removable and show
     ]) {
       expect(within(rowOf(button)).getByText(/^0 B$/)).toBeTruthy()
     }
-    expect(within(rowOf('Remove Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
+    expect(within(rowOf('Clear Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
     expect(screen.getByText('Socle Tools uses 169 MB')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -169,14 +169,14 @@ describe('DL-03 criterion 3: the downloaded component is listed in Storage and c
     renderApp('/settings/storage')
 
     await screen.findByText('Socle Tools uses 312 MB')
-    const row = rowOf('Remove Downloaded components')
+    const row = rowOf('Clear Downloaded components')
     expect(within(row).getByText('Downloaded components')).toBeTruthy()
     expect(within(row).getByText(/^74 MB$/)).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Downloaded components' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Downloaded components' }))
 
     await waitFor(() => {
-      expect(within(rowOf('Remove Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
+      expect(within(rowOf('Clear Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
     })
     expect(api.clear_storage).toHaveBeenCalledWith('components')
   })

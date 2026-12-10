@@ -64,7 +64,7 @@ export function FileList({
         </p>
       ) : null}
       {files.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-input p-4 text-center text-[13px] text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-input p-4 text-center text-sm text-muted-foreground">
           {empty}
         </p>
       ) : (
@@ -128,7 +128,7 @@ export function FileList({
                     <GripVertical className="size-4" aria-hidden />
                   </button>
                 ) : null}
-                <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-primary-soft text-primary-soft-foreground">
+                <span className="flex size-8 flex-none items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
                   <Icon className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">

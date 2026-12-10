@@ -23,7 +23,7 @@ interface ScreenCase {
 }
 
 const SCREENS: ScreenCase[] = [
-  { name: 'Home', path: '/', heading: /^(Good morning|Good afternoon|Good evening)$/ },
+  { name: 'Home', path: '/', heading: /^Home$/ },
   { name: 'Welcome', path: '/welcome', heading: /^Everyday files, done on your computer\.$/ },
   { name: 'Files dropped', path: '/dropped', heading: /^What do you want to do\?$/ },
   { name: 'Browse all tools', path: '/tools', heading: /^All tools$/ },

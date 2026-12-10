@@ -34,7 +34,7 @@ export function HomeSearch() {
     <div className="relative w-full max-w-[520px] text-start">
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a mouse convenience that focuses the input; the keyboard reaches the input directly. */}
       <div
-        className="flex h-12 cursor-text items-center gap-2 rounded-[14px] border border-input bg-surface px-3.5 text-muted-foreground shadow-[var(--shadow-md)] transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20"
+        className="flex h-12 cursor-text items-center gap-2 rounded-lg border border-input bg-surface px-3.5 text-muted-foreground shadow-[var(--shadow-md)] transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20"
         onClick={() => inputRef.current?.focus()}
       >
         <Search className="size-5 shrink-0" aria-hidden />
@@ -48,7 +48,7 @@ export function HomeSearch() {
           aria-activedescendant={visible && results[active] ? `${listId}-${active}` : undefined}
           autoComplete="off"
           placeholder={t('home-search-placeholder')}
-          className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
@@ -86,7 +86,7 @@ export function HomeSearch() {
         <p
           id={listId}
           role="status"
-          className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-[14px] bg-popover px-2.5 py-2 text-start text-sm text-muted-foreground shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
+          className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-lg bg-popover px-2.5 py-2 text-start text-sm text-muted-foreground shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
         >
           {t('home-search-no-results')}
         </p>
@@ -97,7 +97,7 @@ export function HomeSearch() {
           id={listId}
           role="listbox"
           aria-label={t('home-results-label')}
-          className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-[14px] bg-popover p-1.5 text-start shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
+          className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-lg bg-popover p-1.5 text-start shadow-[0_0_0_1px_var(--border),var(--shadow-lg)]"
         >
           {results.map((entry, index) => {
             const Icon = entry.tool.icon

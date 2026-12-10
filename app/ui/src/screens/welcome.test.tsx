@@ -12,7 +12,7 @@ import { renderApp, resetStores } from '@/test/render-app'
 
 const HEADLINE = 'Everyday files, done on your computer.'
 const ANIMATION = 'The Socle mark: the block falls and the pink cornerstone rises to hold it'
-const HOME_GREETING = /^(Good morning|Good afternoon|Good evening)$/
+const HOME_HEADING = /^Home$/
 // Vitest stubs CSS modules, so ?raw imports come back empty; read the file as a11y.test.tsx does.
 const stylesCss = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
 
@@ -111,7 +111,7 @@ describe('criterion 1: a first launch plays the Socle animation and shows the lo
     renderApp('/')
     await screen.findByRole('heading', { name: HEADLINE })
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }))
-    await screen.findByRole('heading', { name: HOME_GREETING })
+    await screen.findByRole('heading', { name: HOME_HEADING })
 
     expect(document.querySelector('.welcome-stage')).toBeNull()
   })
@@ -223,7 +223,7 @@ describe('criterion 3: "Get started" reaches Home and the welcome does not appea
     await screen.findByRole('heading', { name: HEADLINE })
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }))
 
-    expect(await screen.findByRole('heading', { name: HOME_GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: HEADLINE })).toBeNull()
 
     await waitFor(async () => {
@@ -232,7 +232,7 @@ describe('criterion 3: "Get started" reaches Home and the welcome does not appea
     first.unmount()
 
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: HOME_GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: HEADLINE })).toBeNull()
   })
 
@@ -253,7 +253,7 @@ describe('criterion 3: "Get started" reaches Home and the welcome does not appea
     first.unmount()
 
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: HOME_GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: HEADLINE })).toBeNull()
   })
 })
@@ -271,7 +271,7 @@ describe('criterion 3: the welcome shows on a first launch without Home appearin
     resolve({ ...DEFAULT_SETTINGS, welcomeSeen: false })
     expect(await screen.findByRole('heading', { name: HEADLINE })).toBeTruthy()
 
-    expect(text.some((entry) => HOME_GREETING.test(entry))).toBe(false)
+    expect(text.some((entry) => HOME_HEADING.test(entry))).toBe(false)
 
     observer.disconnect()
     getSettings.mockRestore()
@@ -286,7 +286,7 @@ describe('criterion 3: the welcome shows on a first launch without Home appearin
     renderApp('/')
     resolve({ ...DEFAULT_SETTINGS, welcomeSeen: true })
 
-    expect(await screen.findByRole('heading', { name: HOME_GREETING })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
     expect(text.some((entry) => entry.includes(HEADLINE))).toBe(false)
 
     observer.disconnect()

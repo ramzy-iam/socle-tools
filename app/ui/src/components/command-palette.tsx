@@ -53,7 +53,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           value={query}
           onValueChange={setQuery}
           placeholder={t('palette-search-label')}
-          className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
         <Kbd>{t('palette-key-escape')}</Kbd>
       </div>
@@ -154,10 +154,10 @@ function ActionShortcut({ id }: { id: ActionId }) {
 }
 
 const groupClass =
-  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-1.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col'
+  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-1.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col'
 
 const itemClass = [
   'relative flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-start text-popover-foreground outline-none',
   'data-[selected=true]:bg-accent',
-  "data-[selected=true]:before:absolute data-[selected=true]:before:start-[-6px] data-[selected=true]:before:top-2 data-[selected=true]:before:bottom-2 data-[selected=true]:before:w-[3px] data-[selected=true]:before:rounded-e-[3px] data-[selected=true]:before:bg-highlight-brand data-[selected=true]:before:content-['']",
+  "data-[selected=true]:before:absolute data-[selected=true]:before:start-[-6px] data-[selected=true]:before:top-2 data-[selected=true]:before:bottom-2 data-[selected=true]:before:w-[3px] data-[selected=true]:before:rounded-e-xs data-[selected=true]:before:bg-highlight-brand data-[selected=true]:before:content-['']",
 ].join(' ')

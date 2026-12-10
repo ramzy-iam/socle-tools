@@ -11,7 +11,6 @@ export function SettingsScreen() {
       <BackButton />
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold tracking-tight">{t('settings-title')}</h1>
-        <p className="max-w-[60ch] text-base text-muted-foreground">{t('settings-description')}</p>
       </header>
       <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-7">
         <SettingsNav />

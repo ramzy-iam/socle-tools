@@ -68,13 +68,13 @@ export function ConnectDialog({ assistant, onClose }: ConnectDialogProps) {
             </DialogDescription>
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <span className="text-sm font-semibold text-muted-foreground">
               {t('assistants-connect-file')}
             </span>
             <code className="block overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-border bg-surface-sunken px-3 py-2 font-mono text-xs">
               {preview?.configPath ?? '\u2026'}
             </code>
-            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <span className="text-sm font-semibold text-muted-foreground">
               {t('assistants-connect-entry')}
             </span>
             <pre className="overflow-x-auto rounded-md border border-border bg-surface-sunken px-3 py-2 font-mono text-xs">

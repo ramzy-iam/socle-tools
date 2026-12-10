@@ -33,11 +33,8 @@ shortcut-key-search = K
 ## Categories
 
 category-pdf-name = PDF
-category-pdf-description = Merge, split, compress and convert PDFs.
 category-images-name = Images
-category-images-description = Convert, compress and resize photos.
 category-video-name = Video and audio
-category-video-description = Convert, compress or save a video from a link, and extract its sound.
 
 ## Tools of 0.1
 
@@ -69,16 +66,13 @@ tool-download-video-description = Save a video from a link
 ## Screens
 
 home-title = Home
-home-description = One place to start: drop files or say what you want to do.
 
 queue-title = Queue
-queue-description = Every job, with its progress, its cancel button and its result.
 
 assistants-title = AI assistants
 assistants-description = Let Claude, VS Code or Cursor use Socle Tools for you.
 
 settings-title = Settings
-settings-description = Everything the app remembers for you.
 settings-nav-general = General
 settings-general-title = General
 settings-general-description = Language, theme and where your results go.
@@ -255,7 +249,7 @@ assistants-request-generic-title = { $name } asks for your permission
 assistants-request-generic-description = { $name } is waiting for your answer; it gives up after 2 minutes.
 assistants-request-always = Always allow this from { $name }
 assistants-request-hint = You can change this in Settings — AI assistants.
-assistants-request-refuse = Refuse
+assistants-request-not-now = Not now
 assistants-request-allow = Allow
 
 ## IMG-01
@@ -418,9 +412,6 @@ queue-item-larger-than-original = Slightly larger than the original — the phot
 
 ## START-03
 
-home-greeting-morning = Good morning
-home-greeting-afternoon = Good afternoon
-home-greeting-evening = Good evening
 home-drop-title = Drop your files here
 home-drop-description = PDF, images or video. Nothing leaves this computer.
 home-choose-files = Choose files
@@ -438,7 +429,6 @@ home-looking-for = Looking for something else?
 home-browse-all = Browse all tools
 
 browse-title = All tools
-browse-description = Every tool in this version, by category.
 
 palette-title = Command palette
 palette-search-label = Search tools and actions
@@ -565,8 +555,6 @@ storage-load-error = Could not measure the space used. Your files are untouched.
 storage-retry = Try again
 storage-clear = Clear
 storage-clear-category = Clear { $name }
-storage-remove = Remove
-storage-remove-category = Remove { $name }
 storage-clearing = Clearing…
 storage-cleared = { $size } freed. Your files and results were not touched.
 storage-nothing-to-free = Nothing left to free. Your files and results were not touched.
@@ -611,7 +599,6 @@ unit-byte = B
 queue-clear-finished = Clear finished
 queue-empty-title = Nothing running
 queue-empty-description = Jobs you start, and jobs your AI assistant starts, appear here.
-queue-empty-action = Choose a tool
 queue-assistant = Assistant
 queue-cancel = Cancel
 queue-retry = { $count ->

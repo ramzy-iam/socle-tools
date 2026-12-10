@@ -147,7 +147,7 @@ As a user, I see a short splash while the app opens, from the second launch on, 
 Refs: PLAN §5 · ARCHITECTURE §7.2 · prototype: Splash
 
 ### START-12 Plainer screens, without a template look
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-03, START-04
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-03, START-04
 
 As a user, I get screens that go straight to what I came for, so that the app feels calm and made with care rather than generated from a template.
 

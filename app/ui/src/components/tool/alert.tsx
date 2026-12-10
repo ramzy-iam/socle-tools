@@ -22,7 +22,7 @@ export function Alert({ tone, title, children }: AlertProps) {
   return (
     <div
       role={tone === 'error' ? 'alert' : undefined}
-      className={cn('flex items-start gap-3 rounded-xl px-3.5 py-3 text-[13px]', className)}
+      className={cn('flex items-start gap-3 rounded-xl px-3.5 py-3 text-sm', className)}
     >
       <Icon className="mt-px size-4 flex-none" aria-hidden />
       <div>

@@ -78,7 +78,7 @@ function RequestDialog({
         </div>
         <div className="flex justify-end gap-2 border-t border-border bg-surface-sunken px-5 py-3.5">
           <Button variant="outline" onClick={refuse}>
-            {t('assistants-request-refuse')}
+            {t('assistants-request-not-now')}
           </Button>
           <Button
             onClick={() => {

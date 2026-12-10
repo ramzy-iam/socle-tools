@@ -1,18 +1,14 @@
-const BADGES: Record<string, string> = {
-  'claude-desktop': 'C',
-  'vs-code': 'VS',
-  cursor: 'Cu',
-}
+import { Monitor } from 'lucide-react'
 
+// No product logo ships for the assistants, so every row gets the same neutral app icon.
 export function AssistantBadge({ assistantId }: { assistantId: string }) {
-  const label = BADGES[assistantId] ?? assistantId.slice(0, 2).toUpperCase()
-
   return (
     <span
+      data-assistant-icon={assistantId}
       aria-hidden
-      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-xs font-extrabold text-primary-soft-foreground"
+      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-sunken text-muted-foreground shadow-[0_0_0_1px_var(--border)]"
     >
-      {label}
+      <Monitor className="size-4" />
     </span>
   )
 }

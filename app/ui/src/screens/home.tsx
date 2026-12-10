@@ -38,7 +38,7 @@ export function HomeScreen() {
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[26px] px-9 pt-10 pb-14">
-      <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.025em]">{t(greetingKey())}</h1>
+      <h1 className="sr-only">{t('home-title')}</h1>
 
       <section
         data-dragging={dragging}
@@ -49,7 +49,7 @@ export function HomeScreen() {
         }`}
       >
         <span
-          className={`flex size-16 items-center justify-center rounded-[18px] ${
+          className={`flex size-16 items-center justify-center rounded-xl ${
             dragging ? 'bg-highlight-brand text-pine-950' : 'bg-primary-soft text-primary-soft-foreground'
           }`}
         >
@@ -63,7 +63,7 @@ export function HomeScreen() {
           <FolderOpen className="size-4" aria-hidden />
           {t('home-choose-files')}
         </Button>
-        <div className="flex w-full max-w-[520px] items-center gap-3 text-xs tracking-[0.08em] text-muted-foreground uppercase before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        <div className="flex w-full max-w-[520px] items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
           {t('home-or')}
         </div>
         <HomeSearch />
@@ -90,7 +90,7 @@ export function HomeScreen() {
         })}
       </div>
 
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {t('home-looking-for')}{' '}
         <Link
           to="/tools"
@@ -118,21 +118,10 @@ function ShortcutChip({
     <Link
       to="/tools/$categoryId/$toolId"
       params={{ categoryId: entry.category.id, toolId: entry.tool.id }}
-      className="inline-flex h-[34px] items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-medium shadow-[0_0_0_1px_var(--border)] transition-[box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_var(--border-strong),var(--shadow-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="inline-flex h-[34px] items-center gap-2 rounded-full bg-surface px-3.5 text-sm font-medium shadow-[0_0_0_1px_var(--border)] transition-[box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_var(--border-strong),var(--shadow-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <Icon className="size-4 text-primary" aria-hidden />
       {t(labelKey)}
     </Link>
   )
-}
-
-function greetingKey(): string {
-  const hour = new Date().getHours()
-  if (hour < 12) {
-    return 'home-greeting-morning'
-  }
-  if (hour < 18) {
-    return 'home-greeting-afternoon'
-  }
-  return 'home-greeting-evening'
 }

@@ -37,7 +37,7 @@ export function WelcomeScreen() {
 
   return (
     <div className="fixed inset-0 z-20 grid grid-cols-1 grid-rows-[260px_minmax(0,1fr)] gap-0 overflow-y-auto bg-background p-4 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] min-[900px]:grid-rows-1 min-[900px]:overflow-hidden">
-      <div className="welcome-stage relative isolate flex items-center justify-center overflow-hidden rounded-[20px]">
+      <div className="welcome-stage relative isolate flex items-center justify-center overflow-hidden rounded-xl">
         {reducedMotion ? (
           <img
             src={symbol}
@@ -106,7 +106,7 @@ export function WelcomeScreen() {
 function PromiseItem({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
     <li className="flex items-center gap-3 font-medium">
-      <span className="flex size-[30px] flex-none items-center justify-center rounded-[9px] bg-primary-soft text-primary-soft-foreground">
+      <span className="flex size-[30px] flex-none items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
         <Icon className="size-4" aria-hidden />
       </span>
       {text}

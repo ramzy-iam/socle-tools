@@ -67,12 +67,15 @@ export function DroppedScreen() {
       </header>
 
       {files.length > 0 ? (
-        <div className="flex items-center gap-[18px] rounded-2xl border-[1.5px] border-solid border-highlight-line bg-highlight-soft px-7 py-[26px]">
-          <span className="flex size-[46px] shrink-0 items-center justify-center rounded-xl bg-highlight-brand text-pine-950">
+        <div
+          data-testid="dropped-ready"
+          className="flex items-center gap-[18px] rounded-2xl border-[1.5px] border-border-strong bg-surface px-7 py-[26px]"
+        >
+          <span className="flex size-[46px] shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
             <Upload className="size-5" aria-hidden />
           </span>
           <span className="min-w-0">
-            <b className="block text-[15px] font-semibold">
+            <b className="block text-base font-semibold">
               {t('dropped-files-ready', { count: files.length })}
             </b>
             <span className="text-muted-foreground">{summary}</span>
@@ -80,7 +83,7 @@ export function DroppedScreen() {
         </div>
       ) : (
         <div className="flex flex-col gap-1 rounded-2xl border-[1.5px] border-dashed border-border-strong bg-surface px-7 py-[26px]">
-          <b className="text-[15px] font-semibold">{t('dropped-empty')}</b>
+          <b className="text-base font-semibold">{t('dropped-empty')}</b>
           <span className="text-muted-foreground">{t('dropped-supported')}</span>
         </div>
       )}
@@ -112,15 +115,16 @@ export function DroppedScreen() {
         const tools = TOOLS.filter((entry) => toolAccepts(entry.tool, group.kind))
         return (
           <section key={group.kind} className="flex flex-col gap-2.5">
-            <h2 className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+            <h2 className="text-sm font-semibold text-muted-foreground">
               {t('dropped-for-kind', { count: group.files.length, kind: kindLabel })}
             </h2>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex max-w-[640px] flex-col overflow-hidden rounded-lg bg-surface shadow-[0_0_0_1px_var(--border)]">
               {tools.map((entry) => (
                 <ToolCard
                   key={entry.tool.id}
                   category={entry.category}
                   tool={entry.tool}
+                  variant="row"
                   onSelect={() => assignToTool(entry.tool.id)}
                 />
               ))}
