@@ -61,7 +61,7 @@ export function SplitPdfPage() {
     mode === 'every' ? { mode: 'every-page' } : { mode: 'pages', pages: parsed.pages }
 
   return (
-    <Page titleKey="tool-split-pdf-name" descriptionKey="tool-split-pdf-description">
+    <Page back titleKey="tool-split-pdf-name" descriptionKey="tool-split-pdf-description">
       <ToolLayout>
         <Panel title={t('file-title')}>
           <FileList

@@ -24,7 +24,7 @@ export function CompressVideoPage() {
   ]
 
   return (
-    <Page titleKey="tool-compress-video-name" descriptionKey="tool-compress-video-description">
+    <Page back titleKey="tool-compress-video-name" descriptionKey="tool-compress-video-description">
       <ToolLayout>
         <Panel title={t('file-title')} badge={tool.files.length}>
           <FileList

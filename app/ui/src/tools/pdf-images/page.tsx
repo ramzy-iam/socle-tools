@@ -27,7 +27,7 @@ export function PdfImagesPage() {
     format === 'jpg' ? { format, dpi: Number(resolution), quality } : { format, dpi: Number(resolution) }
 
   return (
-    <Page titleKey="tool-pdf-images-name" descriptionKey="tool-pdf-images-description">
+    <Page back titleKey="tool-pdf-images-name" descriptionKey="tool-pdf-images-description">
       <ToolLayout>
         <Panel title={t('file-title')}>
           <FileList

@@ -129,7 +129,7 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
     expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 
-  it('names the category when the palette was opened on a category page', async () => {
+  it('names Home when the palette was opened on a category page', async () => {
     resetStores()
     renderApp('/tools/images')
     await screen.findByRole('heading', { name: 'Images' })
@@ -141,9 +141,9 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
 
     expect(await screen.findByRole('heading', { name: 'Resize images' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Images' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
 
-    expect(await screen.findByRole('heading', { name: 'Images' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 })
 

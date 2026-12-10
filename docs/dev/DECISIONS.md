@@ -550,3 +550,9 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 
 - **The clear button (x) shows only while the field holds text**, as in the prototype, and puts the focus back in the field. It resets the same state typing resets (analysis, chosen quality, extra-component offer), through one function shared with the field's change handler. Where: `app/ui/src/tools/download-video/page.tsx`.
 - **Open point:** a link still being checked when the field is cleared (or edited) can still show its result when the check ends; this was already true when typing and is not changed here.
+
+### START-13 Back goes up one level
+
+- **Back is a property of the tool screen, not a history.** The navigation store no longer keeps a trail of visited screens; it keeps `toolOrigin`, set when a tool screen opens: the page before it if that was Home, All tools or a category page, otherwise Home. Files dropped, the command palette (`openedFromPalette()`, called just before it navigates, also when it was opened on a category page) and a tool reached from another tool all count as Home. Opening the app directly on a tool also leads to Home. The origin is set before the screen is painted, so Back never names the wrong page for a frame. Where: `lib/stores/navigation.ts`, `components/shell/use-go-back.ts`.
+- **Only tool screens show Back**: `Page` now takes `back` (off by default) and the twelve tool pages pass it. Settings, AI assistants, Queue, category pages, All tools and the not-found page lose it.
+- **Shortcuts**: the mouse back button (button 3), Alt+Left and Cmd+[ are listened to in the shell. They are always taken over, so the web view never walks its own history, and act only on a tool screen with no dialog open. Cmd+[ is read as the meta key, as in the prototype. The mouse button is handled on mouse up, as in the prototype; it is the first thing to try by hand on Windows, since the web view may act on the button before the page sees it.

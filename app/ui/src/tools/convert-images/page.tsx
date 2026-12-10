@@ -33,7 +33,7 @@ export function ConvertImagesPage() {
   }
 
   return (
-    <Page titleKey="tool-convert-images-name" descriptionKey="tool-convert-images-description">
+    <Page back titleKey="tool-convert-images-name" descriptionKey="tool-convert-images-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

@@ -19,7 +19,7 @@ export function ConvertVideoPage() {
   const options: MediaConvertOptions = { format }
 
   return (
-    <Page titleKey="tool-convert-video-name" descriptionKey="tool-convert-video-description">
+    <Page back titleKey="tool-convert-video-name" descriptionKey="tool-convert-video-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

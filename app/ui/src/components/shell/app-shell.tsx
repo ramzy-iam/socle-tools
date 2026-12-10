@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AssistantRequestDialog } from '@/components/assistants/request-dialog'
 import { CommandPalette } from '@/components/command-palette'
 import { DroppedNotice } from '@/components/dropped-notice'
@@ -18,6 +18,7 @@ import { useSplashStore } from '@/lib/stores/splash'
 import { useApplyTheme } from '@/lib/theme'
 import { Splash } from '@/screens/splash'
 import { Sidebar } from './sidebar'
+import { useGoBack } from './use-go-back'
 
 export function AppShell() {
   useApplyTheme()
@@ -33,6 +34,7 @@ export function AppShell() {
   const focusBeforePalette = useRef<HTMLElement | null>(null)
   const pathnameRef = useRef(pathname)
   const activeToolId = toolIdFromPath(pathname)
+  const { goBack } = useGoBack()
   const hydrated = useSettingsStore((state) => state.hydrated)
   const welcomeSeen = useSettingsStore((state) => state.settings.welcomeSeen)
   const splashPhase = useSplashStore((state) => state.phase)
@@ -48,9 +50,37 @@ export function AppShell() {
     pathnameRef.current = pathname
   }, [pathname])
 
-  useEffect(() => {
+  // Before paint, so a tool screen never shows the Back of the page before it.
+  useLayoutEffect(() => {
     visit({ href, labelKey: screenLabelKey(pathname) })
   }, [href, pathname, visit])
+
+  useEffect(() => {
+    const onToolScreen = activeToolId !== null && findTool(activeToolId) !== undefined
+    // Taken over even where there is no Back, so the web view does not walk its own history.
+    const goBackFromShortcut = (event: Event) => {
+      event.preventDefault()
+      if (onToolScreen && !document.querySelector('[role="dialog"]')) {
+        goBack()
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.altKey && event.key === 'ArrowLeft') || (event.metaKey && event.key === '[')) {
+        goBackFromShortcut(event)
+      }
+    }
+    const onMouseUp = (event: MouseEvent) => {
+      if (event.button === 3) {
+        goBackFromShortcut(event)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('mouseup', onMouseUp)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('mouseup', onMouseUp)
+    }
+  }, [activeToolId, goBack])
 
   useEffect(() => {
     const disconnectJobs = connectJobEvents()
