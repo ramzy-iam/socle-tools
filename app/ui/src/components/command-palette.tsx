@@ -49,7 +49,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       overlayClassName="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[3px]"
       contentClassName="fixed inset-x-0 top-1/2 z-50 mx-auto w-[560px] max-w-[calc(100vw-32px)] -translate-y-1/2 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[var(--shadow-xl)] focus:outline-none"
     >
-      <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset">
+      <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5 text-muted-foreground">
         <Search className="size-5 shrink-0" aria-hidden />
         <Command.Input
           value={query}
