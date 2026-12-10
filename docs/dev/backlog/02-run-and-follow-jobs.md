@@ -14,6 +14,10 @@ Goal: every task runs in a visible queue, can be cancelled, never touches origin
 | JOB-07 | See my recent jobs | 0.2 |
 | JOB-08 | Get notified when a long job finishes | 0.2 |
 | JOB-09 | Free up space used by the app | 0.1 |
+| JOB-10 | One simple queue for every tool | 0.1 |
+| JOB-11 | Skip the files a tool cannot process and retry only those | 0.1 |
+| JOB-12 | Remove finished jobs from the queue | 0.1 |
+| JOB-13 | Open results saved in several folders | 0.1 |
 
 ---
 
@@ -27,6 +31,8 @@ As a user, I see every running and waiting job with its progress, so that I know
 - Given jobs started by an AI assistant, when they run, then they appear in the same queue with an "Assistant" label.
 
 Refs: PLAN §5 · ARCHITECTURE §5.3
+
+Changed by JOB-10 (one list in two sections).
 
 ### JOB-02 Cancel a job
 Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-01
@@ -47,6 +53,8 @@ As a user, I open the result of a finished job in one click, so that I can use i
 - Given a finished job, when I look at it, then I see the output names and sizes, and the size saved for compression jobs ("4.2 MB → 1.1 MB").
 
 Refs: PLAN §5
+
+Changed by JOB-13 (results in several folders).
 
 ### JOB-04 Choose where results go
 Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-04, FND-07
@@ -80,6 +88,8 @@ As a user, I process many files at once and get every good result even if some f
 
 Refs: PLAN §2 · ARCHITECTURE §5.3
 
+Changed by JOB-11 (skipped files, Retry only those as a new job).
+
 ### JOB-07 See my recent jobs
 Release: 0.2 · Persona: everyone · Status: todo · Depends on: JOB-03
 
@@ -109,3 +119,51 @@ As a user, I see how much space Socle Tools uses and clear what is not essential
 - Given any of these actions, when it runs, then no file of mine and no result produced by a tool is ever deleted.
 
 Refs: PLAN §5 · ARCHITECTURE §11
+
+Changed by START-12 (Clear on every row).
+
+### JOB-10 One simple queue for every tool
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-01, JOB-03, JOB-06
+
+As a user, I see every job in one plain list, the same for every tool, so that I understand at a glance what runs, what is done and what needs me.
+
+- Given the queue, when it shows jobs, then there are two sections, In progress then Finished, and one row per job: the tool with its format ("Convert images to JPG"), the first file and "and N more", the state and one action (Cancel, Show in folder or Retry); two formats are two jobs.
+- Given a long file name, when it is shown, then it stays on one line, is cut in the middle with its extension kept, and shows in full on hover.
+- Given a job's state, when it is shown, then Done is plain text and only problems are coloured; a second line on the right appears only for a problem, the progress or a size gain ("24.6 MB → 9.5 MB").
+- Given finished jobs, when they are listed, then failed jobs come first, then jobs done with skipped files ("1 of 8 skipped"), then done ones.
+- Given a job of several files, when I click its row or "and N more", then it opens: up to 5 files with their kind (photo, video, PDF, audio); beyond that, problem and running files first and the rest summed up by state.
+- Given jobs started by an assistant, when they are listed, then they use the same rows with the Assistant label.
+
+Refs: PLAN §5 · ARCHITECTURE §5.3 · prototype: Queue
+
+### JOB-11 Skip the files a tool cannot process and retry only those
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-06, JOB-10
+
+As a user, I get every result a batch can give and retry only the files that were skipped, so that one bad file does not cost me the batch.
+
+- Given a tool that makes one result per file, when a file cannot be processed, then it is skipped and the job goes on; the job ends done with "N of M skipped".
+- Given a tool that combines files (Merge PDFs, Images to PDF), when one file cannot be used, then the job fails with the reason.
+- Given a job with skipped files, when I click Retry, then only those files run again, as a new job.
+
+Refs: PLAN §2 · ARCHITECTURE §5.3 · prototype: Queue
+
+### JOB-12 Remove finished jobs from the queue
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-10
+
+As a user, I remove finished jobs I no longer need, so that the queue stays short.
+
+- Given a finished job, when I hover or focus its row, then a × removes it from the queue.
+- Given "Clear finished", when I click it, then every finished job is removed at once.
+- Given either action, when it runs, then no result file is touched.
+
+Refs: PLAN §5 · ARCHITECTURE §5.3 · prototype: Queue
+
+### JOB-13 Open results saved in several folders
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-03, JOB-10
+
+As a user, I open the folder of my results even when they went to several places, so that I find each one.
+
+- Given a finished job, when I hover Show in folder, then the path where results were saved shows.
+- Given results in several folders, when the job is finished, then the action reads "Show folders" and opens a menu of those folders; choosing one opens it.
+
+Refs: PLAN §5 · prototype: Queue

@@ -32,7 +32,7 @@ Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-01
 
 As a user, I connect my assistant with one button, so that I do not edit configuration files by hand.
 
-- Given Settings → AI assistants, when it opens, then one list shows each supported assistant: connected ones with their status and current access, others with a Connect button, and those not installed greyed out with the reason.
+- Given Settings → AI assistants, when it opens, then one list, which folds open or closed like Allowed folders and Activity, shows each supported assistant with its own icon (a neutral app icon when there is none): connected ones with their status and current access, others with a Connect button, and those not installed greyed out with the reason.
 - Given Claude Desktop is installed, when I click Connect, then the app shows the entry it will add, then writes `socle-tools --mcp` to its configuration without touching other entries.
 - Given a connected assistant, when I open its ⋯ menu, then it offers "Permissions…" (MCP-09) and "Disconnect".
 
@@ -56,7 +56,7 @@ Release: 0.1 · Persona: assistant user, AI assistant · Status: todo · Depends
 As a user, I ask my assistant "compress every PDF in this folder" and it uses Socle Tools, so that repetitive tasks are done for me.
 
 - Given the 0.1 operations, when the assistant lists tools, then it sees `pdf_merge`, `pdf_split`, `pdf_compress`, `pdf_to_images`, `images_to_pdf`, `image_convert`, `image_compress`, `image_resize`, `media_convert`, `video_compress`, `media_extract_audio`, `media_download`, with their input schemas.
-- Given a tool call, when the job runs, then it appears in the app queue and the assistant receives progress, then output paths and sizes.
+- Given a tool call, when the job runs, then it appears in the app queue with the same row as any job (JOB-10) and the Assistant label, and the assistant receives progress, then output paths and sizes.
 - Given an operation added in a later version, when it is registered, then its MCP tool exists without extra code.
 
 Refs: PLAN §6 · ARCHITECTURE §9.2
@@ -76,8 +76,8 @@ Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-04, D
 
 As a user, I approve any download an assistant asks for, so that nothing comes from the internet without my agreement.
 
-- Given an assistant calls `media_download` and its downloads are set to "Ask every time" (the default), when the call arrives, then the app shows the link and asks Allow or Refuse, and the assistant waits.
-- Given I refuse or do not answer within 2 minutes, when the call ends, then the assistant is told it was refused.
+- Given an assistant calls `media_download` and its downloads are set to "Ask every time" (the default), when the call arrives, then the app shows the link and asks Allow or Not now, and the assistant waits.
+- Given I choose Not now or do not answer within 2 minutes, when the call ends, then the assistant is told it was refused.
 
 Refs: PLAN §6 · ARCHITECTURE §9.3
 

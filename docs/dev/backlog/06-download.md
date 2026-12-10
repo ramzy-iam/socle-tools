@@ -11,6 +11,7 @@ Goal: save a video or its sound from a link, with downloads that keep working wh
 | DL-04 | Download the audio only | 0.1 |
 | DL-05 | Choose quality and format | 0.1 |
 | DL-06 | Download several links at once | 0.2 |
+| DL-07 | Clear the link field | 0.1 |
 
 ---
 
@@ -78,3 +79,13 @@ As a user, I paste several links and download them in a row, so that I do not re
 _Acceptance criteria are written when this version starts._
 
 Refs: PLAN §4
+
+### DL-07 Clear the link field
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-01
+
+As a user, I empty the link field in one click, so that I can paste another link quickly.
+
+- Given the link field is empty, when the screen opens, then it says what to paste: "Paste the link of a video page".
+- Given the field holds a link, when I click the clear button (×) inside it, then it empties and the screen returns to its empty state.
+
+Refs: PLAN §4 · prototype: Download video

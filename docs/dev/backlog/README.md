@@ -33,13 +33,13 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 
 | Journey | Personas | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Foundations](00-foundations.md) | maintainer | FND-01 … FND-11 (11) |  |  |  |  |  |
-| [Get started](01-get-started.md) | everyone | START-01 … START-06 (6) | START-07 |  |  |  | START-08, START-09 |
-| [Run and follow jobs](02-run-and-follow-jobs.md) | everyone | JOB-01 … JOB-06, JOB-09 (7) | JOB-07, JOB-08 |  |  |  |  |
+| [Foundations](00-foundations.md) | maintainer | FND-01 … FND-12 (12) |  |  |  |  |  |
+| [Get started](01-get-started.md) | everyone | START-01 … START-06, START-11 … START-15 (11) | START-07, START-10 |  |  |  | START-08, START-09 |
+| [Run and follow jobs](02-run-and-follow-jobs.md) | everyone | JOB-01 … JOB-06, JOB-09 … JOB-13 (11) | JOB-07, JOB-08 |  |  |  |  |
 | [Work with PDF and documents](03-pdf-and-documents.md) | everyone | PDF-01 … PDF-05 (5) | PDF-06 … PDF-09 (4) |  |  | PDF-10, PDF-11 |  |
 | [Work with images](04-images.md) | everyone | IMG-01, IMG-02, IMG-03 | IMG-04 |  | IMG-05 |  |  |
 | [Work with video and audio](05-video-and-audio.md) | everyone | MEDIA-01, MEDIA-02, MEDIA-03 | MEDIA-04, MEDIA-05, MEDIA-06 |  |  |  |  |
-| [Download online videos](06-download.md) | everyone | DL-01 … DL-05 (5) | DL-06 |  |  |  |  |
+| [Download online videos](06-download.md) | everyone | DL-01 … DL-05, DL-07 (6) | DL-06 |  |  |  |  |
 | [Get text from images, scans and voice](07-text-and-voice.md) | everyone |  |  |  | TEXT-01 | TEXT-02, TEXT-03, TEXT-04 |  |
 | [Work with archives](08-archives.md) | everyone |  |  | ARC-01, ARC-02, ARC-03 |  |  |  |
 | [Protect my privacy](09-privacy.md) | everyone |  |  | PRIV-01 … PRIV-04 (4) |  |  |  |
@@ -49,7 +49,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | [Get Socle Tools](13-distribution.md) | visitor, maintainer | DIST-01, DIST-02 | DIST-03 |  |  |  | DIST-04, DIST-05, DIST-06 |
 | [Help improve Socle Tools](14-help-improve.md) | everyone, contributor | FEED-04 |  |  |  |  | FEED-01, FEED-02, FEED-03 |
 
-Total: 100 stories — 51 in 0.1, 21 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 9 in 0.6.
+Total: 112 stories — 62 in 0.1, 22 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 9 in 0.6.
 
 ## 0.1 — First base
 
@@ -60,6 +60,7 @@ The ordered list and the exit criteria are in [releases/0.1.md](releases/0.1.md)
 | ID | Story | File |
 | --- | --- | --- |
 | START-07 | Open files with Socle Tools from my file manager | [01-get-started.md](01-get-started.md#start-07-open-files-with-socle-tools-from-my-file-manager) |
+| START-10 | Drop a folder and get the files inside | [01-get-started.md](01-get-started.md#start-10-drop-a-folder-and-get-the-files-inside) |
 | JOB-07 | See my recent jobs | [02-run-and-follow-jobs.md](02-run-and-follow-jobs.md#job-07-see-my-recent-jobs) |
 | JOB-08 | Get notified when a long job finishes | [02-run-and-follow-jobs.md](02-run-and-follow-jobs.md#job-08-get-notified-when-a-long-job-finishes) |
 | PDF-06 | Rotate, reorder and delete pages | [03-pdf-and-documents.md](03-pdf-and-documents.md#pdf-06-rotate-reorder-and-delete-pages) |
