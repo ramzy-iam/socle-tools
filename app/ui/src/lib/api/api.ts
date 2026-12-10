@@ -269,6 +269,8 @@ export interface AppEvents {
 
 export interface AppApi {
   list_tools(): Promise<ToolDescriptor[]>
+  /** The version Rust and Tauri are built with, shown in About. */
+  app_version(): Promise<string>
   classify_files(paths: string[]): Promise<ClassifiedFile[]>
   /** How many pages the PDF has; rejects with the engine's code when it cannot read it. */
   count_pdf_pages(path: string): Promise<number>

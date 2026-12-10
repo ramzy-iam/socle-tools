@@ -74,6 +74,7 @@ macro_rules! commands {
 }
 
 commands! {
+    app_version::app_version() -> String;
     dialogs::pick_files() -> Vec<PathBuf>;
     dialogs::pick_folder() -> Option<PathBuf>;
     files::classify_files(paths: Vec<PathBuf>) -> Vec<ClassifiedFile>;

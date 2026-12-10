@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod allowed;
+mod app_version;
 mod bindings;
 mod components;
 mod dialogs;

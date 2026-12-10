@@ -28,6 +28,7 @@ import { TOOLS, operationOf } from '@/lib/catalog'
 
 const { commands, events } = vi.hoisted(() => ({
   commands: {
+    app_version: vi.fn(),
     list_tools: vi.fn(),
     classify_files: vi.fn(),
     count_pdf_pages: vi.fn(),
@@ -67,6 +68,7 @@ const { webview } = vi.hoisted(() => ({ webview: { onDragDropEvent: vi.fn() } })
 vi.mock('@tauri-apps/api/webview', () => ({ getCurrentWebview: () => webview }))
 
 const USED_COMMANDS = [
+  'app_version',
   'pick_files',
   'pick_folder',
   'list_tools',
@@ -116,6 +118,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
       expect(generated[name]).toBeTypeOf('function')
     }
 
+    commands.app_version.mockResolvedValue('0.1.0')
     commands.pick_files.mockResolvedValue([])
     commands.pick_folder.mockResolvedValue(null)
     commands.list_tools.mockResolvedValue([])
@@ -159,6 +162,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     commands.reveal_in_folder.mockResolvedValue(null)
     const api = createTauriApi(createMockApi())
 
+    await api.app_version()
     await api.list_tools()
     await api.classify_files(['/home/you/a.pdf'])
     await api.count_pdf_pages('/home/you/a.pdf')
@@ -180,6 +184,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.clear_finished()
     await api.reveal_in_folder('/home/you/a.pdf')
 
+    expect(commands.app_version).toHaveBeenCalledOnce()
     expect(commands.list_tools).toHaveBeenCalledOnce()
     expect(commands.classify_files).toHaveBeenCalledWith(['/home/you/a.pdf'])
     expect(commands.count_pdf_pages).toHaveBeenCalledWith('/home/you/a.pdf')
@@ -410,6 +415,17 @@ describe('PDF-02: the split screen asks Rust for the page count', () => {
     await expect(createTauriApi(createMockApi()).count_pdf_pages('/home/you/report-2026.pdf')).rejects.toBe(
       'pdf-encrypted',
     )
+  })
+})
+
+describe('About: the version comes from Rust', () => {
+  it('app_version returns the version the command reports', async () => {
+    commands.app_version.mockResolvedValue('0.1.0')
+
+    const version = await createTauriApi(createMockApi()).app_version()
+
+    expect(commands.app_version).toHaveBeenCalledOnce()
+    expect(version).toBe('0.1.0')
   })
 })
 

@@ -1,10 +1,9 @@
 import { CircleAlert, FolderOpen } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/api'
-import { APP_VERSION } from '@/lib/app-version'
 import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
 import { useResolvedTheme } from '@/lib/theme'
@@ -15,6 +14,19 @@ export function AboutScreen() {
   const { t } = useFluent()
   const lockup = useResolvedTheme() === 'dark' ? lockupReversed : lockupColour
   const [licenceError, setLicenceError] = useState<string | null>(null)
+  const [version, setVersion] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void api.app_version().then((value) => {
+      if (active) {
+        setVersion(value)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function openLicences(): Promise<void> {
     setLicenceError(null)
@@ -30,9 +42,11 @@ export function AboutScreen() {
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
         <div className="flex flex-wrap items-center gap-3.5">
           <img src={lockup} alt={t('app-name')} className="h-[26px] w-auto" />
-          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-            {t('about-version', { version: APP_VERSION })}
-          </span>
+          {version !== null ? (
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+              {t('about-version', { version })}
+            </span>
+          ) : null}
         </div>
         <p className="text-muted-foreground">{t('about-licence')}</p>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -65,7 +79,7 @@ export function AboutScreen() {
               void api.open_external(
                 reportUrl(
                   t('about-report-body', {
-                    version: APP_VERSION,
+                    version: version ?? '',
                     system: navigator.userAgent,
                   }),
                 ),

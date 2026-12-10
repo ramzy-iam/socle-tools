@@ -163,6 +163,8 @@ export interface MockApi extends AppApi {
 
 const MEGABYTE = 1_000_000
 
+const MOCK_APP_VERSION = '0.1.0'
+
 const JS_RUNTIME_VERSION = '2.9.8'
 
 const DEFAULT_JS_RUNTIME: JsRuntimeStatus = {
@@ -483,6 +485,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   return {
     list_tools() {
       return Promise.resolve(MOCK_TOOLS.map((tool) => ({ ...tool, accepts: [...tool.accepts] })))
+    },
+
+    app_version(): Promise<string> {
+      return Promise.resolve(MOCK_APP_VERSION)
     },
 
     classify_files(paths: string[]): Promise<ClassifiedFile[]> {
