@@ -48,7 +48,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 - Page descriptions sit under the title. Languages are listed by their own name, without codes. Theme choice shows an icon and a label.
 - Keyboard hints: one key per box, same size everywhere.
 - Sidebar toggle: a directional icon (panel close when open, panel open when collapsed), smaller and quieter than the navigation items, with a line between it and the pages when collapsed.
-- AI assistants: one list; each connected assistant has a ⋯ menu (Permissions…, Disconnect); permissions open in a dialog (Ask first / Full access, a switch per kind of action). Allowed folders and Activity always apply; Activity stays on the computer, 30 days, clearable.
+- AI assistants (potential improvement, not built; do not build it): one list; each connected assistant has a ⋯ menu (Permissions…, Disconnect); permissions open in a dialog (Ask first / Full access, a switch per kind of action). Allowed folders and Activity always apply; Activity stays on the computer, 30 days, clearable.
 - shadcn/ui components are restyled with the tokens in `app/ui/src/styles/`; the default shadcn look is never shipped.
 
 ## Writing code
@@ -107,7 +107,7 @@ clear message). Tried on Windows with a 120-page scan: 48 MB to 9 MB.
 
 | Word | Meaning |
 | --- | --- |
-| Operation | One feature of the engine, registered once (`pdf_compress`); also an MCP tool |
+| Operation | One feature of the engine, registered once (`pdf_compress`); also an MCP tool if assistants return (potential improvement) |
 | Job | One run of an operation on one or more files, in the queue |
 | Item | One file inside a job; has its own state |
 | Output | A file produced by an item, written through the output rules |
@@ -115,7 +115,7 @@ clear message). Tried on Windows with a 120-page scan: 48 MB to 9 MB.
 | Sidecar | An external program shipped with the app: FFmpeg, qpdf, yt-dlp |
 | Component | A sidecar or runtime updated on its own (yt-dlp, Deno) |
 | Module | An optional download that adds features (Transcription, OCR) |
-| Allowed folder | A folder an AI assistant may read and write in |
+| Allowed folder | A folder an AI assistant may read and write in (potential improvement, not built) |
 
 ## Keeping things aligned
 

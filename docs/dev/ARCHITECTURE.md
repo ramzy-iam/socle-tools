@@ -462,6 +462,8 @@ FFmpeg is distributed as a GPL build, so every release must give access to the e
 
 ## 9. MCP server
 
+Note (2026-12-09): AI assistants are out of every release and kept as a potential improvement. The `mcp` crate stays as it is and nothing is built on it until the maintainer brings it back; this section describes the intended design.
+
 ### 9.1 How an assistant reaches the app
 
 The MCP server runs **inside the app**, listening on a local socket only the current user can open (a Unix socket in the user's runtime folder, or a named pipe restricted to the user on Windows, through `interprocess`). The assistant starts `socle-tools --mcp`, which only copies bytes between its stdio and that socket.
