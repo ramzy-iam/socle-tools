@@ -528,6 +528,40 @@ async fn retry_runs_only_the_failed_item_again_into_the_same_folder() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn removing_one_finished_job_leaves_the_others_and_touches_no_file() {
+    let queue = queue(vec![text_compress()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["a.txt".to_owned(), "b.txt".to_owned()]);
+    let first = run_to_end(&queue, "text_compress", paths[..1].to_vec(), None).await;
+    let second = run_to_end(&queue, "text_compress", paths[1..].to_vec(), None).await;
+    let files_before = entries(folder.path());
+    let result = first.items[0].outputs[0].path.clone();
+    let bytes_before = fs::read(&result).unwrap();
+
+    queue.remove_finished(&first.id).unwrap();
+
+    let listed: Vec<String> = queue.list().into_iter().map(|job| job.id).collect();
+    assert_eq!(listed, [second.id]);
+    assert_eq!(entries(folder.path()), files_before);
+    assert_eq!(fs::read(&result).unwrap(), bytes_before);
+}
+
+#[tokio::test(start_paused = true)]
+async fn clearing_the_finished_jobs_touches_no_file() {
+    let queue = queue(vec![text_compress()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let paths = text_files(folder.path(), &["a.txt".to_owned(), "b.txt".to_owned()]);
+    run_to_end(&queue, "text_compress", paths[..1].to_vec(), None).await;
+    run_to_end(&queue, "text_compress", paths[1..].to_vec(), None).await;
+    let files_before = entries(folder.path());
+
+    queue.clear_finished();
+
+    assert!(queue.list().is_empty());
+    assert_eq!(entries(folder.path()), files_before);
+}
+
+#[tokio::test(start_paused = true)]
 async fn retry_refuses_a_path_that_did_not_fail_in_that_job() {
     let queue = queue(vec![copy_unless_broken()], &Recorder::default());
     let folder = tempfile::tempdir().unwrap();

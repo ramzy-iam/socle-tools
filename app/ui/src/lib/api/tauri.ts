@@ -247,6 +247,11 @@ export function createTauriApi(fallback: AppApi): AppApi {
       markFinished(jobId)
     },
 
+    async remove_job(jobId: string): Promise<void> {
+      await commands.remove_job(jobId)
+      tracked.delete(jobId)
+    },
+
     async list_jobs(): Promise<Job[]> {
       const jobs = await commands.list_jobs()
       const listed = new Set(jobs.map((job) => job.id))

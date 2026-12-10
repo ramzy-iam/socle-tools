@@ -16,6 +16,7 @@ export const commands = {
   retry_items: (jobId: string, paths: Array<string>) => invoke<string>('retry_items', { jobId, paths }),
   cancel_job: (jobId: string) => invoke<null>('cancel_job', { jobId }),
   list_jobs: () => invoke<Array<Job>>('list_jobs'),
+  remove_job: (jobId: string) => invoke<null>('remove_job', { jobId }),
   clear_finished: () => invoke<null>('clear_finished'),
   reveal_in_folder: (path: string) => invoke<null>('reveal_in_folder', { path }),
   analyze_link: (url: string) => invoke<DownloadInfo>('analyze_link', { url }),

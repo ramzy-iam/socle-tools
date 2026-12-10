@@ -171,6 +171,13 @@ fn check_revealable(queue: &Queue, path: &Path) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn remove_job(queue: State<'_, Queue>, job_id: String) -> Result<(), String> {
+    queue
+        .remove_finished(&job_id)
+        .map_err(|error| error.code.to_owned())
+}
+
+#[tauri::command]
 pub fn clear_finished(queue: State<'_, Queue>) {
     queue.clear_finished();
 }

@@ -44,6 +44,7 @@ const { commands, events } = vi.hoisted(() => ({
     start_job: vi.fn(),
     retry_items: vi.fn(),
     cancel_job: vi.fn(),
+    remove_job: vi.fn(),
     list_jobs: vi.fn(),
     clear_finished: vi.fn(),
     reveal_in_folder: vi.fn(),
@@ -84,6 +85,7 @@ const USED_COMMANDS = [
   'start_job',
   'retry_items',
   'cancel_job',
+  'remove_job',
   'list_jobs',
   'clear_finished',
   'reveal_in_folder',
@@ -151,6 +153,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     commands.start_job.mockResolvedValue('7')
     commands.retry_items.mockResolvedValue('8')
     commands.cancel_job.mockResolvedValue(null)
+    commands.remove_job.mockResolvedValue(null)
     commands.list_jobs.mockResolvedValue([])
     commands.clear_finished.mockResolvedValue(null)
     commands.reveal_in_folder.mockResolvedValue(null)
@@ -172,6 +175,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     await api.start_job({ toolId: 'convert-images', files: ['/home/you/a.png'], options: {} })
     await api.retry_items('7', ['/home/you/a.png'])
     await api.cancel_job('7')
+    await api.remove_job('7')
     await api.list_jobs()
     await api.clear_finished()
     await api.reveal_in_folder('/home/you/a.pdf')
@@ -192,6 +196,7 @@ describe('criterion 1: given a new command in Rust, when bindings are generated,
     expect(commands.start_job).toHaveBeenCalledWith('image_convert', ['/home/you/a.png'], {}, null)
     expect(commands.retry_items).toHaveBeenCalledWith('7', ['/home/you/a.png'])
     expect(commands.cancel_job).toHaveBeenCalledWith('7')
+    expect(commands.remove_job).toHaveBeenCalledWith('7')
     expect(commands.list_jobs).toHaveBeenCalledOnce()
     expect(commands.clear_finished).toHaveBeenCalledOnce()
     expect(commands.reveal_in_folder).toHaveBeenCalledWith('/home/you/a.pdf')

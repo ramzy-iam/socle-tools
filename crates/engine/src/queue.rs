@@ -28,6 +28,7 @@ pub const JOB_UNKNOWN: &str = "job-unknown";
 pub const JOB_FAILED: &str = "job-failed";
 pub const OPERATION_PANICKED: &str = "operation-panicked";
 pub const NOTHING_TO_RETRY: &str = "nothing-to-retry";
+pub const JOB_NOT_FINISHED: &str = "job-not-finished";
 
 /// How many items of one resource kind run at the same time, across every job
 /// (ARCHITECTURE §5.3).
@@ -338,6 +339,22 @@ impl Queue {
                 .flat_map(|item| &item.outputs)
                 .any(|output| output.path == path)
         })
+    }
+
+    /// Forgets one finished job. Its result files stay where they are: only the queue's record is
+    /// removed.
+    pub fn remove_finished(&self, job_id: &str) -> Result<(), OpError> {
+        let mut jobs = lock(&self.shared.jobs);
+        let position = jobs
+            .iter()
+            .position(|record| lock(&record.job).id == job_id)
+            .ok_or_else(|| OpError::new(JOB_UNKNOWN))?;
+        if !lock(&jobs[position].job).state.is_finished() {
+            return Err(OpError::new(JOB_NOT_FINISHED));
+        }
+        jobs.remove(position);
+        tracing::info!(job = %job_id, "finished job removed");
+        Ok(())
     }
 
     /// Forgets the finished jobs; the ones queued or running stay.

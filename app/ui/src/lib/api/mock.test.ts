@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/dom'
 import { describe, expect, it } from 'vitest'
-import type { FileDragEvent, JsRuntimeProgressEvent } from './api'
+import type { FileDragEvent, Job, JsRuntimeProgressEvent } from './api'
 import { createMockApi } from './mock'
 
 describe('START-04: in a browser the mock turns DOM file drags into file-drag events', () => {
@@ -76,5 +76,51 @@ describe('DL-03: the mock shows the extra component some sites need', () => {
     const installing = cancelling.install_js_runtime()
     await cancelling.cancel_js_runtime_install()
     await expect(installing).rejects.toBe('cancelled')
+  })
+})
+
+describe('JOB-12: remove a finished job from the mock queue', () => {
+  async function runToDone(
+    client: ReturnType<typeof createMockApi>,
+    toolId: string,
+    path: string,
+  ): Promise<Job> {
+    const done = new Promise<void>((resolve) => {
+      const off = client.subscribe('job-done', () => {
+        off()
+        resolve()
+      })
+    })
+    const started = await client.start_job({ toolId, files: [path] })
+    await done
+    const listed = await client.list_jobs()
+    const job = listed.find((entry) => entry.id === started.id)
+    if (!job) {
+      throw new Error('the mock should keep a finished job')
+    }
+    return job
+  }
+
+  it('JOB-12 criterion 3: removing one finished job keeps the other one and its result', async () => {
+    const client = createMockApi({ steps: 1, stepMs: 0 })
+    const removed = await runToDone(client, 'compress-pdf', '/docs/report.pdf')
+    const kept = await runToDone(client, 'split-pdf', '/docs/annual.pdf')
+    const outputs = kept.items.map((entry) => entry.outputs)
+
+    await client.remove_job(removed.id)
+
+    const left = await client.list_jobs()
+    expect(left.map((entry) => entry.id)).toEqual([kept.id])
+    expect(left[0]?.items.map((entry) => entry.outputs)).toEqual(outputs)
+  })
+
+  it('refuses a running job with job-not-finished and an unknown one with job-unknown', async () => {
+    const client = createMockApi({ steps: 10, stepMs: 5 })
+    const running = await client.start_job({ toolId: 'compress-pdf', files: ['/docs/slow.pdf'] })
+
+    await expect(client.remove_job(running.id)).rejects.toBe('job-not-finished')
+    await expect(client.remove_job('missing')).rejects.toBe('job-unknown')
+
+    await client.cancel_job(running.id)
   })
 })

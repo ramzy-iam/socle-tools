@@ -419,6 +419,38 @@ async fn finished_jobs_are_cleared_and_running_ones_stay() {
     queue.cancel(&running).unwrap();
 }
 
+#[tokio::test(start_paused = true)]
+async fn removing_a_running_job_is_refused_and_an_unknown_one_is_not_found() {
+    let steps = probe("probe_steps", Resource::Cpu, |_item, ctx| {
+        Box::pin(async move {
+            loop {
+                ctx.check_cancelled()?;
+                sleep(Duration::from_millis(10)).await;
+            }
+        })
+    });
+    let queue = queue(vec![steps], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let running = queue
+        .submit(
+            "probe_steps",
+            JobOrigin::User,
+            numbered_files(&folder, "a", 1),
+            json!({}),
+            None,
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        queue.remove_finished(&running).unwrap_err().code,
+        "job-not-finished"
+    );
+    assert_eq!(queue.remove_finished("42").unwrap_err().code, "job-unknown");
+    assert_eq!(queue.list().len(), 1);
+    queue.cancel(&running).unwrap();
+}
+
 async fn refusal(
     queue: &Queue,
     tool: &str,

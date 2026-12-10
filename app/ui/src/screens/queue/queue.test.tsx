@@ -811,6 +811,117 @@ describe('JOB-10 one simple queue for every tool', () => {
   })
 })
 
+describe('JOB-12 remove finished jobs from the queue', () => {
+  function finished(id: string, toolId: string, path: string, output: string): Job {
+    return job({
+      id,
+      toolId,
+      state: 'done',
+      items: [item({ path, state: 'done', progress: 100, output })],
+    })
+  }
+
+  function running(): Job {
+    return job({
+      id: 'running',
+      toolId: 'compress-video',
+      items: [item({ path: '/videos/clip.mov', state: 'running', progress: 10 })],
+    })
+  }
+
+  it('JOB-12 criterion 1: hovering or focusing a finished row reveals a remove button that removes just that job', async () => {
+    const kept = finished('kept', 'split-pdf', '/docs/annual.pdf', '/docs/annual-page-01.pdf')
+    const removed = finished('removed', 'compress-pdf', '/docs/report.pdf', '/docs/report-compressed.pdf')
+    const active = running()
+    const remove = vi.spyOn(api, 'remove_job').mockResolvedValue()
+    const list = vi.spyOn(api, 'list_jobs').mockResolvedValue([active, kept])
+    await showQueue([active, removed, kept])
+
+    const activeRow = screen.getByText('Compress video').closest('li') as HTMLElement
+    expect(within(activeRow).queryByRole('button', { name: /^Remove/ })).toBeNull()
+
+    const row = screen.getByText('Compress PDF').closest('li') as HTMLElement
+    const button = within(row).getByRole('button', { name: 'Remove Compress PDF from the list' })
+    expect(button.getAttribute('title')).toBe('Remove from the list')
+    expect(button.className).toContain('opacity-0')
+    expect(button.className).toContain('group-hover/row:opacity-100')
+    expect(button.className).toContain('group-focus-within/row:opacity-100')
+
+    fireEvent.click(button)
+
+    await waitFor(() => {
+      expect(remove).toHaveBeenCalledWith('removed')
+    })
+    await waitFor(() => {
+      expect(list).toHaveBeenCalled()
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('report-compressed.pdf')).toBeNull()
+    })
+    expect(screen.getByText('annual-page-01.pdf')).toBeTruthy()
+    expect(screen.getByText('Compress video')).toBeTruthy()
+  })
+
+  it('JOB-12 criterion 2: Clear finished removes every finished job at once', async () => {
+    const clear = vi.spyOn(api, 'clear_finished').mockResolvedValue()
+    await showQueue([
+      running(),
+      finished('done', 'split-pdf', '/docs/annual.pdf', '/docs/annual-page-01.pdf'),
+      job({
+        id: 'failed',
+        toolId: 'merge-pdf',
+        state: 'failed',
+        error: { code: 'pdf-encrypted', args: { name: 'locked.pdf' } },
+        items: [
+          item({
+            path: '/docs/locked.pdf',
+            state: 'failed',
+            progress: null,
+            error: { code: 'pdf-encrypted', args: { name: 'locked.pdf' } },
+          }),
+        ],
+      }),
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear finished' }))
+
+    await waitFor(() => {
+      expect(clear).toHaveBeenCalledTimes(1)
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Finished' })).toBeNull()
+    })
+    expect(screen.getByText('Compress video')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Clear finished' })).toBeNull()
+  })
+
+  it('JOB-12 criterion 3: removing a job or clearing finished never opens or deletes a result file', async () => {
+    const reveal = vi.spyOn(api, 'reveal_in_folder').mockResolvedValue()
+    const remove = vi.spyOn(api, 'remove_job').mockResolvedValue()
+    const clear = vi.spyOn(api, 'clear_finished').mockResolvedValue()
+    const kept = finished('kept', 'split-pdf', '/docs/annual.pdf', '/docs/annual-page-01.pdf')
+    vi.spyOn(api, 'list_jobs').mockResolvedValue([kept])
+    await showQueue([
+      finished('removed', 'compress-pdf', '/docs/report.pdf', '/docs/report-compressed.pdf'),
+      kept,
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Compress PDF from the list' }))
+
+    await waitFor(() => {
+      expect(remove).toHaveBeenCalledWith('removed')
+    })
+    expect(screen.getByText('annual-page-01.pdf')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear finished' }))
+
+    await waitFor(() => {
+      expect(clear).toHaveBeenCalledTimes(1)
+    })
+    expect(reveal).not.toHaveBeenCalled()
+  })
+})
+
 describe('queue layout: empty state', () => {
   it('says nothing is running and offers to browse all tools', async () => {
     resetStores()

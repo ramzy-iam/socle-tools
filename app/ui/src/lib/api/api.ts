@@ -276,6 +276,8 @@ export interface AppApi {
   cancel_js_runtime_install(): Promise<void>
   start_job(input: StartJobInput): Promise<Job>
   cancel_job(jobId: string): Promise<void>
+  /** Forgets one finished job; its result files stay where they were saved. */
+  remove_job(jobId: string): Promise<void>
   /** Runs the failed items of a job again, as a new job; the finished ones stay as they are. */
   retry_items(jobId: string, paths: string[]): Promise<Job>
   clear_finished(): Promise<void>

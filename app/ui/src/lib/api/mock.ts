@@ -559,6 +559,18 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve()
     },
 
+    remove_job(jobId: string): Promise<void> {
+      const job = jobs.get(jobId)
+      if (!job) {
+        return Promise.reject('job-unknown')
+      }
+      if (job.state === 'queued' || job.state === 'running') {
+        return Promise.reject('job-not-finished')
+      }
+      jobs.delete(jobId)
+      return Promise.resolve()
+    },
+
     retry_items(jobId: string, paths: string[]): Promise<Job> {
       const source = jobs.get(jobId)
       const files = source?.items.filter((item) => paths.includes(item.path)).map((item) => item.path) ?? []

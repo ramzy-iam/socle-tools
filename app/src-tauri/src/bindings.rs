@@ -86,6 +86,7 @@ commands! {
     jobs::retry_items(job_id: String, paths: Vec<PathBuf>) -> String;
     jobs::cancel_job(job_id: String) -> ();
     jobs::list_jobs() -> Vec<Job>;
+    jobs::remove_job(job_id: String) -> ();
     jobs::clear_finished() -> ();
     jobs::reveal_in_folder(path: PathBuf) -> ();
     links::analyze_link(url: String) -> DownloadInfo;
