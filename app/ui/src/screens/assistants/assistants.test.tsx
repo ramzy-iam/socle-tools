@@ -70,9 +70,24 @@ describe('criterion MCP-02: connect an assistant in one click', () => {
     expect(screen.getByText('Claude Desktop')).toBeTruthy()
     expect(screen.getByText('VS Code')).toBeTruthy()
     expect(screen.getByText('Cursor')).toBeTruthy()
-    expect(screen.getAllByText('Not connected')).toHaveLength(2)
+    expect(screen.getAllByText('Not connected')).toHaveLength(6)
     expect(screen.getByText('Not installed on this computer')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Connect Cursor' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows the logo of each product with its name, and a neutral icon for the others', async () => {
+    await openAssistants()
+
+    for (const name of ['Claude Desktop', 'Claude Code', 'Codex', 'Antigravity', 'OpenCode']) {
+      const logo = screen.getByRole('img', { name })
+      expect(logo.getAttribute('src')).toContain('svg')
+    }
+    expect(screen.queryByRole('img', { name: 'VS Code' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Cursor' })).toBeNull()
+  })
+
+  it('writes the entry it showed when the user connects VS Code', async () => {
+    await openAssistants()
 
     fireEvent.click(screen.getByRole('button', { name: 'Connect VS Code' }))
     const dialog = await screen.findByRole('dialog', { name: 'Connect VS Code' })

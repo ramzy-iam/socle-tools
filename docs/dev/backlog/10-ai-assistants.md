@@ -6,7 +6,7 @@ Goal: an AI assistant processes the user's files through Socle Tools, only where
 | ID | Story | Release |
 | --- | --- | --- |
 | MCP-01 | Turn on AI assistants | 0.1 |
-| MCP-02 | Connect Claude Desktop, VS Code or Cursor in one click | 0.1 |
+| MCP-02 | Connect an AI assistant in one click | 0.1 |
 | MCP-03 | Choose the folders an assistant can use | 0.1 |
 | MCP-04 | Let an assistant process my files | 0.1 |
 | MCP-05 | Start the app for an assistant when it is closed | 0.1 |
@@ -27,13 +27,13 @@ As a user of an AI assistant, I turn on the AI assistants feature in Settings, s
 
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
-### MCP-02 Connect Claude Desktop, VS Code or Cursor in one click
+### MCP-02 Connect an AI assistant in one click
 Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-01
 
 As a user, I connect my assistant with one button, so that I do not edit configuration files by hand.
 
 - Given Settings → AI assistants, when it opens, then one list, which folds open or closed like Allowed folders and Activity, shows each supported assistant with its own icon (a neutral app icon when there is none): connected ones with their status and current access, others with a Connect button, and those not installed greyed out with the reason.
-- Given Claude Desktop is installed, when I click Connect, then the app shows the entry it will add, then writes `socle-tools --mcp` to its configuration without touching other entries.
+- Given a supported assistant (Claude Desktop, Claude Code, Codex, Antigravity, OpenCode, VS Code or Cursor) is installed, when I click Connect, then the app shows the entry it will add, then writes `socle-tools --mcp` to its configuration without touching other entries.
 - Given a connected assistant, when I open its ⋯ menu, then it offers "Permissions…" (MCP-09) and "Disconnect".
 
 Refs: PLAN §6 · ARCHITECTURE §9.3
