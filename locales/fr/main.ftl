@@ -631,6 +631,11 @@ queue-retry = { $count ->
    *[other] Réessayer { $count }
   }
 queue-show-in-folder = Afficher dans le dossier
+queue-show-folders = Afficher les dossiers
+queue-folder-files = { $count ->
+    [one] 1 fichier
+   *[other] { $count } fichiers
+  }
 queue-report = Signaler ce problème
 queue-details = Détails
 queue-error-code = Code : { $code }

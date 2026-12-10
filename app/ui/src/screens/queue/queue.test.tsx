@@ -922,6 +922,66 @@ describe('JOB-12 remove finished jobs from the queue', () => {
   })
 })
 
+describe('JOB-13 open results saved in several folders', () => {
+  it('JOB-13 criterion 1: hovering Show in folder shows the folder where the results were saved', async () => {
+    await showQueue([
+      job({
+        id: 'one-folder',
+        toolId: 'compress-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/report.pdf',
+            state: 'done',
+            progress: 100,
+            output: '/docs/report-compressed.pdf',
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByRole('button', { name: 'Show in folder' }).getAttribute('title')).toBe('/docs')
+  })
+
+  it('JOB-13 criterion 2: results in several folders read Show folders and open the chosen one', async () => {
+    const reveal = vi.spyOn(api, 'reveal_in_folder').mockResolvedValue()
+    await showQueue([
+      job({
+        id: 'several-folders',
+        toolId: 'convert-images',
+        state: 'done',
+        items: [
+          item({
+            path: '/photos/one.heic',
+            state: 'done',
+            progress: 100,
+            output: '/photos/one.jpg',
+          }),
+          item({
+            path: '/backup/two.heic',
+            state: 'done',
+            progress: 100,
+            output: '/backup/two.jpg',
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.queryByRole('button', { name: 'Show in folder' })).toBeNull()
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Show folders' }), {
+      button: 0,
+      ctrlKey: false,
+    })
+
+    expect(await screen.findByRole('menuitem', { name: /\/photos/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('menuitem', { name: /\/backup/ }))
+
+    await waitFor(() => {
+      expect(reveal).toHaveBeenCalledWith('/backup/two.jpg')
+    })
+  })
+})
+
 describe('queue layout: empty state', () => {
   it('says nothing is running and offers to browse all tools', async () => {
     resetStores()
