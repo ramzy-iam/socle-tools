@@ -114,12 +114,20 @@ const DEFAULT_PERMISSIONS: AssistantPermissions = { 'process-files': true, downl
 
 const MOCK_ASSISTANTS: { id: string; installed: boolean }[] = [
   { id: 'claude-desktop', installed: true },
+  { id: 'claude-code', installed: true },
+  { id: 'codex', installed: true },
+  { id: 'antigravity', installed: true },
+  { id: 'opencode', installed: true },
   { id: 'vs-code', installed: true },
   { id: 'cursor', installed: false },
 ]
 
 const CONFIG_PATHS: Record<string, string> = {
   'claude-desktop': '~/Library/Application Support/Claude/claude_desktop_config.json',
+  'claude-code': '~/.claude.json',
+  codex: '~/.codex/config.toml',
+  antigravity: '~/.gemini/antigravity/mcp_config.json',
+  opencode: '~/.config/opencode/opencode.json',
   'vs-code': '~/.config/Code/User/mcp.json',
   cursor: '~/.cursor/mcp.json',
 }

@@ -138,7 +138,7 @@ describe('START-12 criterion 4: small labels are in normal case', () => {
   })
 })
 
-describe('START-12 criterion 5: assistant icons are neutral app icons, never letters', () => {
+describe('START-12 criterion 5: assistant icons are logos or neutral app icons, never letters', () => {
   it('shows an icon without text on every assistant row', async () => {
     resetStores()
     const { container } = renderApp('/assistants')
@@ -147,10 +147,10 @@ describe('START-12 criterion 5: assistant icons are neutral app icons, never let
     await screen.findByRole('heading', { name: 'Assistants' })
 
     const badges = container.querySelectorAll('[data-assistant-icon]')
-    expect(badges).toHaveLength(3)
+    expect(badges).toHaveLength(7)
     for (const badge of badges) {
       expect(badge.textContent).toBe('')
-      expect(badge.querySelector('svg')).toBeTruthy()
+      expect(badge.querySelector('svg, img')).toBeTruthy()
     }
   })
 })

@@ -598,3 +598,10 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 
 - **The source of truth is the workspace Cargo version** (`[workspace.package] version = "0.1.0"`, which `app/src-tauri` inherits through `version.workspace = true`). `tauri.conf.json` names no `version`, so Tauri's own package info and the bundler read `CARGO_PKG_VERSION` too; the two agree.
 - **The interface reads it through a command**, `app_version() -> String` (`app/src-tauri/src/app_version.rs`), which returns `env!("CARGO_PKG_VERSION")`. About calls it through the api adapter (`app_version`); the mock returns the same value for the browser and the tests. `lib/app-version.ts` is removed, and the splash no longer shows the version.
+
+### Assistant logos
+
+- **Source: svgl.app** (public API, `api.svgl.app`), chosen by the maintainer. The SVGs are copied unchanged into `app/ui/src/assets/brand/assistants/`; each was checked for plain vector markup (no script, event attribute, `foreignObject`, external link or embedded image). OpenCode's dark file carries an inert `<style>` with two empty media rules.
+- **Entry per product**: Claude Desktop uses "Claude AI" (the Claude mark; svgl has no separate Desktop entry), Claude Code uses "Claude Code" (its own mark), Codex uses "Codex" (own mark, light and dark), Antigravity uses "Google Antigravity" (own mark, one file), OpenCode uses "OpenCode" (own mark, light and dark). The interface picks the light or dark file from the resolved theme. VS Code and Cursor have no logo yet and keep the neutral app icon.
+- **Trademarks**: these marks belong to their owners and are shown only to name the product (nominative use); svgl's own code is MIT. They are not listed in `THIRD_PARTY_LICENSES.txt`, which covers code and fonts.
+- **The list shows seven assistants** in the mock (Claude Desktop, Claude Code, Codex, Antigravity, OpenCode, VS Code, Cursor); the real list comes with MCP-02. MCP-02 now names all seven, and the location of each one's configuration file (the mock paths for the four new ones are placeholders) is checked when MCP-02 is built.
