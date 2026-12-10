@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { SettingsNav } from '@/components/settings-nav'
-import { BackButton } from '@/components/shell/back-button'
 import { useFluent } from '@/lib/i18n/context'
 import { useAssistantsStore } from '@/lib/stores/assistants'
 import { ActivityPanel } from './activity-panel'
@@ -19,7 +18,6 @@ export function AssistantsScreen() {
 
   return (
     <div className="flex max-w-[980px] flex-col gap-[22px] px-9 pt-7 pb-10">
-      <BackButton />
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold tracking-tight">{t('assistants-title')}</h1>
         <p className="max-w-[60ch] text-base text-muted-foreground">{t('assistants-description')}</p>

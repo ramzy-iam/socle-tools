@@ -10,7 +10,7 @@ interface PageProps {
   children?: ReactNode
 }
 
-export function Page({ titleKey, descriptionKey, back = true, actions, children }: PageProps) {
+export function Page({ titleKey, descriptionKey, back = false, actions, children }: PageProps) {
   const { t } = useFluent()
 
   return (

@@ -165,7 +165,7 @@ As a user, I get screens that go straight to what I came for, so that the app fe
 Refs: PLAN §5 · ARCHITECTURE §7 · prototype: Home, Files dropped, All tools, categories, Queue, Settings, Storage, About, AI assistants, Download video
 
 ### START-13 Back goes up one level
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: START-03
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-03
 
 As a user, I go back from a tool to the page that opened it, so that I never wonder where Back takes me.
 

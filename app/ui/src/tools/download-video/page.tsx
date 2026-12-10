@@ -191,7 +191,7 @@ export function DownloadVideoPage() {
   }
 
   return (
-    <Page titleKey="tool-download-video-name" descriptionKey="download-video-subtitle">
+    <Page back titleKey="tool-download-video-name" descriptionKey="download-video-subtitle">
       <form className="flex gap-2.5" onSubmit={submit}>
         <div className="flex h-10 flex-1 items-center gap-2 rounded-md border border-input bg-surface ps-3 pe-1 text-muted-foreground shadow-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <Link2 className="size-4 flex-none" aria-hidden />

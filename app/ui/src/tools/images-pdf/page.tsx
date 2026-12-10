@@ -25,7 +25,7 @@ export function ImagesPdfPage() {
     pageSize === 'fit' ? { page_size: pageSize } : { page_size: pageSize, margin_mm: marginValue }
 
   return (
-    <Page titleKey="tool-images-pdf-name" descriptionKey="tool-images-pdf-description">
+    <Page back titleKey="tool-images-pdf-name" descriptionKey="tool-images-pdf-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

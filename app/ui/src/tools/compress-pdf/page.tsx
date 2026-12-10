@@ -22,7 +22,7 @@ export function CompressPdfPage() {
   const options: PdfCompressOptions = { level }
 
   return (
-    <Page titleKey="tool-compress-pdf-name" descriptionKey="tool-compress-pdf-description">
+    <Page back titleKey="tool-compress-pdf-name" descriptionKey="tool-compress-pdf-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

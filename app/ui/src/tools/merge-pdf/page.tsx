@@ -16,7 +16,7 @@ export function MergePdfPage() {
   const options: MergeOptions = { bookmarks }
 
   return (
-    <Page titleKey="tool-merge-pdf-name" descriptionKey="tool-merge-pdf-description">
+    <Page back titleKey="tool-merge-pdf-name" descriptionKey="tool-merge-pdf-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

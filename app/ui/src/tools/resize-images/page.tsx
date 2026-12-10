@@ -54,7 +54,7 @@ export function ResizeImagesPage() {
   }
 
   return (
-    <Page titleKey="tool-resize-images-name" descriptionKey="tool-resize-images-description">
+    <Page back titleKey="tool-resize-images-name" descriptionKey="tool-resize-images-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

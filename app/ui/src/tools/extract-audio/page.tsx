@@ -19,7 +19,7 @@ export function ExtractAudioPage() {
   const options: ExtractAudioOptions = { format }
 
   return (
-    <Page titleKey="tool-extract-audio-name" descriptionKey="tool-extract-audio-description">
+    <Page back titleKey="tool-extract-audio-name" descriptionKey="tool-extract-audio-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

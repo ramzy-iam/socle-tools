@@ -30,7 +30,7 @@ export function CompressImagesPage() {
   const options: CompressOptions = { level, lossy_png: lossyPng, keep_metadata: false }
 
   return (
-    <Page titleKey="tool-compress-images-name" descriptionKey="tool-compress-images-description">
+    <Page back titleKey="tool-compress-images-name" descriptionKey="tool-compress-images-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList

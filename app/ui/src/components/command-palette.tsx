@@ -3,6 +3,7 @@ import { Command } from 'cmdk'
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Kbd } from '@/components/ui/kbd'
+import { useNavigationStore } from '@/lib/stores/navigation'
 import { useFluent } from '@/lib/i18n/context'
 import { search, type ActionDefinition, type ActionId } from '@/lib/search'
 import { shortcutModifier } from '@/lib/shortcuts'
@@ -25,6 +26,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   function openTool(categoryId: string, toolId: string): void {
     close()
+    useNavigationStore.getState().openedFromPalette()
     void navigate({ to: '/tools/$categoryId/$toolId', params: { categoryId, toolId } })
   }
 

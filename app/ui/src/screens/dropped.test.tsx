@@ -39,8 +39,8 @@ describe('START-04 criterion 1: three PDFs dropped on Home suggest PDF tools, an
     const notice = await screen.findByRole('status')
     expect(notice.textContent).toContain('3 files added to Merge PDF')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to What do you want to do?' }))
-    expect(await screen.findByRole('heading', { name: 'What do you want to do?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeTruthy()
   })
 })
 
