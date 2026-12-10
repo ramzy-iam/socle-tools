@@ -148,7 +148,7 @@ As a user, I get every result a batch can give and retry only the files that wer
 Refs: PLAN §2 · ARCHITECTURE §5.3 · prototype: Queue
 
 ### JOB-12 Remove finished jobs from the queue
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-10
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-10
 
 As a user, I remove finished jobs I no longer need, so that the queue stays short.
 

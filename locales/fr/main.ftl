@@ -600,6 +600,8 @@ output-folder-error = Impossible d'ouvrir le sélecteur de dossier. Réessayez.
 unit-byte = o
 
 queue-clear-finished = Effacer les tâches terminées
+queue-remove = Retirer { $title } de la liste
+queue-remove-hint = Retirer de la liste
 queue-section-progress = En cours
 queue-section-finished = Terminées
 queue-empty-title = Rien en cours

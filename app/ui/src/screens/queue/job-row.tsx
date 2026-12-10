@@ -32,6 +32,7 @@ interface JobRowProps {
   onCancel(job: Job): void
   onRetry(job: Job): void
   onReveal(job: Job): void
+  onRemove(job: Job): void
 }
 
 const VISIBLE_OUTPUTS = 5
@@ -53,7 +54,7 @@ const KIND_LABEL_KEYS: Record<FileKind, string> = {
   other: 'queue-kind-file',
 }
 
-export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: JobRowProps) {
+export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRemove }: JobRowProps) {
   const translator = useFluent()
   const { t } = translator
   const [open, setOpen] = useState(false)
@@ -113,7 +114,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
   )
 
   return (
-    <li className="border-t border-border first:border-t-0">
+    <li className="group/row border-t border-border first:border-t-0">
       <div className="flex items-center gap-3 px-4 py-2">
         {expandable ? (
           <button
@@ -154,6 +155,19 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
             <Button variant="ghost" size="sm" onClick={() => onReveal(job)}>
               <FolderOpen className="size-4" aria-hidden />
               {t('queue-show-in-folder')}
+            </Button>
+          ) : null}
+          {!active ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('queue-remove', { title })}
+              title={t('queue-remove-hint')}
+              disabled={busy}
+              onClick={() => onRemove(job)}
+              className="shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 ease-out group-hover/row:opacity-100 group-focus-within/row:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
+            >
+              <X className="size-4" aria-hidden />
             </Button>
           ) : null}
         </div>

@@ -597,6 +597,8 @@ output-folder-error = Could not open the folder picker. Try again.
 unit-byte = B
 
 queue-clear-finished = Clear finished
+queue-remove = Remove { $title } from the list
+queue-remove-hint = Remove from the list
 queue-section-progress = In progress
 queue-section-finished = Finished
 queue-empty-title = Nothing running

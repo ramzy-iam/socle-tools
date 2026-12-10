@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { api, type EngineError, type Job } from '@/lib/api/api'
+import { loadJobs } from '@/lib/api/bridge'
 import { useFluent } from '@/lib/i18n/context'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { JobRow } from './job-row'
@@ -30,6 +31,19 @@ export function QueueScreen() {
       cancelJob(job.id)
     } catch {
       // A cancel that fails leaves the job as it is; the next progress event tells the truth.
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleRemove(job: Job): Promise<void> {
+    setBusyId(job.id)
+    try {
+      await api.remove_job(job.id)
+      // No event is sent: read the queue back so the removed job disappears.
+      await loadJobs()
+    } catch (rejection) {
+      setRowErrors((current) => ({ ...current, [job.id]: rejectedError(rejection) }))
     } finally {
       setBusyId(null)
     }
@@ -99,6 +113,7 @@ export function QueueScreen() {
         onCancel={(entry) => void handleCancel(entry)}
         onRetry={(entry) => void handleRetry(entry)}
         onReveal={(entry) => void handleReveal(entry)}
+        onRemove={(entry) => void handleRemove(entry)}
       />
     ))
   }
