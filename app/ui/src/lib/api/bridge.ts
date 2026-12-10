@@ -1,4 +1,3 @@
-import { useAssistantsStore } from '../stores/assistants'
 import { useJobsStore } from '../stores/jobs'
 import { api, type AppApi } from './api'
 
@@ -26,12 +25,6 @@ export function connectJobEvents(client: AppApi = api): () => void {
     offDone()
     offFailed()
   }
-}
-
-export function connectAssistantEvents(client: AppApi = api): () => void {
-  return client.subscribe('mcp-request-confirmation', (request) => {
-    useAssistantsStore.getState().receive(request)
-  })
 }
 
 export async function loadJobs(client: AppApi = api): Promise<void> {

@@ -67,27 +67,22 @@ describe('criterion 1: every action is reachable with the keyboard, focus is vis
     }
   })
 
-  it('shows a token focus ring on sidebar links, settings links and collapsible panels', async () => {
+  it('shows a token focus ring on sidebar links and settings links', async () => {
     resetStores()
-    await api.set_mcp_enabled(true)
-    renderApp('/assistants')
-    await screen.findByRole('heading', { name: 'AI assistants' })
-    await waitFor(() => {
-      expect(document.querySelectorAll('summary').length).toBe(2)
-    })
+    renderApp('/settings/storage')
+    await screen.findByRole('heading', { name: 'Settings' })
 
     const sidebar = screen.getByRole('complementary', { name: 'Sidebar' })
     const focusable = [
       within(sidebar).getByRole('link', { name: 'Home' }),
-      within(sidebar).getByRole('link', { name: 'AI assistants' }),
+      within(sidebar).getByRole('link', { name: 'Settings' }),
       await screen.findByRole('link', { name: 'General' }),
-      ...Array.from(document.querySelectorAll('summary')),
+      await screen.findByRole('link', { name: 'Storage' }),
     ]
 
-    expect(focusable.length).toBe(5)
     for (const element of focusable) {
-      expect(element?.className).toContain('focus-visible:ring-2')
-      expect(element?.className).toContain('focus-visible:ring-ring')
+      expect(element.className).toContain('focus-visible:ring-2')
+      expect(element.className).toContain('focus-visible:ring-ring')
     }
   })
 

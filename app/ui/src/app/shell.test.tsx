@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CATEGORIES, TOOLS } from '@/lib/catalog'
 import { createTranslator } from '@/lib/i18n/messages'
@@ -7,13 +7,13 @@ import { renderApp, resetStores } from '@/test/render-app'
 const english = createTranslator('en')
 
 describe('criterion 1: the shell matches the prototype', () => {
-  it('shows the Pine sidebar with the Socle symbol, Home, Queue, the categories, AI assistants and Settings', async () => {
+  it('shows the Pine sidebar with the Socle symbol, Home, Queue, the categories and Settings', async () => {
     resetStores()
     renderApp('/')
 
     expect(await screen.findByRole('link', { name: 'Socle Tools' })).toBeTruthy()
 
-    for (const name of ['Home', 'Queue', 'AI assistants', 'Settings']) {
+    for (const name of ['Home', 'Queue', 'Settings']) {
       expect(screen.getByRole('link', { name })).toBeTruthy()
     }
     for (const category of CATEGORIES) {
@@ -53,7 +53,6 @@ describe('criterion 1: the shell matches the prototype', () => {
   it('opens every screen of the shell', async () => {
     const screens: [string, string][] = [
       ['/queue', 'Queue'],
-      ['/assistants', 'AI assistants'],
       ['/settings', 'Settings'],
       ['/settings/storage', 'Storage'],
       ['/settings/about', 'Something not working?'],
@@ -127,5 +126,22 @@ describe('criterion 1: the collapsed sidebar keeps its horizontal padding', () =
     expect(queue.className).toContain('w-full')
     expect(queue.className).toContain('justify-center')
     expect(queue.className).toContain('before:-start-3')
+  })
+})
+
+describe('NO-MCP: AI assistants are not part of the app', () => {
+  it('NO-MCP criterion 1: the sidebar and Settings offer no AI assistants entry', async () => {
+    resetStores()
+    renderApp('/settings')
+    await screen.findByRole('heading', { name: 'Settings' })
+
+    const sidebar = screen.getByRole('complementary', { name: 'Sidebar' })
+    expect(within(sidebar).queryByRole('link', { name: 'AI assistants' })).toBeNull()
+
+    const settingsNav = screen.getByRole('navigation', { name: 'Settings sections' })
+    expect(within(settingsNav).queryByRole('link', { name: 'AI assistants' })).toBeNull()
+    for (const name of ['General', 'Storage', 'About']) {
+      expect(within(settingsNav).getByRole('link', { name })).toBeTruthy()
+    }
   })
 })

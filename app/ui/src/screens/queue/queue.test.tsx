@@ -141,19 +141,6 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(screen.queryByText('watch?v=8hP9D6kZseM')).toBeNull()
   })
 
-  it('JOB-01 criterion 3: a job started by an assistant shows the Assistant label', async () => {
-    await showQueue([
-      job({
-        id: 'assistant',
-        toolId: 'download-video',
-        origin: 'assistant',
-        items: [item({ path: '/videos/lecture.mp4', state: 'running', progress: null })],
-      }),
-    ])
-
-    expect(screen.getByText('Assistant')).toBeTruthy()
-  })
-
   it('shows a running job and a queued job together', async () => {
     await showQueue([
       job({
@@ -827,26 +814,6 @@ describe('JOB-10 one simple queue for every tool', () => {
     fireEvent.click(screen.getByText('and 7 more'))
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
   })
-
-  it('JOB-10 criterion 6: a job started by an assistant uses the same row with the Assistant label', async () => {
-    await showQueue([
-      job({
-        id: 'assistant',
-        toolId: 'convert-images',
-        origin: 'assistant',
-        items: [
-          item({ path: '/photos/IMG_5101.HEIC', state: 'running', progress: 20 }),
-          item({ path: '/photos/IMG_5102.HEIC', state: 'queued' }),
-        ],
-      }),
-    ])
-
-    const row = screen.getByText('Convert images').closest('li') as HTMLElement
-    expect(within(row).getByText('Assistant')).toBeTruthy()
-    expect(within(row).getByText('IMG_5101.HEIC')).toBeTruthy()
-    expect(within(row).getByText('and 1 more')).toBeTruthy()
-    expect(within(row).getByRole('button', { name: 'Cancel' })).toBeTruthy()
-  })
 })
 
 describe('JOB-12 remove finished jobs from the queue', () => {
@@ -1149,5 +1116,26 @@ describe('queue layout: empty state', () => {
     expect(await screen.findByText('Nothing running')).toBeTruthy()
     const browse = screen.getByRole('link', { name: 'Browse all tools' })
     expect(browse.getAttribute('href')).toBe('/tools')
+  })
+})
+
+describe('NO-MCP: AI assistants are not part of the app', () => {
+  it('NO-MCP criterion 3: an assistant-origin job shows the same row without an Assistant label', async () => {
+    await showQueue([
+      job({
+        id: 'assistant',
+        toolId: 'convert-images',
+        origin: 'assistant',
+        items: [
+          item({ path: '/photos/IMG_5101.HEIC', state: 'running', progress: 20 }),
+          item({ path: '/photos/IMG_5102.HEIC', state: 'queued' }),
+        ],
+      }),
+    ])
+
+    const row = screen.getByText('Convert images').closest('li') as HTMLElement
+    expect(within(row).queryByText('Assistant')).toBeNull()
+    expect(within(row).getByText('IMG_5101.HEIC')).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Cancel' })).toBeTruthy()
   })
 })

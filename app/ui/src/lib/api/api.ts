@@ -70,7 +70,7 @@ export interface Job {
   id: string
   toolId: string
   state: JobState
-  /** 'assistant' when an AI assistant started the job; the queue labels those. */
+  /** Who started the job; the app starts every job from its own screens today. */
   origin: JobOrigin
   /** How many files a done job could not process; 0 for a running, failed or cancelled job. */
   skipped: number
@@ -162,6 +162,7 @@ export interface SettingsChanges {
 }
 
 export type StorageCategoryId =
+  // Rust still reports 'assistant-activity'; the Storage screen hides it until assistants return.
   'components' | 'temporary' | 'logs' | 'job-history' | 'assistant-activity' | 'essential'
 
 export interface StorageCategory {
@@ -209,52 +210,7 @@ export interface FilesOpenedEvent {
 /** A drag of files over the window, from the native drag-and-drop event: real paths, never names. */
 export type FileDragEvent = { type: 'enter' } | { type: 'leave' } | { type: 'drop'; paths: string[] }
 
-// AI assistants (ARCHITECTURE §9.3). Permission kinds arrive from the core so a
-// kind added by a later version shows up on its own, asking first by default.
-export type AssistantState = 'connected' | 'available' | 'not-installed'
-
-/** True means the kind of action runs without asking the user. */
-export type AssistantPermissions = Record<string, boolean>
-
-export interface Assistant {
-  id: string
-  state: AssistantState
-  permissions: AssistantPermissions
-}
-
-export interface McpSettings {
-  enabled: boolean
-  allowedFolders: string[]
-}
-
-export interface ConnectionPreview {
-  configPath: string
-  entry: string
-}
-
-export type ActivityResult = 'done' | 'allowed' | 'refused'
-
-export type ActivityReason = 'folder-not-allowed' | 'declined'
-
-export interface AssistantActivityEntry {
-  id: string
-  at: string
-  assistantId: string
-  toolId: string
-  paths: string[]
-  result: ActivityResult
-  reason: ActivityReason | null
-  sizeBytes: number | null
-}
-
-export interface ConfirmationRequest {
-  id: string
-  assistantId: string
-  kind: string
-  url: string
-  folder: string
-  expiresAt: string
-}
+// AI assistants are kept out of the app for now; the Rust core still has its commands.
 
 export interface AppEvents {
   'job-progress': JobProgressEvent
@@ -263,7 +219,6 @@ export interface AppEvents {
   'job-failed': JobFailedEvent
   'files-opened': FilesOpenedEvent
   'file-drag': FileDragEvent
-  'mcp-request-confirmation': ConfirmationRequest
   'js-runtime-progress': JsRuntimeProgressEvent
 }
 
@@ -300,19 +255,6 @@ export interface AppApi {
   pick_files(): Promise<string[]>
   pick_folder(): Promise<string | null>
   reveal_in_folder(path: string): Promise<void>
-  list_permission_kinds(): Promise<string[]>
-  get_mcp_settings(): Promise<McpSettings>
-  set_mcp_enabled(enabled: boolean): Promise<void>
-  list_assistants(): Promise<Assistant[]>
-  preview_assistant_connection(assistantId: string): Promise<ConnectionPreview>
-  connect_assistant(assistantId: string): Promise<Assistant>
-  disconnect_assistant(assistantId: string): Promise<Assistant>
-  set_assistant_permissions(assistantId: string, permissions: AssistantPermissions): Promise<Assistant>
-  add_allowed_folder(path: string): Promise<McpSettings>
-  remove_allowed_folder(path: string): Promise<McpSettings>
-  list_assistant_activity(): Promise<AssistantActivityEntry[]>
-  clear_assistant_activity(): Promise<void>
-  answer_confirmation(requestId: string, allow: boolean, alwaysAllow: boolean): Promise<void>
   open_external(url: string): Promise<void>
   subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void
 }

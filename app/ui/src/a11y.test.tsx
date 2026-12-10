@@ -41,7 +41,6 @@ const SCREENS: ScreenCase[] = [
   { name: 'Settings · General', path: '/settings', heading: /^Settings$/ },
   { name: 'Settings · Storage', path: '/settings/storage', heading: /^Settings$/ },
   { name: 'Settings · About', path: '/settings/about', heading: /^Settings$/ },
-  { name: 'AI assistants', path: '/assistants', heading: /^AI assistants$/ },
 ]
 
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
@@ -75,20 +74,6 @@ describe('criterion 3: light and dark meet WCAG 2.1 AA, and reduced motion remov
       const dialog = await screen.findByRole('dialog', { name: 'Command palette' })
       expect(document.documentElement.dataset.theme).toBe(theme)
       expect(await violationsIn(dialog.parentElement ?? document.body)).toEqual([])
-    }
-  })
-
-  it('has no axe violation on the assistant request dialog, in light and dark', async () => {
-    for (const theme of ['light', 'dark'] as const) {
-      resetStores({ theme })
-      renderApp('/')
-      await screen.findByRole('main')
-      act(() => {
-        mockApi.simulateAssistantRequest()
-      })
-      await screen.findByRole('dialog')
-      expect(document.documentElement.dataset.theme).toBe(theme)
-      expect(await violationsIn(document.body)).toEqual([])
     }
   })
 

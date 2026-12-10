@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { api, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
+import { api, type StorageCategory, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
 import { cn } from '@/lib/cn'
 import { errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
@@ -15,7 +15,9 @@ interface CategoryCopy {
   swatch: string
 }
 
-const CATEGORY_COPY: Record<StorageCategoryId, CategoryCopy> = {
+type VisibleCategoryId = Exclude<StorageCategoryId, 'assistant-activity'>
+
+const CATEGORY_COPY: Record<VisibleCategoryId, CategoryCopy> = {
   components: {
     name: 'storage-components-name',
     description: 'storage-components-description',
@@ -40,12 +42,6 @@ const CATEGORY_COPY: Record<StorageCategoryId, CategoryCopy> = {
     legend: 'storage-legend-job-history',
     swatch: 'bg-border-strong',
   },
-  'assistant-activity': {
-    name: 'storage-assistant-activity-name',
-    description: 'storage-assistant-activity-description',
-    legend: 'storage-legend-assistant-activity',
-    swatch: 'bg-muted-foreground/50',
-  },
   essential: {
     name: 'storage-essential-name',
     description: 'storage-essential-description',
@@ -58,8 +54,17 @@ const PANEL = 'rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]'
 
 type Notice = { kind: 'done'; bytes: number } | { kind: 'error'; code: string }
 
-function reclaimableBytes(usage: StorageUsage): number {
-  return usage.categories
+// Rust still reports assistant activity; the screen leaves it out until assistants return.
+function isVisible(category: StorageCategory): category is StorageCategory & { id: VisibleCategoryId } {
+  return category.id !== 'assistant-activity'
+}
+
+function visibleCategories(usage: StorageUsage): (StorageCategory & { id: VisibleCategoryId })[] {
+  return usage.categories.filter(isVisible)
+}
+
+function reclaimableBytes(categories: readonly StorageCategory[]): number {
+  return categories
     .filter((category) => category.removable)
     .reduce((total, category) => total + category.bytes, 0)
 }
@@ -115,13 +120,13 @@ export function StorageScreen() {
     if (!usage || pending) {
       return
     }
-    const before = reclaimableBytes(usage)
+    const before = reclaimableBytes(visibleCategories(usage))
     setPending(category)
     setNotice(null)
     try {
       const next = await api.clear_storage(category)
       setUsage(next)
-      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(next)) })
+      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(visibleCategories(next))) })
     } catch (rejection) {
       setNotice({ kind: 'error', code: rejectionCode(rejection) })
     } finally {
@@ -133,13 +138,13 @@ export function StorageScreen() {
     if (!usage || pending) {
       return
     }
-    const before = reclaimableBytes(usage)
+    const before = reclaimableBytes(visibleCategories(usage))
     setPending('all')
     setNotice(null)
     try {
       const next = await api.free_up_space()
       setUsage(next)
-      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(next)) })
+      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(visibleCategories(next))) })
     } catch (rejection) {
       setNotice({ kind: 'error', code: rejectionCode(rejection) })
     } finally {
@@ -181,10 +186,11 @@ export function StorageScreen() {
     )
   }
 
-  const total = usage.categories.reduce((sum, category) => sum + category.bytes, 0)
-  const reclaimable = reclaimableBytes(usage)
-  const clearable = usage.categories.filter((category) => category.removable)
-  const essential = usage.categories.find((category) => !category.removable)
+  const categories = visibleCategories(usage)
+  const total = categories.reduce((sum, category) => sum + category.bytes, 0)
+  const reclaimable = reclaimableBytes(categories)
+  const clearable = categories.filter((category) => category.removable)
+  const essential = categories.find((category) => !category.removable)
   const busy = pending !== null
 
   return (
@@ -214,7 +220,7 @@ export function StorageScreen() {
         </div>
 
         <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
-          {usage.categories.map((category) => (
+          {categories.map((category) => (
             <span
               key={category.id}
               className={cn('block h-full', CATEGORY_COPY[category.id].swatch)}
@@ -224,7 +230,7 @@ export function StorageScreen() {
         </div>
 
         <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-          {usage.categories.map((category) => (
+          {categories.map((category) => (
             <span key={category.id} className="inline-flex items-center gap-1.5">
               <span
                 className={cn('size-2 rounded-xs', CATEGORY_COPY[category.id].swatch)}

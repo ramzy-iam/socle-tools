@@ -2,7 +2,6 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Link } from '@tanstack/react-router'
 import {
   AudioWaveform,
-  Bot,
   ChevronDown,
   FileText,
   Film,
@@ -99,12 +98,6 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
           {expandable ? (
             <span className="shrink-0 font-medium group-hover:underline">
               {t('queue-and-more', { count: job.items.length - 1 })}
-            </span>
-          ) : null}
-          {job.origin === 'assistant' ? (
-            <span className="inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full bg-primary-soft px-2 text-xs font-semibold text-primary-soft-foreground">
-              <Bot className="size-[13px]" aria-hidden />
-              {t('queue-assistant')}
             </span>
           ) : null}
         </span>

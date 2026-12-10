@@ -147,6 +147,25 @@ describe('START-03 criterion 4: Back returns where a tool was opened from', () =
   })
 })
 
+describe('NO-MCP: AI assistants are not part of the app', () => {
+  it('NO-MCP criterion 2: the command palette has no assistant entry', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: HOME_HEADING })
+
+    const dialog = await openPalette()
+    const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
+    fireEvent.change(input, { target: { value: 'assistant' } })
+
+    expect(
+      await within(dialog).findByText(
+        'No tool or action for that yet. Try “compress”, “convert” or “merge”.',
+      ),
+    ).toBeTruthy()
+    expect(within(dialog).queryAllByRole('option')).toHaveLength(0)
+  })
+})
+
 describe('START-03 criterion 5: a tool from a later version is not shown', () => {
   it('leaves later tools out of search, the palette and browsing', async () => {
     resetStores()

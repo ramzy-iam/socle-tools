@@ -5,10 +5,8 @@ app-name = Socle Tools
 nav-home = Home
 nav-queue = Queue
 nav-tools = Tools
-nav-assistants = AI assistants
 nav-settings = Settings
 nav-main = Main
-nav-more = Assistants and settings
 nav-queue-running = { $count ->
     [one] { $count } job running
    *[other] { $count } jobs running
@@ -68,9 +66,6 @@ tool-download-video-description = Save a video from a link
 home-title = Home
 
 queue-title = Queue
-
-assistants-title = AI assistants
-assistants-description = Let Claude, VS Code or Cursor use Socle Tools for you.
 
 settings-title = Settings
 settings-nav-general = General
@@ -168,95 +163,6 @@ duration-minutes-seconds = { $minutes } min { $seconds } s
 ## MEDIA-02
 
 error-video-too-long-for-preset = { $name } is too long to reach this size at watchable quality. Trim it first, or choose Smaller.
-
-## MCP-01
-
-assistants-allow-title = Allow AI assistants
-assistants-allow-description = They can compress, convert, merge or download files with the app's tools, and only in the folders below. Online assistants receive the results they ask for (file names, extracted text). Your files are not uploaded.
-assistants-off-description = Nothing can use Socle Tools until you turn this on. Assistants then work on your files with the app's tools, and only in the folders you allow. Online assistants receive the results they ask for (file names, extracted text). Your files are not uploaded.
-assistants-list-title = Assistants
-assistants-status-connected = Connected
-assistants-status-available = Not connected
-assistants-status-not-installed = Not installed on this computer
-assistants-connect = Connect
-assistants-connect-for = Connect { $name }
-assistants-cancel = Cancel
-assistants-name-claude-desktop = Claude Desktop
-assistants-name-claude-code = Claude Code
-assistants-name-codex = Codex
-assistants-name-antigravity = Antigravity
-assistants-name-opencode = OpenCode
-assistants-name-vs-code = VS Code
-assistants-name-cursor = Cursor
-assistants-short-name-claude-desktop = Claude
-assistants-short-name-vs-code = VS Code
-assistants-short-name-cursor = Cursor
-assistants-access-full = Full access
-assistants-access-ask-download = Asks before downloading
-assistants-access-ask-every = Asks before every action
-assistants-access-custom = Custom
-assistants-menu-label = { $name } options
-assistants-menu-permissions = Permissions…
-assistants-menu-disconnect = Disconnect
-assistants-connect-title = Connect { $name }
-assistants-connect-description = Socle Tools will add this entry to the assistant's configuration. Nothing else in the file changes.
-assistants-connect-file = Configuration file
-assistants-connect-entry = Entry to add
-assistants-connect-confirm = Add to { $name }
-assistants-connect-error = The configuration file could not be written. Check that the assistant is installed and try again.
-assistants-permissions-title = { $name } permissions
-assistants-permissions-description = What it can do without asking you.
-assistants-permissions-access = Access
-assistants-permissions-ask-title = Ask first
-assistants-permissions-ask-description = Works on your files, asks before downloading.
-assistants-permissions-full-title = Full access
-assistants-permissions-full-description = Never asks. For tasks you leave running.
-assistants-permissions-each = Each action
-assistants-permissions-note = On means no prompt. The assistant always stays in your allowed folders, and every action is in Activity.
-assistants-permissions-done = Done
-assistants-permission-process-files-title = Work on files in allowed folders
-assistants-permission-process-files-description = Compress, convert, merge… Originals are never changed.
-assistants-permission-download-title = Download from the internet
-assistants-permission-download-description = Videos and audio from a link.
-assistants-permission-other-title = Another kind of action
-assistants-permission-other-description = Added by a later version. Asks first until you change it.
-assistants-folders-title = Allowed folders
-assistants-folders-count = { $count ->
-    [one] 1 folder
-   *[other] { $count } folders
-  }
-assistants-folders-empty = No folder yet. Add one so assistants can work on your files.
-assistants-folder-add = Add a folder
-assistants-folder-remove = Remove { $path }
-assistants-activity-title = Activity
-assistants-activity-summary = last 30 days · { $count ->
-    [one] 1 action
-   *[other] { $count } actions
-  }
-assistants-activity-local-short = Kept on this computer only
-assistants-activity-local = Kept on this computer only, never sent anywhere.
-assistants-activity-clear = Clear
-assistants-activity-empty = Nothing yet. Every action an assistant takes appears here.
-assistants-activity-time = Time
-assistants-activity-assistant = Assistant
-assistants-activity-action = Action
-assistants-activity-result = Result
-assistants-activity-done = Done
-assistants-activity-allowed = Allowed by you
-assistants-activity-refused-folder = Refused · folder not allowed
-assistants-activity-refused-declined = Refused · you declined
-assistants-activity-files = { $count ->
-    [one] 1 file
-   *[other] { $count } files
-  }
-assistants-request-download-title = { $name } wants to download a video
-assistants-request-download-description = It will be saved in { $folder }. { $name } is waiting for your answer; it gives up after 2 minutes.
-assistants-request-generic-title = { $name } asks for your permission
-assistants-request-generic-description = { $name } is waiting for your answer; it gives up after 2 minutes.
-assistants-request-always = Always allow this from { $name }
-assistants-request-hint = You can change this in Settings — AI assistants.
-assistants-request-not-now = Not now
-assistants-request-allow = Allow
 
 ## IMG-01
 
@@ -570,8 +476,6 @@ storage-logs-name = Technical logs
 storage-logs-description = Useful if you report a problem.
 storage-job-history-name = Job history
 storage-job-history-description = The last 30 days of jobs.
-storage-assistant-activity-name = Assistant activity
-storage-assistant-activity-description = What your AI assistants did, kept on this computer for 30 days.
 storage-essential-name = Socle Tools, its tools and your settings
 storage-essential-description = Everything the app needs to work. Removed only when you uninstall it.
 storage-legend-essential = Essential
@@ -579,9 +483,8 @@ storage-legend-components = Components
 storage-legend-temporary = Temporary files
 storage-legend-logs = Logs
 storage-legend-job-history = Job history
-storage-legend-assistant-activity = Activity
 storage-confirm-title = Free up { $size }?
-storage-confirm-body = Temporary files, logs, job history, assistant activity and downloaded components will be deleted. Your files and results are never touched. Components download again only if a tool needs them.
+storage-confirm-body = Temporary files, logs, job history and downloaded components will be deleted. Your files and results are never touched. Components download again only if a tool needs them.
 storage-confirm-cancel = Cancel
 storage-confirm-action = Free up
 error-storage-not-removable = The app itself cannot be removed.
@@ -606,8 +509,7 @@ queue-remove-hint = Remove from the list
 queue-section-progress = In progress
 queue-section-finished = Finished
 queue-empty-title = Nothing running
-queue-empty-description = Jobs you start, and jobs your AI assistant starts, appear here.
-queue-assistant = Assistant
+queue-empty-description = Jobs you start appear here.
 queue-tool-format = { $tool } to { $format }
 queue-and-more = { $count ->
     [one] and 1 more

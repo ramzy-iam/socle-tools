@@ -1,6 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from '@/lib/api/api'
 import { mockApi } from '@/lib/api/mock'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { renderApp, resetStores } from '@/test/render-app'
@@ -138,23 +137,6 @@ describe('START-12 criterion 4: small labels are in normal case', () => {
   })
 })
 
-describe('START-12 criterion 5: assistant icons are logos or neutral app icons, never letters', () => {
-  it('shows an icon without text on every assistant row', async () => {
-    resetStores()
-    const { container } = renderApp('/assistants')
-    await screen.findByRole('heading', { name: 'AI assistants' })
-    fireEvent.click(screen.getByRole('switch', { name: 'Allow AI assistants' }))
-    await screen.findByRole('heading', { name: 'Assistants' })
-
-    const badges = container.querySelectorAll('[data-assistant-icon]')
-    expect(badges).toHaveLength(7)
-    for (const badge of badges) {
-      expect(badge.textContent).toBe('')
-      expect(badge.querySelector('svg, img')).toBeTruthy()
-    }
-  })
-})
-
 describe('START-12 criterion 6: a video without a picture gets a neutral frame', () => {
   it('shows a plain surface frame and a muted play icon', async () => {
     openTool('video', 'download-video')
@@ -183,7 +165,6 @@ describe('START-12 criterion 7: text sizes and corners come from the design scal
       '/queue',
       '/settings',
       '/settings/storage',
-      '/assistants',
     ]
 
     for (const route of routes) {
@@ -214,28 +195,13 @@ describe('START-12 criterion 8: files ready is neutral, pink stays on the curren
 })
 
 describe('START-12 criterion 9: one word per action', () => {
-  it('uses Clear on every Storage row, Not now to decline an assistant, and Browse all tools on an empty Queue', async () => {
+  it('uses Clear on every Storage row and Browse all tools on an empty Queue', async () => {
     resetStores()
     const storage = renderApp('/settings/storage')
     await screen.findByText(/Socle Tools uses/)
-    expect(screen.getAllByRole('button', { name: /^Clear / })).toHaveLength(5)
+    expect(screen.getAllByRole('button', { name: /^Clear / })).toHaveLength(4)
     expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
     storage.unmount()
-
-    resetStores()
-    await api.set_mcp_enabled(true)
-    await api.connect_assistant('claude-desktop')
-    const declined = renderApp('/')
-    await screen.findByRole('heading', { name: 'Home' })
-    act(() => {
-      mockApi.simulateAssistantRequest()
-    })
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
-    await waitFor(() => {
-      expect(dialog.isConnected).toBe(false)
-    })
-    declined.unmount()
 
     resetStores()
     renderApp('/queue')

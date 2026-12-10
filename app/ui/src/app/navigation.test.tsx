@@ -67,7 +67,7 @@ describe('START-13 criterion 1: Back returns to the page that opened the tool an
 })
 
 describe('START-13 criterion 2: a sidebar page has no Back', () => {
-  it('START-13 criterion 2: Home, Queue, a category, All tools, Settings and its tabs, AI assistants', async () => {
+  it('START-13 criterion 2: Home, Queue, a category, All tools, Settings and its tabs', async () => {
     for (const entry of [
       '/',
       '/queue',
@@ -76,7 +76,6 @@ describe('START-13 criterion 2: a sidebar page has no Back', () => {
       '/settings',
       '/settings/storage',
       '/settings/about',
-      '/assistants',
     ]) {
       resetStores()
       const { unmount } = renderApp(entry)

@@ -45,16 +45,16 @@ afterEach(() => {
 })
 
 describe('JOB-09 criterion 1: Storage lists each category with its size and the essential part as not removable', () => {
-  it('lists temporary files, job history, assistant activity, logs, components and essential with their sizes', async () => {
+  it('lists temporary files, job history, logs, components and essential with their sizes', async () => {
     stubbedStorage()
     resetStores()
     renderApp('/settings/storage')
 
-    expect(await screen.findByText('Socle Tools uses 312 MB')).toBeTruthy()
-    expect(screen.getByText(/143 MB can be freed/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Free up 143 MB' })).toBeTruthy()
+    expect(await screen.findByText('Socle Tools uses 307 MB')).toBeTruthy()
+    expect(screen.getByText(/138 MB can be freed/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Free up 138 MB' })).toBeTruthy()
 
-    const sizes = ['74 MB', '41 MB', '16 MB', '7 MB', '5 MB', '169 MB']
+    const sizes = ['74 MB', '41 MB', '16 MB', '7 MB', '169 MB']
     for (const size of sizes) {
       expect(screen.getByText(new RegExp(`^${size}$`))).toBeTruthy()
     }
@@ -63,7 +63,6 @@ describe('JOB-09 criterion 1: Storage lists each category with its size and the 
       'Temporary files',
       'Technical logs',
       'Job history',
-      'Assistant activity',
       'Socle Tools, its tools and your settings',
     ]) {
       expect(screen.getAllByText(name).length).toBeGreaterThan(0)
@@ -85,7 +84,7 @@ describe('JOB-09 criterion 2: Clear deletes only that category and updates its s
     resetStores()
     renderApp('/settings/storage')
 
-    await screen.findByText('Socle Tools uses 312 MB')
+    await screen.findByText('Socle Tools uses 307 MB')
     expect(within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear Temporary files' }))
@@ -104,7 +103,7 @@ describe('JOB-09 criterion 2: Clear deletes only that category and updates its s
     resetStores()
     renderApp('/settings/storage')
 
-    await screen.findByText('Socle Tools uses 312 MB')
+    await screen.findByText('Socle Tools uses 307 MB')
     fireEvent.click(screen.getByRole('button', { name: 'Clear Downloaded components' }))
 
     await waitFor(() => {
@@ -121,23 +120,18 @@ describe('JOB-09 criterion 3: Free up space clears everything removable and show
     resetStores()
     renderApp('/settings/storage')
 
-    await screen.findByText('Socle Tools uses 312 MB')
+    await screen.findByText('Socle Tools uses 307 MB')
     expect(within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Free up 143 MB' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Free up 138 MB' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Free up 143 MB?' })
+    const dialog = screen.getByRole('dialog', { name: 'Free up 138 MB?' })
     expect(within(dialog).getByText(/Temporary files, logs, job history/)).toBeTruthy()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Free up' }))
 
-    expect(await screen.findByText(/143 MB freed. Your files and results were not touched./)).toBeTruthy()
+    expect(await screen.findByText(/138 MB freed. Your files and results were not touched./)).toBeTruthy()
     expect(api.free_up_space).toHaveBeenCalledTimes(1)
-    for (const button of [
-      'Clear Temporary files',
-      'Clear Technical logs',
-      'Clear Job history',
-      'Clear Assistant activity',
-    ]) {
+    for (const button of ['Clear Temporary files', 'Clear Technical logs', 'Clear Job history']) {
       expect(within(rowOf(button)).getByText(/^0 B$/)).toBeTruthy()
     }
     expect(within(rowOf('Clear Downloaded components')).getByText(/^0 B$/)).toBeTruthy()
@@ -153,7 +147,7 @@ describe('a refused clear shows its message', () => {
     resetStores()
     renderApp('/settings/storage')
 
-    await screen.findByText('Socle Tools uses 312 MB')
+    await screen.findByText('Socle Tools uses 307 MB')
     fireEvent.click(screen.getByRole('button', { name: 'Clear Technical logs' }))
 
     const alert = await screen.findByRole('alert')
@@ -168,7 +162,7 @@ describe('START-15 criterion 5: sizes use the aligned figures of file rows', () 
     resetStores()
     renderApp('/settings/storage')
 
-    await screen.findByText('Socle Tools uses 312 MB')
+    await screen.findByText('Socle Tools uses 307 MB')
     const size = within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)
     expect(size.className).toContain('tabular-nums')
     expect(size.className).not.toContain('font-mono')
@@ -181,7 +175,7 @@ describe('DL-03 criterion 3: the downloaded component is listed in Storage and c
     resetStores()
     renderApp('/settings/storage')
 
-    await screen.findByText('Socle Tools uses 312 MB')
+    await screen.findByText('Socle Tools uses 307 MB')
     const row = rowOf('Clear Downloaded components')
     expect(within(row).getByText('Downloaded components')).toBeTruthy()
     expect(within(row).getByText(/^74 MB$/)).toBeTruthy()
@@ -206,11 +200,27 @@ describe('JOB-09 criterion 4: files and results are never deleted', () => {
     expect(
       await screen.findByText(/Your files and results are not counted and are never touched/),
     ).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Free up 143 MB' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Free up 138 MB' }))
     fireEvent.click(screen.getByRole('button', { name: 'Free up' }))
 
     expect(await screen.findByText(/Your files and results were not touched/)).toBeTruthy()
     expect(pickFiles).not.toHaveBeenCalled()
     expect(reveal).not.toHaveBeenCalled()
+  })
+})
+
+describe('NO-MCP: AI assistants are not part of the app', () => {
+  it('NO-MCP criterion 4: Rust reporting assistant activity does not show it in Storage', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    expect(await screen.findByText('Socle Tools uses 307 MB')).toBeTruthy()
+    expect(screen.queryByText('Assistant activity')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear Assistant activity' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Free up 138 MB' }))
+    const dialog = screen.getByRole('dialog', { name: 'Free up 138 MB?' })
+    expect(dialog.textContent).not.toContain('assistant')
   })
 })

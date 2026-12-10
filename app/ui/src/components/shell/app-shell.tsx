@@ -1,12 +1,11 @@
 import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AssistantRequestDialog } from '@/components/assistants/request-dialog'
 import { CommandPalette } from '@/components/command-palette'
 import { DroppedNotice } from '@/components/dropped-notice'
 import { JobAnnouncer } from '@/components/job-announcer'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { api } from '@/lib/api/api'
-import { connectAssistantEvents, connectJobEvents, loadJobs } from '@/lib/api/bridge'
+import { connectJobEvents, loadJobs } from '@/lib/api/bridge'
 import { findTool } from '@/lib/catalog'
 import { classifyDroppedFiles } from '@/lib/dropped-files'
 import { useFluent } from '@/lib/i18n/context'
@@ -84,11 +83,9 @@ export function AppShell() {
 
   useEffect(() => {
     const disconnectJobs = connectJobEvents()
-    const disconnectAssistants = connectAssistantEvents()
     void loadJobs()
     return () => {
       disconnectJobs()
-      disconnectAssistants()
     }
   }, [])
 
@@ -214,7 +211,6 @@ export function AppShell() {
             <Outlet />
           </main>
         </div>
-        <AssistantRequestDialog />
         <JobAnnouncer />
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
