@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bot, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
+import { House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import lockup from '@/assets/brand/socle-tools-reversed.svg'
 import symbol from '@/assets/brand/socle-symbol-reversed.svg'
@@ -194,16 +194,7 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
 
       <div className="flex-1" />
 
-      <nav aria-label={t('nav-more')} className="flex flex-col gap-0.5">
-        <NavTooltip label={t('nav-assistants')} collapsed={collapsed}>
-          <Link
-            to="/assistants"
-            aria-current={isActive(pathname, '/assistants') ? 'page' : undefined}
-            className={navClass(isActive(pathname, '/assistants'), collapsed)}
-          >
-            <NavContent icon={Bot} label={t('nav-assistants')} collapsed={collapsed} />
-          </Link>
-        </NavTooltip>
+      <nav aria-label={t('nav-settings')} className="flex flex-col gap-0.5">
         <NavTooltip label={t('nav-settings')} collapsed={collapsed}>
           <Link
             to="/settings"

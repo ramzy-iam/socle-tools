@@ -5,10 +5,8 @@ app-name = Socle Tools
 nav-home = Accueil
 nav-queue = File d'attente
 nav-tools = Outils
-nav-assistants = Assistants IA
 nav-settings = Paramètres
 nav-main = Navigation principale
-nav-more = Assistants et paramètres
 nav-queue-running = { $count ->
     [one] { $count } tâche en cours
    *[other] { $count } tâches en cours
@@ -68,9 +66,6 @@ tool-download-video-description = Enregistrer une vidéo depuis un lien
 home-title = Accueil
 
 queue-title = File d'attente
-
-assistants-title = Assistants IA
-assistants-description = Laissez Claude, VS Code ou Cursor utiliser Socle Tools pour vous.
 
 settings-title = Paramètres
 settings-nav-general = Général
@@ -168,95 +163,6 @@ duration-minutes-seconds = { $minutes } min { $seconds } s
 ## MEDIA-02
 
 error-video-too-long-for-preset = { $name } est trop longue pour atteindre cette taille avec une qualité suffisante. Raccourcissez-la d'abord, ou choisissez « Plus léger ».
-
-## MCP-01
-
-assistants-allow-title = Autoriser les assistants IA
-assistants-allow-description = Ils peuvent compresser, convertir, fusionner ou télécharger des fichiers avec les outils de l'application, et seulement dans les dossiers ci-dessous. Les assistants en ligne reçoivent les résultats qu'ils demandent (noms de fichiers, texte extrait). Vos fichiers ne sont pas envoyés.
-assistants-off-description = Rien ne peut utiliser Socle Tools tant que vous n'activez pas cette option. Les assistants travaillent alors sur vos fichiers avec les outils de l'application, et seulement dans les dossiers que vous autorisez. Les assistants en ligne reçoivent les résultats qu'ils demandent (noms de fichiers, texte extrait). Vos fichiers ne sont pas envoyés.
-assistants-list-title = Assistants
-assistants-status-connected = Connecté
-assistants-status-available = Non connecté
-assistants-status-not-installed = Non installé sur cet ordinateur
-assistants-connect = Connecter
-assistants-connect-for = Connecter { $name }
-assistants-cancel = Annuler
-assistants-name-claude-desktop = Claude Desktop
-assistants-name-claude-code = Claude Code
-assistants-name-codex = Codex
-assistants-name-antigravity = Antigravity
-assistants-name-opencode = OpenCode
-assistants-name-vs-code = VS Code
-assistants-name-cursor = Cursor
-assistants-short-name-claude-desktop = Claude
-assistants-short-name-vs-code = VS Code
-assistants-short-name-cursor = Cursor
-assistants-access-full = Accès complet
-assistants-access-ask-download = Demande avant de télécharger
-assistants-access-ask-every = Demande avant chaque action
-assistants-access-custom = Personnalisé
-assistants-menu-label = Options de { $name }
-assistants-menu-permissions = Autorisations…
-assistants-menu-disconnect = Déconnecter
-assistants-connect-title = Connecter { $name }
-assistants-connect-description = Socle Tools ajoutera cette entrée à la configuration de l'assistant. Rien d'autre dans le fichier ne change.
-assistants-connect-file = Fichier de configuration
-assistants-connect-entry = Entrée à ajouter
-assistants-connect-confirm = Ajouter à { $name }
-assistants-connect-error = Le fichier de configuration n'a pas pu être écrit. Vérifiez que l'assistant est installé, puis réessayez.
-assistants-permissions-title = Autorisations de { $name }
-assistants-permissions-description = Ce qu'il peut faire sans vous demander.
-assistants-permissions-access = Accès
-assistants-permissions-ask-title = Demander d'abord
-assistants-permissions-ask-description = Travaille sur vos fichiers, demande avant de télécharger.
-assistants-permissions-full-title = Accès complet
-assistants-permissions-full-description = Ne demande jamais. Pour les tâches que vous laissez tourner.
-assistants-permissions-each = Chaque action
-assistants-permissions-note = Activé signifie aucune demande. L'assistant reste toujours dans vos dossiers autorisés, et chaque action figure dans l'activité.
-assistants-permissions-done = Terminé
-assistants-permission-process-files-title = Travailler sur les fichiers des dossiers autorisés
-assistants-permission-process-files-description = Compresser, convertir, fusionner… Les originaux ne sont jamais modifiés.
-assistants-permission-download-title = Télécharger depuis internet
-assistants-permission-download-description = Des vidéos et de l'audio depuis un lien.
-assistants-permission-other-title = Un autre type d'action
-assistants-permission-other-description = Ajouté par une version ultérieure. Demande d'abord tant que vous ne changez rien.
-assistants-folders-title = Dossiers autorisés
-assistants-folders-count = { $count ->
-    [one] 1 dossier
-   *[other] { $count } dossiers
-  }
-assistants-folders-empty = Aucun dossier pour l'instant. Ajoutez-en un pour que les assistants puissent travailler sur vos fichiers.
-assistants-folder-add = Ajouter un dossier
-assistants-folder-remove = Retirer { $path }
-assistants-activity-title = Activité
-assistants-activity-summary = 30 derniers jours · { $count ->
-    [one] 1 action
-   *[other] { $count } actions
-  }
-assistants-activity-local-short = Gardé sur cet ordinateur uniquement
-assistants-activity-local = Gardé sur cet ordinateur uniquement, jamais envoyé ailleurs.
-assistants-activity-clear = Effacer
-assistants-activity-empty = Rien pour l'instant. Chaque action d'un assistant apparaît ici.
-assistants-activity-time = Heure
-assistants-activity-assistant = Assistant
-assistants-activity-action = Action
-assistants-activity-result = Résultat
-assistants-activity-done = Terminé
-assistants-activity-allowed = Autorisé par vous
-assistants-activity-refused-folder = Refusé · dossier non autorisé
-assistants-activity-refused-declined = Refusé · vous avez refusé
-assistants-activity-files = { $count ->
-    [one] 1 fichier
-   *[other] { $count } fichiers
-  }
-assistants-request-download-title = { $name } veut télécharger une vidéo
-assistants-request-download-description = Elle sera enregistrée dans { $folder }. { $name } attend votre réponse ; il abandonne après 2 minutes.
-assistants-request-generic-title = { $name } demande votre autorisation
-assistants-request-generic-description = { $name } attend votre réponse ; il abandonne après 2 minutes.
-assistants-request-always = Toujours autoriser ceci de { $name }
-assistants-request-hint = Vous pouvez changer cela dans Paramètres — Assistants IA.
-assistants-request-not-now = Pas maintenant
-assistants-request-allow = Autoriser
 
 ## IMG-01
 
@@ -573,8 +479,6 @@ storage-logs-name = Journaux techniques
 storage-logs-description = Utiles si vous signalez un problème.
 storage-job-history-name = Historique des tâches
 storage-job-history-description = Les 30 derniers jours de tâches.
-storage-assistant-activity-name = Activité des assistants
-storage-assistant-activity-description = Ce que vos assistants IA ont fait, conservé sur cet ordinateur pendant 30 jours.
 storage-essential-name = Socle Tools, ses outils et vos réglages
 storage-essential-description = Tout ce dont l'application a besoin pour fonctionner. Supprimé seulement à la désinstallation.
 storage-legend-essential = Essentiel
@@ -582,9 +486,8 @@ storage-legend-components = Composants
 storage-legend-temporary = Fichiers temporaires
 storage-legend-logs = Journaux
 storage-legend-job-history = Historique
-storage-legend-assistant-activity = Activité
 storage-confirm-title = Libérer { $size } ?
-storage-confirm-body = Les fichiers temporaires, les journaux, l'historique des tâches, l'activité des assistants et les composants téléchargés seront supprimés. Vos fichiers et résultats ne sont jamais touchés. Les composants seront téléchargés à nouveau seulement si un outil en a besoin.
+storage-confirm-body = Les fichiers temporaires, les journaux, l'historique des tâches et les composants téléchargés seront supprimés. Vos fichiers et résultats ne sont jamais touchés. Les composants seront téléchargés à nouveau seulement si un outil en a besoin.
 storage-confirm-cancel = Annuler
 storage-confirm-action = Libérer
 error-storage-not-removable = L'application elle-même ne peut pas être supprimée.
@@ -609,8 +512,7 @@ queue-remove-hint = Retirer de la liste
 queue-section-progress = En cours
 queue-section-finished = Terminées
 queue-empty-title = Rien en cours
-queue-empty-description = Les tâches que vous lancez, et celles que lance votre assistant IA, apparaissent ici.
-queue-assistant = Assistant
+queue-empty-description = Les tâches que vous lancez apparaissent ici.
 queue-tool-format = { $tool } en { $format }
 queue-and-more = { $count ->
     [one] et 1 autre

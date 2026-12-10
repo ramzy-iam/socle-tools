@@ -107,7 +107,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     const main = await screen.findByRole('main', { name: 'Main content' })
 
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: 'Assistants and settings' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Settings' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 
     const mainHeadings = within(main).getAllByRole('heading')

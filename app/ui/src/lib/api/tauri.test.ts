@@ -1170,7 +1170,7 @@ describe('the mock keeps answering everything the backend does not do yet', () =
     const api = createTauriApi(createMockApi())
     commands.list_tools.mockClear()
 
-    expect((await api.list_assistants()).length).toBeGreaterThan(0)
+    await expect(api.open_external('https://example.com')).resolves.toBeUndefined()
     expect(commands.list_tools).not.toHaveBeenCalled()
   })
 

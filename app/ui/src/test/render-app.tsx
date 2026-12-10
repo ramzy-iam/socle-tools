@@ -4,7 +4,6 @@ import { App } from '@/App'
 import { createAppRouter } from '@/app/router'
 import { api } from '@/lib/api/api'
 import { mockApi } from '@/lib/api/mock'
-import { useAssistantsStore } from '@/lib/stores/assistants'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { useNavigationStore } from '@/lib/stores/navigation'
@@ -19,7 +18,6 @@ export function resetStores(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): v
   useSettingsStore.getState().hydrate(settings)
   useJobsStore.getState().setJobs([])
   useDroppedFilesStore.getState().clear()
-  useAssistantsStore.getState().reset()
   useNavigationStore.getState().reset()
   useSplashStore.setState({ phase: 'done' })
   void api.set_settings(settings)

@@ -1,18 +1,12 @@
 import type {
   AppApi,
   AppEvents,
-  Assistant,
-  AssistantActivityEntry,
-  AssistantPermissions,
   ClassifiedFile,
-  ConfirmationRequest,
-  ConnectionPreview,
   DownloadQuality,
   FileDragEvent,
   Job,
   JsRuntimeStatus,
   LinkAnalysis,
-  McpSettings,
   Settings,
   SettingsChanges,
   StartJobInput,
@@ -108,46 +102,6 @@ const MOCK_QUALITIES: DownloadQuality[] = [
   { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
 ]
 
-const PERMISSION_KINDS = ['process-files', 'download']
-
-const DEFAULT_PERMISSIONS: AssistantPermissions = { 'process-files': true, download: false }
-
-const MOCK_ASSISTANTS: { id: string; installed: boolean }[] = [
-  { id: 'claude-desktop', installed: true },
-  { id: 'claude-code', installed: true },
-  { id: 'codex', installed: true },
-  { id: 'antigravity', installed: true },
-  { id: 'opencode', installed: true },
-  { id: 'vs-code', installed: true },
-  { id: 'cursor', installed: false },
-]
-
-const CONFIG_PATHS: Record<string, string> = {
-  'claude-desktop': '~/Library/Application Support/Claude/claude_desktop_config.json',
-  'claude-code': '~/.claude.json',
-  codex: '~/.codex/config.toml',
-  antigravity: '~/.gemini/antigravity/mcp_config.json',
-  opencode: '~/.config/opencode/opencode.json',
-  'vs-code': '~/.config/Code/User/mcp.json',
-  cursor: '~/.cursor/mcp.json',
-}
-
-const CONFIG_ENTRY = `{
-  "mcpServers": {
-    "socle-tools": {
-      "command": "socle-tools",
-      "args": ["--mcp"]
-    }
-  }
-}`
-
-export interface MockRequestInput {
-  assistantId?: string
-  kind?: string
-  url?: string
-  folder?: string
-}
-
 export interface MockJsRuntimeOptions {
   /** Makes the next analyses report a site that needs the extra part; defaults to true. */
   needed?: boolean
@@ -160,8 +114,6 @@ export interface MockJsRuntimeOptions {
 }
 
 export interface MockApi extends AppApi {
-  /** Stands in for the MCP server until the backend lands: an assistant calls a tool. */
-  simulateAssistantRequest(input?: MockRequestInput): ConfirmationRequest
   /** Stands in for the native drag-and-drop event in the browser and in the tests. */
   simulateFileDrag(event: FileDragEvent): void
   /** Makes the extra part some sites need behave as a test or the browser demo asks. */
@@ -186,7 +138,6 @@ const DEFAULT_STORAGE: StorageCategory[] = [
   { id: 'temporary', bytes: 41 * MEGABYTE, removable: true },
   { id: 'logs', bytes: 16 * MEGABYTE, removable: true },
   { id: 'job-history', bytes: 7 * MEGABYTE, removable: true },
-  { id: 'assistant-activity', bytes: 5 * MEGABYTE, removable: true },
   { id: 'essential', bytes: 169 * MEGABYTE, removable: false },
 ]
 
@@ -204,11 +155,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   let storage: StorageCategory[] = DEFAULT_STORAGE.map((category) => ({ ...category }))
   let jobCount = 0
   const jobs = new Map<string, Job>()
-  let mcp: McpSettings = { enabled: false, allowedFolders: [] }
-  let assistants: Assistant[] = createAssistants()
-  let activity: AssistantActivityEntry[] = createActivity()
-  let requestCount = 0
-  const requests = new Map<string, ConfirmationRequest>()
   let fileDragDepth = 0
   let stopDomDrag: (() => void) | null = null
   let jsRuntime: JsRuntimeStatus = { ...DEFAULT_JS_RUNTIME }
@@ -225,7 +171,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     'job-failed': new Set(),
     'files-opened': new Set(),
     'file-drag': new Set(),
-    'mcp-request-confirmation': new Set(),
     'js-runtime-progress': new Set(),
   }
 
@@ -426,34 +371,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     }
 
     settle(job)
-  }
-
-  function findAssistant(id: string): Assistant {
-    const assistant = assistants.find((candidate) => candidate.id === id)
-    if (!assistant) {
-      throw new Error(`unknown-assistant:${id}`)
-    }
-    return assistant
-  }
-
-  function cloneMcpSettings(): McpSettings {
-    return { enabled: mcp.enabled, allowedFolders: [...mcp.allowedFolders] }
-  }
-
-  function recordConfirmation(request: ConfirmationRequest, allow: boolean): void {
-    activity = [
-      {
-        id: `mock-activity-${request.id}`,
-        at: new Date().toISOString(),
-        assistantId: request.assistantId,
-        toolId: request.kind === 'download' ? 'download-video' : request.kind,
-        paths: [],
-        result: allow ? 'allowed' : 'refused',
-        reason: allow ? null : 'declined',
-        sizeBytes: null,
-      },
-      ...activity,
-    ]
   }
 
   function startJob(input: StartJobInput): Job {
@@ -660,102 +577,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve()
     },
 
-    list_permission_kinds(): Promise<string[]> {
-      return Promise.resolve([...PERMISSION_KINDS])
-    },
-
-    get_mcp_settings(): Promise<McpSettings> {
-      return Promise.resolve(cloneMcpSettings())
-    },
-
-    set_mcp_enabled(enabled: boolean): Promise<void> {
-      mcp = { ...mcp, enabled }
-      return Promise.resolve()
-    },
-
-    list_assistants(): Promise<Assistant[]> {
-      return Promise.resolve(assistants.map(cloneAssistant))
-    },
-
-    preview_assistant_connection(assistantId: string): Promise<ConnectionPreview> {
-      const assistant = findAssistant(assistantId)
-      return Promise.resolve({
-        configPath: CONFIG_PATHS[assistant.id] ?? '',
-        entry: CONFIG_ENTRY,
-      })
-    },
-
-    connect_assistant(assistantId: string): Promise<Assistant> {
-      const assistant = findAssistant(assistantId)
-      if (assistant.state === 'not-installed') {
-        return Promise.reject(new Error('assistant-not-installed'))
-      }
-      assistant.state = 'connected'
-      return Promise.resolve(cloneAssistant(assistant))
-    },
-
-    disconnect_assistant(assistantId: string): Promise<Assistant> {
-      const assistant = findAssistant(assistantId)
-      assistant.state = 'available'
-      return Promise.resolve(cloneAssistant(assistant))
-    },
-
-    set_assistant_permissions(assistantId: string, permissions: AssistantPermissions): Promise<Assistant> {
-      const assistant = findAssistant(assistantId)
-      assistant.permissions = { ...permissions }
-      return Promise.resolve(cloneAssistant(assistant))
-    },
-
-    add_allowed_folder(path: string): Promise<McpSettings> {
-      if (!mcp.allowedFolders.includes(path)) {
-        mcp = { ...mcp, allowedFolders: [...mcp.allowedFolders, path] }
-      }
-      return Promise.resolve(cloneMcpSettings())
-    },
-
-    remove_allowed_folder(path: string): Promise<McpSettings> {
-      mcp = { ...mcp, allowedFolders: mcp.allowedFolders.filter((folder) => folder !== path) }
-      return Promise.resolve(cloneMcpSettings())
-    },
-
-    list_assistant_activity(): Promise<AssistantActivityEntry[]> {
-      return Promise.resolve(activity.map(cloneActivityEntry))
-    },
-
-    clear_assistant_activity(): Promise<void> {
-      activity = []
-      return Promise.resolve()
-    },
-
-    answer_confirmation(requestId: string, allow: boolean, alwaysAllow: boolean): Promise<void> {
-      const request = requests.get(requestId)
-      if (!request) {
-        return Promise.resolve()
-      }
-      requests.delete(requestId)
-      if (allow && alwaysAllow) {
-        const assistant = findAssistant(request.assistantId)
-        assistant.permissions = { ...assistant.permissions, [request.kind]: true }
-      }
-      recordConfirmation(request, allow)
-      return Promise.resolve()
-    },
-
-    simulateAssistantRequest(input: MockRequestInput = {}): ConfirmationRequest {
-      requestCount += 1
-      const request: ConfirmationRequest = {
-        id: `mock-request-${requestCount}`,
-        assistantId: input.assistantId ?? 'claude-desktop',
-        kind: input.kind ?? 'download',
-        url: input.url ?? 'https://www.youtube.com/watch?v=8hP9D6kZseM',
-        folder: input.folder ?? 'Downloads',
-        expiresAt: new Date(Date.now() + 120_000).toISOString(),
-      }
-      requests.set(request.id, request)
-      emit('mcp-request-confirmation', { ...request })
-      return { ...request }
-    },
-
     simulateFileDrag(event: FileDragEvent): void {
       emit('file-drag', event)
     },
@@ -776,11 +597,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     reset(): void {
       jobs.clear()
       jobCount = 0
-      mcp = { enabled: false, allowedFolders: [] }
-      assistants = createAssistants()
-      activity = createActivity()
-      requests.clear()
-      requestCount = 0
       jsRuntime = { ...DEFAULT_JS_RUNTIME }
       jsRuntimeNeeded = false
       jsRuntimeFailure = null
@@ -810,59 +626,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 }
 
 export const mockApi: MockApi = createMockApi()
-
-function createAssistants(): Assistant[] {
-  return MOCK_ASSISTANTS.map(({ id, installed }) => ({
-    id,
-    state: installed ? 'available' : 'not-installed',
-    permissions: { ...DEFAULT_PERMISSIONS },
-  }))
-}
-
-function createActivity(): AssistantActivityEntry[] {
-  const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString()
-
-  return [
-    {
-      id: 'mock-activity-1',
-      at: at(12),
-      assistantId: 'claude-desktop',
-      toolId: 'compress-pdf',
-      paths: ['~/Documents/Work/plan.pdf', '~/Documents/Work/report.pdf', '~/Documents/Work/notes.pdf'],
-      result: 'done',
-      reason: null,
-      sizeBytes: 6_100_000,
-    },
-    {
-      id: 'mock-activity-2',
-      at: at(16),
-      assistantId: 'claude-desktop',
-      toolId: 'download-video',
-      paths: [],
-      result: 'allowed',
-      reason: null,
-      sizeBytes: null,
-    },
-    {
-      id: 'mock-activity-3',
-      at: at(33),
-      assistantId: 'claude-desktop',
-      toolId: 'convert-images',
-      paths: ['~/Pictures/photo.heic'],
-      result: 'refused',
-      reason: 'folder-not-allowed',
-      sizeBytes: null,
-    },
-  ]
-}
-
-function cloneAssistant(assistant: Assistant): Assistant {
-  return { ...assistant, permissions: { ...assistant.permissions } }
-}
-
-function cloneActivityEntry(entry: AssistantActivityEntry): AssistantActivityEntry {
-  return { ...entry, paths: [...entry.paths] }
-}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {

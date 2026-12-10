@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -48,6 +48,53 @@ function interfaceFiles(dir: string): string[] {
     return entry.name.endsWith('.tsx') && !entry.name.includes('.test.') ? [path] : []
   })
 }
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      return sourceFiles(path)
+    }
+    const source = entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')
+    return source && !entry.name.includes('.test.') ? [path] : []
+  })
+}
+
+describe('NO-MCP: AI assistants are not part of the app', () => {
+  it('NO-MCP criterion 5: assistant screens, routes, imports and Fluent keys are gone', () => {
+    const root = resolve(process.cwd(), 'src')
+    for (const folder of ['screens/assistants', 'components/assistants', 'lib/stores/assistants.ts']) {
+      expect(existsSync(resolve(root, folder)), folder).toBe(false)
+    }
+
+    const routes = readFileSync(resolve(root, 'app/routes.tsx'), 'utf8')
+    expect(routes).not.toContain('/assistants')
+
+    for (const path of sourceFiles(root)) {
+      const source = readFileSync(path, 'utf8')
+      for (const importPath of [
+        '@/screens/assistants',
+        '@/components/assistants',
+        '@/lib/stores/assistants',
+        'assets/brand/assistants',
+      ]) {
+        expect(source, `${relative(root, path)} imports ${importPath}`).not.toContain(importPath)
+      }
+    }
+
+    for (const locale of ['en', 'fr']) {
+      const keys = messageKeys(resolve(process.cwd(), `../../locales/${locale}/main.ftl`))
+      const assistantKeys = keys.filter(
+        (key) =>
+          key.startsWith('assistants-') ||
+          key === 'nav-assistants' ||
+          key === 'queue-assistant' ||
+          key.includes('assistant-activity'),
+      )
+      expect(assistantKeys).toEqual([])
+    }
+  })
+})
 
 function firstMatch(pattern: RegExp, line: string): string | null {
   pattern.lastIndex = 0
