@@ -331,8 +331,7 @@ function FileList({ items, skippedJob }: { items: readonly JobItem[]; skippedJob
         const kind = kindOfPath(item.path)
         const KindIcon = KIND_ICONS[kind]
         const skipped = skippedJob && item.state === 'failed'
-        const reason =
-          skipped && item.error ? describeError(item.error, t, fileName(item.path)) : null
+        const reason = skipped && item.error ? describeError(item.error, t, fileName(item.path)) : null
         return (
           <li
             key={item.path}

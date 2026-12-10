@@ -106,9 +106,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
   applyFailed(jobId, error) {
     set({
       jobs: get().jobs.map((job) =>
-        job.id === jobId
-          ? { ...job, state: 'failed', skipped: 0, error: error ?? firstItemError(job) }
-          : job,
+        job.id === jobId ? { ...job, state: 'failed', skipped: 0, error: error ?? firstItemError(job) } : job,
       ),
     })
   },
