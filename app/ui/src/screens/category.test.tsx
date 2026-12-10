@@ -59,6 +59,22 @@ describe('UI-CATEGORY criterion 2: a card opens the tool and Back names the cate
   })
 })
 
+describe('START-15 criterion 3: Download video opens from Home and from a tool list', () => {
+  it('opens the screen from Save a video from a link and from Download video', async () => {
+    resetStores()
+    const home = renderApp('/')
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Save a video from a link' }))
+    expect(await screen.findByRole('heading', { name: 'Download video' })).toBeTruthy()
+    home.unmount()
+
+    resetStores()
+    renderApp('/tools/video')
+    fireEvent.click(await screen.findByRole('link', { name: /Download video/ }))
+    expect(await screen.findByRole('heading', { name: 'Download video' })).toBeTruthy()
+  })
+})
+
 describe('UI-CATEGORY criterion 3: later-version tools do not appear', () => {
   it('leaves out the tools planned for later versions', async () => {
     const laterTools = {

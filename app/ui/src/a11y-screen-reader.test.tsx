@@ -139,7 +139,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     expect(bar.getAttribute('aria-valuemin')).toBe('0')
     expect(bar.getAttribute('aria-valuemax')).toBe('100')
     expect(bar.getAttribute('aria-valuenow')).toBe('42')
-    expect(bar.getAttribute('aria-valuetext')).toBe('42 %')
+    expect(bar.getAttribute('aria-valuetext')).toBe('42%')
   })
 
   it('reads a tool progress bar with its value text', async () => {
@@ -152,7 +152,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     const bar = await screen.findByRole('progressbar')
     expect(bar.getAttribute('aria-label')).toMatch(/progress$/)
     expect(bar.getAttribute('aria-valuenow')).toBe('40')
-    expect(bar.getAttribute('aria-valuetext')).toBe('40 %')
+    expect(bar.getAttribute('aria-valuetext')).toBe('40%')
   })
 
   it('announces progress at most every ten percent, then the completion', async () => {
@@ -180,17 +180,17 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     act(() => {
       useJobsStore.getState().applyProgress('announced', 0, 15)
     })
-    expect(announcer.textContent).toBe('Compress video: 10 %')
+    expect(announcer.textContent).toBe('Compress video: 10%')
 
     act(() => {
       useJobsStore.getState().applyProgress('announced', 0, 19)
     })
-    expect(announcer.textContent).toBe('Compress video: 10 %')
+    expect(announcer.textContent).toBe('Compress video: 10%')
 
     act(() => {
       useJobsStore.getState().applyProgress('announced', 0, 25)
     })
-    expect(announcer.textContent).toBe('Compress video: 20 %')
+    expect(announcer.textContent).toBe('Compress video: 20%')
 
     act(() => {
       useJobsStore.getState().applyDone('announced')

@@ -139,7 +139,7 @@ download-component-download = Télécharger
 download-component-not-now = Pas maintenant
 download-component-cancel = Annuler
 download-component-retry = Réessayer
-download-component-installing = Téléchargement du composant supplémentaire… { $progress } %
+download-component-installing = Téléchargement du composant supplémentaire… { $progress }%
 download-component-progress-label = Téléchargement du composant supplémentaire
 download-saved = Enregistré dans Téléchargements
 download-duration-unknown = Durée inconnue
@@ -273,7 +273,7 @@ file-moved = { $name } est maintenant en position { $position } sur { $total }.
 output-folder = Enregistré à côté des originaux, jamais écrasés
 output-folder-in = Enregistré dans { $folder }, jamais écrasé
 job-queued = En attente de démarrage
-job-progress = { $progress } %
+job-progress = { $progress }%
 job-cancel = Annuler
 job-done = { $count ->
     [one] Terminé. { $count } fichier enregistré
@@ -281,7 +281,7 @@ job-done = { $count ->
   }
 job-cancelled = Annulé. Rien n'a été écrit.
 job-failed-title = Cette tâche s'est arrêtée
-job-announce-progress = { $tool } : { $progress } %
+job-announce-progress = { $tool } : { $progress }%
 job-announce-done = { $tool } : { $count ->
     [one] terminé, 1 fichier enregistré
    *[other] terminé, { $count } fichiers enregistrés
@@ -620,7 +620,7 @@ queue-time-left = { $count ->
     [one] environ 1 minute restante
    *[other] environ { $count } minutes restantes
   }
-queue-progress = { $percent } %
+queue-progress = { $percent }%
 queue-progress-label = Progression de { $tool }
 queue-batch-count = { $count } fichiers
 queue-batch-partial = { $done } sur { $total } fichiers

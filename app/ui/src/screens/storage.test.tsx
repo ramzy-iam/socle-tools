@@ -162,6 +162,19 @@ describe('a refused clear shows its message', () => {
   })
 })
 
+describe('START-15 criterion 5: sizes use the aligned figures of file rows', () => {
+  it('shows storage sizes with tabular figures, not monospace', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+
+    await screen.findByText('Socle Tools uses 312 MB')
+    const size = within(rowOf('Clear Temporary files')).getByText(/^41 MB$/)
+    expect(size.className).toContain('tabular-nums')
+    expect(size.className).not.toContain('font-mono')
+  })
+})
+
 describe('DL-03 criterion 3: the downloaded component is listed in Storage and can be removed', () => {
   it('lists the extra part under components and removes it', async () => {
     stubbedStorage()

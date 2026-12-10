@@ -117,6 +117,13 @@ describe('criterion 3: light and dark meet WCAG 2.1 AA, and reduced motion remov
     expect(styles).toMatch(reduced)
   })
 
+  it('START-15 criterion 7: loading indicators pulse gently with reduced motion', () => {
+    expect(styles).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.queue-progress-indeterminate \{[\s\S]*?animation: queue-progress-pulse 1\.6s ease-in-out infinite !important;/,
+    )
+    expect(styles).toMatch(/@keyframes queue-progress-pulse \{[\s\S]*?opacity: 0\.35;/)
+  })
+
   it('has no axe violation on Home with the search results open, in light and dark', async () => {
     for (const theme of ['light', 'dark'] as const) {
       resetStores({ theme })

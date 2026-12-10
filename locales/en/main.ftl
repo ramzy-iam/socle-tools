@@ -139,7 +139,7 @@ download-component-download = Download
 download-component-not-now = Not now
 download-component-cancel = Cancel
 download-component-retry = Try again
-download-component-installing = Downloading the extra part… { $progress } %
+download-component-installing = Downloading the extra part… { $progress }%
 download-component-progress-label = Downloading the extra part
 download-saved = Saved in Downloads
 download-duration-unknown = Unknown length
@@ -273,7 +273,7 @@ file-moved = { $name } is now at position { $position } of { $total }.
 output-folder = Saved next to the originals, never overwritten
 output-folder-in = Saved in { $folder }, never overwritten
 job-queued = Waiting to start
-job-progress = { $progress } %
+job-progress = { $progress }%
 job-cancel = Cancel
 job-done = { $count ->
     [one] Done. { $count } file saved
@@ -281,7 +281,7 @@ job-done = { $count ->
   }
 job-cancelled = Cancelled. Nothing was written.
 job-failed-title = This job stopped
-job-announce-progress = { $tool }: { $progress } %
+job-announce-progress = { $tool }: { $progress }%
 job-announce-done = { $tool }: { $count ->
     [one] done, 1 file saved
    *[other] done, { $count } files saved
@@ -617,7 +617,7 @@ queue-time-left = { $count ->
     [one] about 1 minute left
    *[other] about { $count } minutes left
   }
-queue-progress = { $percent } %
+queue-progress = { $percent }%
 queue-progress-label = { $tool } progress
 queue-batch-count = { $count } files
 queue-batch-partial = { $done } of { $total } files

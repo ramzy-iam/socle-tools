@@ -185,7 +185,7 @@ export function TextField({
           aria-describedby={describedBy}
           className="min-w-0 flex-1 border-0 bg-transparent text-foreground outline-none"
         />
-        {suffix ? <span className="font-mono text-sm text-muted-foreground">{suffix}</span> : null}
+        {suffix ? <span className="text-sm text-muted-foreground">{suffix}</span> : null}
       </div>
       {error ? (
         <span id={`${id}-message`} className="text-sm text-destructive-text">
@@ -217,7 +217,7 @@ export function Slider({ id, label, value, min, max, onChange, disabled }: Slide
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="flex items-center justify-between text-sm font-medium">
         {label}
-        <span className="font-mono text-sm">{value}</span>
+        <span className="text-sm tabular-nums">{value}</span>
       </label>
       <div className="relative flex h-5 items-center">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
@@ -247,8 +247,8 @@ export function Slider({ id, label, value, min, max, onChange, disabled }: Slide
 
 export function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2.5">
-      <legend className="mb-2.5 text-base font-semibold">{title}</legend>
+    <fieldset className="flex min-w-0 flex-col">
+      <legend className="mb-4 text-base font-semibold">{title}</legend>
       {children}
     </fieldset>
   )

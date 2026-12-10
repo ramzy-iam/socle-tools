@@ -80,7 +80,7 @@ export function ActivityPanel() {
               <tbody>
                 {activity.map((entry) => (
                   <tr key={entry.id} className="border-t border-border">
-                    <td className="whitespace-nowrap py-2.5 pe-2 align-top font-mono text-xs">
+                    <td className="whitespace-nowrap py-2.5 pe-2 align-top text-xs tabular-nums">
                       {timeFormat.format(new Date(entry.at))}
                     </td>
                     <td className="py-2.5 pe-2 align-top">{t(assistantShortNameKey(entry.assistantId))}</td>

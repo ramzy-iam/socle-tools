@@ -527,3 +527,13 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **One select menu for both choices.** The language list was generalised into `components/ui/select-menu.tsx`; `LanguageMenu` and the new `ThemeMenu` are thin wrappers, so keyboard, focus and closing behave the same. The theme toggle button and the segmented theme control are gone.
 - **Welcome theme menu is icon only**, showing the icon of the current choice (System, Sun or Moon) with the choice in its name and tooltip (`Theme: Dark`).
 - **The "more languages" note is removed** from the language menu, with its text.
+
+### START-15 Keyboard and readability fixes from the audit
+
+- **One shared selector, fixed once.** `components/ui/segmented.tsx` already had the arrow, Home and End keys and the roving tab stop; it now fills its panel (`w-full`, options `flex-auto` and centred) and gives the chosen option the prototype's dark treatment. The dark colours are design tokens exposed to Tailwind (`neutral-0`, `neutral-600`, `neutral-700`), so the light theme is unchanged. The Compress PDF level cards in `components/tool/controls.tsx` keep the same roving behaviour and get a test for it.
+- **Group titles sit 16 px above their control.** `FieldGroup` puts 16 px under its legend, and the Download video quality legend uses 16 px. Tool panels already had that gap.
+- **Download video opens from both links.** Home's "Save a video from a link" and the Video category row already pointed at `/tools/video/download-video`; the new test locks both paths, so no code changed there.
+- **Figures are aligned, monospace stays for colours, paths and error codes.** Sizes and times now use `tabular-nums` on file rows, Storage, Download video, the queue and the Activity table; the input suffix and the slider value lost their monospace. `mono` remains on URLs, folders, file paths, commands and error details.
+- **Waiting jobs show an empty bar, and percentages have no space.** In the Queue and in a tool's running state, a queued job renders the track alone; only a running job with an unknown value keeps the moving bar. Percentages in both locales read `48%`; the larger part of the Queue layout is left for JOB-10.
+- **Reduced motion keeps a gentle pulse.** The universal no-animation rule stays; the queue's loading bar now pulses (opacity 0.35 at mid-cycle, 1.6 s) instead of freezing, as the prototype does for its spinner and indeterminate bar.
+- **Not done:** the Queue's grouped layout, its row structure and its actions are untouched (JOB-10); the indeterminate pulse is implemented for the queue bar, the only loading indicator the app animates today.

@@ -32,7 +32,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
   const outputs = job.items.filter((item): item is JobItem & { output: string } => item.output !== null)
   const active = job.state === 'queued' || job.state === 'running'
   const progress = job.items.find((item) => item.progress !== null)?.progress ?? null
-  const indeterminate = job.state === 'queued' || progress === null
+  const waiting = job.state === 'queued'
   const minutesLeft = active ? remainingMinutes(job) : null
   const saved = savedSizes(job)
   const status = statusOf(job, failedItems.length > 0, ToolIcon)
@@ -87,17 +87,17 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
           aria-label={t('queue-progress-label', { tool: toolName })}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={indeterminate ? undefined : progress}
+          aria-valuenow={waiting || progress === null ? undefined : progress}
           aria-valuetext={
-            indeterminate
-              ? job.state === 'queued'
-                ? t('queue-waiting')
-                : t('queue-working')
-              : t('queue-progress', { percent: progress })
+            waiting
+              ? t('queue-waiting')
+              : progress === null
+                ? t('queue-working')
+                : t('queue-progress', { percent: progress })
           }
           className="h-1.5 overflow-hidden rounded-full bg-secondary"
         >
-          {indeterminate ? (
+          {waiting ? null : progress === null ? (
             <div className="queue-progress-indeterminate h-full w-1/3 rounded-full bg-primary" />
           ) : (
             <div
@@ -108,8 +108,8 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal }: Job
         </div>
       ) : null}
 
-      <div className="flex justify-between gap-3 text-xs text-muted-foreground">
-        <span className={saved ? 'font-mono font-medium text-success-text' : undefined}>
+      <div className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
+        <span className={saved ? 'font-medium tabular-nums text-success-text' : undefined}>
           {saved
             ? `${formatBytes(saved.before, translator)} → ${formatBytes(saved.after, translator)}`
             : active
@@ -194,7 +194,7 @@ function OutputList({ items }: { items: (JobItem & { output: string })[] }) {
         <li key={output.path} className="flex flex-col gap-0.5">
           <div className="flex items-center justify-between gap-3">
             <span className="min-w-0 truncate">{fileName(output.path)}</span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+            <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
               {output.size === null ? '' : formatBytes(output.size, translator)}
             </span>
           </div>
