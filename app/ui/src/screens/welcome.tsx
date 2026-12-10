@@ -8,7 +8,7 @@ import symbolReversed from '@/assets/brand/socle-symbol-reversed.svg'
 import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
 import { LanguageMenu } from '@/components/language-menu'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { ThemeMenu } from '@/components/theme-menu'
 import { Button } from '@/components/ui/button'
 import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
@@ -70,7 +70,7 @@ export function WelcomeScreen() {
         <div className="absolute end-2 top-2 flex flex-col items-end gap-1">
           <div className="flex items-center gap-1">
             <LanguageMenu compact align="end" variant="ghost" />
-            <ThemeToggle />
+            <ThemeMenu iconOnly align="end" variant="ghost" />
           </div>
           {saveError ? (
             <p role="alert" className="max-w-[260px] text-end text-xs text-destructive-text">

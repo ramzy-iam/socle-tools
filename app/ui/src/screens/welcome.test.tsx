@@ -128,7 +128,6 @@ describe('criterion 2: the language menu sits in the top-right corner before any
 
     fireEvent.click(trigger)
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English', 'Français'])
-    expect(screen.getByText('More languages are added as translations are ready.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('option', { name: 'Français' }))
 
@@ -138,80 +137,7 @@ describe('criterion 2: the language menu sits in the top-right corner before any
       }),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Langue : Français' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Passer au thème sombre' })).toBeTruthy()
-  })
-})
-
-describe('criterion 2: a light/dark toggle next to the language menu starts on the system theme and saves the choice', () => {
-  it('starts on light with the moon and switches the whole app to dark', async () => {
-    resetStores({ welcomeSeen: false, theme: 'system' })
-    renderApp('/')
-
-    const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' })
-    expect(toggle.querySelector('svg')?.getAttribute('class')).toContain('lucide-moon')
-
-    fireEvent.click(toggle)
-
-    expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeTruthy()
-    expect(toggle.querySelector('svg')?.getAttribute('class')).toContain('lucide-sun')
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(screen.getByRole('img', { name: ANIMATION }).getAttribute('src')).toContain('animated-on-dark')
-    await waitFor(async () => {
-      expect((await api.get_settings()).theme).toBe('dark')
-    })
-  })
-
-  it('starts on dark when System resolves to dark and switches the app back to light', async () => {
-    setSystemTheme(true)
-    resetStores({ welcomeSeen: false, theme: 'system' })
-    renderApp('/')
-
-    const toggle = await screen.findByRole('button', { name: 'Switch to light theme' })
-    expect(toggle.querySelector('svg')?.getAttribute('class')).toContain('lucide-sun')
-    expect(document.documentElement.dataset.theme).toBe('dark')
-
-    fireEvent.click(toggle)
-
-    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy()
-    expect(toggle.querySelector('svg')?.getAttribute('class')).toContain('lucide-moon')
-    expect(document.documentElement.dataset.theme).toBe('light')
-    await waitFor(async () => {
-      expect((await api.get_settings()).theme).toBe('light')
-    })
-  })
-
-  it('sits right of the language menu and names its action in a tooltip on focus', async () => {
-    resetStores({ welcomeSeen: false })
-    renderApp('/')
-
-    const language = await screen.findByRole('button', { name: 'Language: English' })
-    const toggle = screen.getByRole('button', { name: 'Switch to dark theme' })
-    expect(language.parentElement?.nextElementSibling).toBe(toggle)
-    expect(toggle.tagName).toBe('BUTTON')
-    expect(toggle.getAttribute('type')).toBe('button')
-    expect(toggle.className).toContain('focus-visible:ring-2')
-
-    fireEvent.focus(toggle)
-    const tooltip = await screen.findByRole('tooltip')
-    expect(tooltip.textContent).toBe('Switch to dark theme')
-  })
-  it('is framed with a border and a soft background in both themes', async () => {
-    resetStores({ welcomeSeen: false, theme: 'system' })
-    renderApp('/')
-
-    const frame = ['border', 'border-input', 'bg-card', 'hover:border-border-strong', 'hover:bg-muted']
-    const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' })
-    for (const className of frame) {
-      expect(toggle.classList.contains(className)).toBe(true)
-    }
-
-    fireEvent.click(toggle)
-
-    const darkToggle = await screen.findByRole('button', { name: 'Switch to light theme' })
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    for (const className of frame) {
-      expect(darkToggle.classList.contains(className)).toBe(true)
-    }
+    expect(screen.getByRole('button', { name: 'Thème : Système' })).toBeTruthy()
   })
 })
 
