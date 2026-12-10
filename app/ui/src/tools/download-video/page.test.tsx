@@ -419,3 +419,29 @@ describe('criterion DL-03: get the extra component when a site needs it', () => 
     expect(within(dialog).getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })
+
+describe('criterion DL-07: clear the link field', () => {
+  it('DL-07 criterion 1: an empty field says what to paste and offers no clear button', async () => {
+    await openDownload()
+
+    const input = screen.getByRole('textbox', { name: 'Video link' })
+    expect(input.getAttribute('placeholder')).toBe('Paste the link of a video page')
+    expect(screen.queryByRole('button', { name: 'Clear the link' })).toBeNull()
+  })
+
+  it('DL-07 criterion 2: the clear button empties the field and returns the screen to its empty state', async () => {
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+    submitLink(LINK)
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the link' }))
+
+    const input = screen.getByRole('textbox', { name: 'Video link' }) as HTMLInputElement
+    expect(input.value).toBe('')
+    expect(document.activeElement).toBe(input)
+    expect(screen.queryByText('How to build a stone wall that lasts')).toBeNull()
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Clear the link' })).toBeNull()
+  })
+})

@@ -123,6 +123,8 @@ extract-audio-action = Extract audio
 
 download-video-subtitle = From YouTube, TikTok, Instagram, Facebook, X, Vimeo…
 download-link-label = Video link
+download-link-placeholder = Paste the link of a video page
+download-link-clear = Clear the link
 download-paste = Paste
 download-checking = Checking the link…
 download-audio-only = Audio only
