@@ -119,7 +119,7 @@ clear message). Tried on Windows with a 120-page scan: 48 MB to 9 MB.
 
 ## Keeping things aligned
 
-- Screens do not have to match the prototype (`docs/dev/prototype.html`) strictly: improve them when it makes the app clearer or faster, and record the difference in `docs/dev/DECISIONS.md`. The maintainer may update the prototype at the end of the project.
+- The maintainer refines screens in the prototype (`docs/dev/prototype.html`); each refinement becomes stories in `docs/dev/backlog/`, and for those stories the prototype is the reference. Elsewhere screens may improve on it: record the difference in `docs/dev/DECISIONS.md`.
 - A story's `Status:` line is the source of truth for its progress; update it in the story file, not in the release list.
 - A change to how something is built updates `docs/dev/ARCHITECTURE.md`; a change to what the product does updates `docs/dev/PLAN.md`.
 - Each pull request adds the choices it made, and the points it leaves open, to `docs/dev/DECISIONS.md`; a later pull request that settles an open point removes it.

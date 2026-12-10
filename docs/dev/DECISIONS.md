@@ -501,3 +501,9 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **`docs/dev/prototype.html` now shows the app as of this commit**, so the maintainer can edit it by hand and the app can be resynced from it. The screens, wording and states follow `app/ui` and `locales/en/main.ftl`; the CSS tokens match `app/ui/src/styles/socle.css`.
 - **Kept as "in prototype only":** the Privacy category, the Personal details screens and the password tool (0.3), and the window mock's title bar (the app uses the system title bar). The future screens are reachable from the screens bar, not from the sidebar.
 - **Left open:** the prototype shows one representative set of states (empty, running, done, notice and error) rather than duplicating every state on every screen; storage loading and error states are not shown.
+
+### Prototype refined by the maintainer (2026-12-05, 2026-12-09)
+
+- **The prototype now leads the screens again.** The maintainer refined `docs/dev/prototype.html` by hand (splash screen, plainer screens, Back one level up, theme menu, keyboard and readability fixes, a clear button on the link field, a new queue). The app does not match it yet; the gap is the new 0.1 stories START-11 to START-15, DL-07 and JOB-10 to JOB-13 (step 5 of `releases/0.1.md`), with MCP-02, MCP-04 and MCP-06 updated. Done stories keep their status with a note naming the story that changes them. Where: `docs/dev/backlog/`, AGENTS.md "Keeping things aligned".
+- **Backlog counts corrected**: FND-12 and START-10 were missing from the README totals; it now says 112 stories, 62 in 0.1.
+- **Open point: the code is not changed yet**; the maintainer says when these stories start.
