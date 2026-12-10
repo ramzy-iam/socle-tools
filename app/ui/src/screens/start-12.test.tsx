@@ -260,8 +260,6 @@ describe('START-12 criterion 10: a tool main button is disabled while its job ru
       expect(start).toHaveBeenCalled()
       expect(useJobsStore.getState().jobs).toHaveLength(1)
     })
-    expect(
-      (screen.getByRole('button', { name: 'Compress 3 PDFs' }) as HTMLButtonElement).disabled,
-    ).toBe(true)
+    expect((screen.getByRole('button', { name: 'Compress 3 PDFs' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
