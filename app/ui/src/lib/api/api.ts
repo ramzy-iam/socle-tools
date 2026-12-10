@@ -77,6 +77,11 @@ export interface Job {
   error: EngineError | null
   /** A download's title from the analysis, shown in the queue instead of the link. */
   title?: string
+  /**
+   * The output format chosen on a tool screen. `list_jobs` carries no options, so the
+   * interface keeps the choice on the job it started and the queue names it in the row.
+   */
+  format?: string
 }
 
 export interface StartJobInput {

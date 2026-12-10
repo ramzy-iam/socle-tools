@@ -123,7 +123,7 @@ Refs: PLAN §5 · ARCHITECTURE §11
 Changed by START-12 (Clear on every row).
 
 ### JOB-10 One simple queue for every tool
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-01, JOB-03, JOB-06
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-01, JOB-03, JOB-06
 
 As a user, I see every job in one plain list, the same for every tool, so that I understand at a glance what runs, what is done and what needs me.
 

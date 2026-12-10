@@ -1,6 +1,7 @@
 // The engine names formats with its own kinds (`jpeg`); the interface shows file extensions.
 const FORMAT_NAME_KEYS: Record<string, string> = {
   pdf: 'format-pdf',
+  jpg: 'format-jpg',
   jpeg: 'format-jpg',
   png: 'format-png',
   webp: 'format-webp',
@@ -12,6 +13,7 @@ const FORMAT_NAME_KEYS: Record<string, string> = {
   mp4: 'format-mp4',
   mov: 'format-mov',
   mkv: 'format-mkv',
+  avi: 'format-avi',
   webm: 'format-webm',
   mp3: 'format-mp3',
   m4a: 'format-m4a',

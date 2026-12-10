@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, type Job, type JobItem } from '@/lib/api/api'
 import { useJobsStore } from '@/lib/stores/jobs'
@@ -113,7 +113,7 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     })
     await screen.findByRole('heading', { name: 'Queue' })
 
-    expect(screen.getByText('Convert images')).toBeTruthy()
+    expect(screen.getByText('Convert images to JPG')).toBeTruthy()
     expect(screen.getByText('Compress images')).toBeTruthy()
 
     // The mock keeps running its jobs in the background; stop and forget them so the
@@ -519,7 +519,8 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
   it('keeps the good results and lists the failures with their reason', async () => {
     await showQueue([batch()])
 
-    expect(screen.getByText('18 of 20 files')).toBeTruthy()
+    expect(screen.getByText('and 19 more')).toBeTruthy()
+    expect(screen.getByText('2 files failed')).toBeTruthy()
     expect(screen.getByText('18 results')).toBeTruthy()
     expect(screen.getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
     expect(screen.getByText(/IMG_4044.HEIC seems damaged/)).toBeTruthy()
@@ -544,7 +545,7 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
     await waitFor(() => {
       expect(retry).toHaveBeenCalledWith('batch', ['/photos/IMG_4031.HEIC', '/photos/IMG_4044.HEIC'])
     })
-    expect(await screen.findByText('2 files')).toBeTruthy()
+    expect(await screen.findByText('and 1 more')).toBeTruthy()
   })
 
   it('Retry says when there is nothing left to retry', async () => {
@@ -556,6 +557,257 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
     expect(
       await screen.findByText('These files no longer need to be tried again. Start a new job if needed.'),
     ).toBeTruthy()
+  })
+})
+
+describe('JOB-10 one simple queue for every tool', () => {
+  it('JOB-10 criterion 1: two sections, one row per job with its tool, first file, state and one action; two formats are two jobs', async () => {
+    await showQueue([
+      job({
+        id: 'running',
+        toolId: 'convert-images',
+        format: 'jpg',
+        items: [
+          item({ path: '/photos/IMG_0001.HEIC', state: 'running', progress: 40 }),
+          item({ path: '/photos/IMG_0002.HEIC', state: 'queued' }),
+          item({ path: '/photos/IMG_0003.HEIC', state: 'queued' }),
+        ],
+      }),
+      job({
+        id: 'finished-png',
+        toolId: 'convert-images',
+        format: 'png',
+        state: 'done',
+        items: [
+          item({
+            path: '/photos/IMG_0004.HEIC',
+            state: 'done',
+            progress: 100,
+            output: '/photos/IMG_0004.png',
+            outputSize: 1_000_000,
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby'))).toEqual([
+      'queue-in-progress',
+      'queue-finished',
+    ])
+
+    const runningTitle = screen.getByText('Convert images to JPG')
+    const runningRow = runningTitle.closest('li')
+    expect(runningRow).toBeTruthy()
+    const running = within(runningRow as HTMLElement)
+    expect(running.getByText('IMG_0001.HEIC')).toBeTruthy()
+    expect(running.getByText('and 2 more')).toBeTruthy()
+    expect(running.getByText('40%')).toBeTruthy()
+    expect(running.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(running.queryByRole('button', { name: /Retry|Show in folder/ })).toBeNull()
+
+    const finishedRow = screen.getByText('Convert images to PNG').closest('li')
+    expect(finishedRow).toBeTruthy()
+    const finished = within(finishedRow as HTMLElement)
+    expect(finished.getByText('IMG_0004.HEIC')).toBeTruthy()
+    expect(finished.getByText('Done')).toBeTruthy()
+    expect(finished.getByRole('button', { name: 'Show in folder' })).toBeTruthy()
+    expect(finished.queryByRole('button', { name: /Cancel|Retry/ })).toBeNull()
+  })
+
+  it('JOB-10 criterion 2: a long name stays on one line, is cut in the middle with its extension, and shows in full on hover', async () => {
+    const longName = 'IMG_20260714_183522_HDR_PORTRAIT_edited.HEIC'
+    await showQueue([
+      job({
+        id: 'long-name',
+        toolId: 'compress-images',
+        items: [item({ path: `/photos/${longName}`, state: 'running', progress: 10 })],
+      }),
+    ])
+
+    const name = screen.getByTitle(longName)
+    const shown = name.textContent ?? ''
+    expect(shown.startsWith('IMG_2026')).toBe(true)
+    expect(shown.endsWith('.HEIC')).toBe(true)
+    expect(shown).toContain('…')
+    expect(shown.length).toBeLessThanOrEqual(36)
+    expect(shown).not.toBe(longName)
+    expect(name.className).toContain('truncate')
+    expect(name.parentElement?.className).toContain('whitespace-nowrap')
+  })
+
+  it('JOB-10 criterion 3: Done is plain, only problems are coloured, and a second line appears only for a problem, the progress or a size gain', async () => {
+    await showQueue([
+      job({
+        id: 'compressed',
+        toolId: 'compress-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/report.pdf',
+            state: 'done',
+            progress: 100,
+            inputSize: 4_200_000,
+            outputSize: 1_100_000,
+            output: '/docs/report-compressed.pdf',
+          }),
+        ],
+      }),
+      job({
+        id: 'locked',
+        toolId: 'merge-pdf',
+        state: 'failed',
+        error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+        items: [
+          item({
+            path: '/docs/contract.pdf',
+            state: 'failed',
+            progress: null,
+            error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+          }),
+        ],
+      }),
+      job({
+        id: 'plain',
+        toolId: 'split-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/annual.pdf',
+            state: 'done',
+            progress: 100,
+            output: '/docs/annual-page-01.pdf',
+          }),
+        ],
+      }),
+    ])
+
+    const gain = screen.getByText('4.2 MB → 1.1 MB')
+    expect(gain.className).toContain('text-success-text')
+    expect(gain.parentElement?.children).toHaveLength(2)
+
+    const failed = screen.getByText('Failed')
+    expect(failed.className).toContain('text-destructive-text')
+    const problem = screen.getByText(/contract.pdf is protected by a password/)
+    expect(problem.className).toContain('text-destructive-text')
+    expect(problem.parentElement?.children).toHaveLength(2)
+
+    const plainRow = screen.getByText('Split PDF').closest('li') as HTMLElement
+    const done = within(plainRow).getByText('Done')
+    expect(done.className).not.toMatch(/text-(destructive|success|warning)/)
+    expect(done.parentElement?.children).toHaveLength(1)
+  })
+
+  it('JOB-10 criterion 4: finished jobs list failed first, then done, and cancelled last', async () => {
+    await showQueue([
+      job({
+        id: 'done-first-in-time',
+        toolId: 'split-pdf',
+        state: 'done',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        items: [
+          item({
+            path: '/docs/annual.pdf',
+            state: 'done',
+            progress: 100,
+            output: '/docs/annual-page-01.pdf',
+          }),
+        ],
+      }),
+      job({
+        id: 'cancelled',
+        toolId: 'compress-video',
+        state: 'cancelled',
+        createdAt: '2026-01-02T00:00:00.000Z',
+        items: [item({ path: '/videos/clip.mov', state: 'cancelled', progress: null })],
+      }),
+      job({
+        id: 'failed-last-in-time',
+        toolId: 'merge-pdf',
+        state: 'failed',
+        createdAt: '2026-01-03T00:00:00.000Z',
+        error: { code: 'pdf-encrypted', args: { name: 'locked.pdf' } },
+        items: [
+          item({
+            path: '/docs/locked.pdf',
+            state: 'failed',
+            progress: null,
+            error: { code: 'pdf-encrypted', args: { name: 'locked.pdf' } },
+          }),
+        ],
+      }),
+    ])
+
+    const finished = screen.getByRole('region', { name: 'Finished' })
+    const titles = Array.from(finished.querySelectorAll(':scope > ul > li')).map(
+      (row) => row.querySelector('b')?.textContent,
+    )
+    expect(titles).toEqual(['Merge PDF', 'Split PDF', 'Compress video'])
+  })
+
+  it('JOB-10 criterion 5: a multi-file row opens to files with their kind, problems and running first, the rest summed by state', async () => {
+    await showQueue([
+      job({
+        id: 'batch',
+        toolId: 'convert-images',
+        items: [
+          item({ path: '/photos/one.jpg', state: 'done', progress: 100, output: '/photos/one-out.jpg' }),
+          item({ path: '/docs/two.pdf', state: 'done', progress: 100, output: '/docs/two-out.pdf' }),
+          item({ path: '/audio/five.mp3', state: 'done', progress: 100, output: '/audio/five-out.mp3' }),
+          item({ path: '/videos/three.mp4', state: 'running', progress: 30 }),
+          item({ path: '/photos/four.jpg', state: 'done', progress: 100, output: '/photos/four-out.jpg' }),
+          item({
+            path: '/photos/six.jpg',
+            state: 'failed',
+            progress: null,
+            error: { code: 'file-damaged', args: { name: 'six.jpg' } },
+          }),
+          item({ path: '/photos/seven.jpg', state: 'done', progress: 100, output: '/photos/seven-out.jpg' }),
+          item({ path: '/photos/eight.jpg', state: 'done', progress: 100, output: '/photos/eight-out.jpg' }),
+        ],
+      }),
+    ])
+
+    const toggle = screen.getByRole('button', { name: /Convert images/ })
+    fireEvent.click(toggle)
+    const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    expect(body).toBeTruthy()
+    const rows = within(body as HTMLElement).getAllByRole('listitem')
+
+    expect(rows).toHaveLength(6)
+    expect(rows[0]?.textContent).toContain('six.jpg')
+    expect(rows[1]?.textContent).toContain('three.mp4')
+    expect(within(body as HTMLElement).getAllByText('Photo').length).toBeGreaterThan(0)
+    expect(within(body as HTMLElement).getByText('Video')).toBeTruthy()
+    expect(within(body as HTMLElement).getByText('PDF')).toBeTruthy()
+    expect(within(body as HTMLElement).getByText('Audio')).toBeTruthy()
+
+    const rest = within(body as HTMLElement).getByText('3 more files')
+    expect(rest.parentElement?.lastElementChild?.textContent).toBe('Done')
+
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(screen.getByText('and 7 more'))
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('JOB-10 criterion 6: a job started by an assistant uses the same row with the Assistant label', async () => {
+    await showQueue([
+      job({
+        id: 'assistant',
+        toolId: 'convert-images',
+        origin: 'assistant',
+        items: [
+          item({ path: '/photos/IMG_5101.HEIC', state: 'running', progress: 20 }),
+          item({ path: '/photos/IMG_5102.HEIC', state: 'queued' }),
+        ],
+      }),
+    ])
+
+    const row = screen.getByText('Convert images').closest('li') as HTMLElement
+    expect(within(row).getByText('Assistant')).toBeTruthy()
+    expect(within(row).getByText('IMG_5101.HEIC')).toBeTruthy()
+    expect(within(row).getByText('and 1 more')).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Cancel' })).toBeTruthy()
   })
 })
 

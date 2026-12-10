@@ -8,6 +8,9 @@ import { useFluent } from '@/lib/i18n/context'
 import { useJobsStore } from '@/lib/stores/jobs'
 import { JobRow } from './job-row'
 
+const IN_PROGRESS_ID = 'queue-in-progress'
+const FINISHED_ID = 'queue-finished'
+
 export function QueueScreen() {
   const { t } = useFluent()
   const jobs = useJobsStore((state) => state.jobs)
@@ -16,7 +19,9 @@ export function QueueScreen() {
   const removeFinished = useJobsStore((state) => state.removeFinished)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [rowErrors, setRowErrors] = useState<Record<string, EngineError>>({})
-  const canClear = jobs.some((job) => !isActive(job))
+  const active = sortByCreated(jobs.filter(isActive))
+  const finished = sortFinished(jobs.filter((job) => !isActive(job)))
+  const canClear = finished.length > 0
 
   async function handleCancel(job: Job): Promise<void> {
     setBusyId(job.id)
@@ -38,7 +43,11 @@ export function QueueScreen() {
     setBusyId(job.id)
     try {
       const retried = await api.retry_items(job.id, paths)
-      addJob(job.title ? { ...retried, title: job.title } : retried)
+      addJob({
+        ...retried,
+        title: job.title ?? retried.title,
+        format: job.format ?? retried.format,
+      })
       clearRowError(job.id)
     } catch (rejection) {
       setRowErrors((current) => ({ ...current, [job.id]: rejectedError(rejection) }))
@@ -80,18 +89,22 @@ export function QueueScreen() {
     }
   }
 
+  function rows(list: readonly Job[]) {
+    return list.map((job) => (
+      <JobRow
+        key={job.id}
+        job={job}
+        busy={busyId === job.id}
+        rowError={rowErrors[job.id] ?? null}
+        onCancel={(entry) => void handleCancel(entry)}
+        onRetry={(entry) => void handleRetry(entry)}
+        onReveal={(entry) => void handleReveal(entry)}
+      />
+    ))
+  }
+
   return (
-    <Page
-      titleKey="queue-title"
-      back={false}
-      actions={
-        canClear ? (
-          <Button variant="ghost" size="sm" onClick={() => void handleClear()}>
-            {t('queue-clear-finished')}
-          </Button>
-        ) : undefined
-      }
-    >
+    <Page titleKey="queue-title" back={false}>
       {jobs.length === 0 ? (
         <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-surface px-5 py-14 text-center text-muted-foreground ring-1 ring-border">
           <div className="flex size-[52px] items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
@@ -104,19 +117,34 @@ export function QueueScreen() {
           </Button>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-2xl bg-surface ring-1 ring-border">
-          {sortJobs(jobs).map((job) => (
-            <JobRow
-              key={job.id}
-              job={job}
-              busy={busyId === job.id}
-              rowError={rowErrors[job.id] ?? null}
-              onCancel={(entry) => void handleCancel(entry)}
-              onRetry={(entry) => void handleRetry(entry)}
-              onReveal={(entry) => void handleReveal(entry)}
-            />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-6">
+          {active.length > 0 ? (
+            <section aria-labelledby={IN_PROGRESS_ID} className="flex flex-col gap-3">
+              <div className="flex min-h-8 items-center gap-2">
+                <h2 id={IN_PROGRESS_ID} className="text-base font-semibold">
+                  {t('queue-section-progress')}
+                </h2>
+              </div>
+              <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">{rows(active)}</ul>
+            </section>
+          ) : null}
+
+          {finished.length > 0 ? (
+            <section aria-labelledby={FINISHED_ID} className="flex flex-col gap-3">
+              <div className="flex min-h-8 items-center gap-2">
+                <h2 id={FINISHED_ID} className="text-base font-semibold">
+                  {t('queue-section-finished')}
+                </h2>
+                {canClear ? (
+                  <Button variant="ghost" size="sm" className="ms-auto" onClick={() => void handleClear()}>
+                    {t('queue-clear-finished')}
+                  </Button>
+                ) : null}
+              </div>
+              <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">{rows(finished)}</ul>
+            </section>
+          ) : null}
+        </div>
       )}
     </Page>
   )
@@ -131,13 +159,22 @@ function isActive(job: Job): boolean {
   return job.state === 'queued' || job.state === 'running'
 }
 
-function sortJobs(jobs: readonly Job[]): Job[] {
-  return [...jobs].sort((a, b) => {
-    const activeA = isActive(a)
-    const activeB = isActive(b)
-    if (activeA !== activeB) {
-      return activeA ? -1 : 1
-    }
-    return a.createdAt.localeCompare(b.createdAt)
-  })
+function sortByCreated(jobs: readonly Job[]): Job[] {
+  return [...jobs].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+// Failed jobs first, then done jobs (in the prototype, those with skipped files come
+// between them; the engine has no skipped state yet). Cancelled jobs come last.
+function sortFinished(jobs: readonly Job[]): Job[] {
+  return [...jobs].sort((a, b) => finishedRank(a) - finishedRank(b) || a.createdAt.localeCompare(b.createdAt))
+}
+
+function finishedRank(job: Job): number {
+  if (job.state === 'failed') {
+    return 0
+  }
+  if (job.state === 'done') {
+    return 1
+  }
+  return 2
 }
