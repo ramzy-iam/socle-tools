@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router'
-import { CircleAlert, Download, FolderOpen, Link2, Play, X } from 'lucide-react'
+import { CircleAlert, Download, Link2, Play, X } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Alert } from '@/components/tool/alert'
 import { JobStatus } from '@/components/tool/job-status'
-import { Panel } from '@/components/tool/tool-page'
+import { OutputRow, Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -75,6 +74,7 @@ export function DownloadVideoPage() {
   const [analysis, setAnalysis] = useState<LinkAnalysis | null>(null)
   const [checking, setChecking] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [outputFolder, setOutputFolder] = useState<string | null>(null)
   const [showReminder, setShowReminder] = useState(false)
   const [runtime, setRuntime] = useState<RuntimeState | null>(null)
   const [runtimeDismissed, setRuntimeDismissed] = useState(false)
@@ -326,16 +326,11 @@ export function DownloadVideoPage() {
             </Alert>
           ) : null}
 
-          <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-            <FolderOpen className="size-4 flex-none" aria-hidden />
-            <span className="min-w-0">{t('download-saved')}</span>
-            <Link
-              to="/settings"
-              className="ms-auto inline-flex h-8 items-center rounded-sm px-2 font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {t('output-folder-change')}
-            </Link>
-          </div>
+          <OutputRow
+            outputFolder={outputFolder}
+            onChoose={setOutputFolder}
+            emptyLabel={t('download-saved')}
+          />
 
           <JobStatus job={download.job} onCancel={() => void download.cancel()} />
 
@@ -346,7 +341,7 @@ export function DownloadVideoPage() {
               disabled={!selected || download.running || runtimeBlocking}
               onClick={() => {
                 if (selected) {
-                  void download.start(info.url, info.title, selected.id)
+                  void download.start(info.url, info.title, selected.id, outputFolder)
                 }
               }}
             >

@@ -15,16 +15,20 @@ export function useDownloadJob() {
     ),
   )
 
-  const start = useCallback(async (url: string, title: string, quality: string) => {
-    const options = { quality } satisfies MediaDownloadOptions
-    const started = await api.start_job({
-      toolId: 'download-video',
-      files: [url],
-      options,
-    })
-    useJobsStore.getState().addJob({ ...started, title })
-    setJobId(started.id)
-  }, [])
+  const start = useCallback(
+    async (url: string, title: string, quality: string, outputFolder: string | null) => {
+      const options = { quality } satisfies MediaDownloadOptions
+      const started = await api.start_job({
+        toolId: 'download-video',
+        files: [url],
+        options,
+        outputFolder,
+      })
+      useJobsStore.getState().addJob({ ...started, title })
+      setJobId(started.id)
+    },
+    [],
+  )
 
   const cancel = useCallback(async () => {
     if (!jobId) {

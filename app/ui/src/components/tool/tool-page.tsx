@@ -46,9 +46,11 @@ interface OutputRowProps {
   /** The folder chosen on this tool screen; null means the Settings folder or next to the originals. */
   outputFolder: string | null
   onChoose: (folder: string) => void
+  /** What the row says with no folder chosen; a download has no originals to sit next to. */
+  emptyLabel?: string
 }
 
-export function OutputRow({ outputFolder, onChoose }: OutputRowProps) {
+export function OutputRow({ outputFolder, onChoose, emptyLabel }: OutputRowProps) {
   const { t } = useFluent()
   const settingsFolder = useSettingsStore((state) => state.settings.outputFolder)
   const [picking, setPicking] = useState(false)
@@ -79,7 +81,7 @@ export function OutputRow({ outputFolder, onChoose }: OutputRowProps) {
       <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
         <FolderOpen className="size-4 flex-none" aria-hidden />
         <span id={destinationId} className="min-w-0 truncate" title={folder ?? undefined}>
-          {folder ? t('output-folder-in', { folder }) : t('output-folder')}
+          {folder ? t('output-folder-in', { folder }) : (emptyLabel ?? t('output-folder'))}
         </span>
         <span className="flex-1" />
         <Button
