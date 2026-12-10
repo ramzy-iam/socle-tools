@@ -8,6 +8,12 @@ import { toToolFile, type ToolFile } from './file-meta'
 
 const ACCEPT_EVERYTHING = (): boolean => true
 
+// The engine's list_jobs carries no options, so the format chosen here is kept on the
+// job the queue shows; only the tools that write in a chosen format put it in the title.
+function withFormat(job: Job, options: Record<string, unknown>): Job {
+  return typeof options.format === 'string' ? { ...job, format: options.format } : job
+}
+
 function mergeFiles(current: ToolFile[], incoming: ClassifiedFile[], single: boolean): ToolFile[] {
   const next = single ? [] : [...current]
   for (const file of incoming) {
@@ -89,7 +95,7 @@ export function useToolJob(
         options,
         outputFolder,
       })
-      useJobsStore.getState().addJob(started)
+      useJobsStore.getState().addJob(withFormat(started, options))
       setJobId(started.id)
     },
     [outputFolder, supported, toolId],

@@ -600,9 +600,29 @@ output-folder-error = Impossible d'ouvrir le sélecteur de dossier. Réessayez.
 unit-byte = o
 
 queue-clear-finished = Effacer les tâches terminées
+queue-section-progress = En cours
+queue-section-finished = Terminées
 queue-empty-title = Rien en cours
 queue-empty-description = Les tâches que vous lancez, et celles que lance votre assistant IA, apparaissent ici.
 queue-assistant = Assistant
+queue-tool-format = { $tool } en { $format }
+queue-and-more = { $count ->
+    [one] et 1 autre
+   *[other] et { $count } autres
+  }
+queue-files-failed = { $count ->
+    [one] 1 fichier en échec
+   *[other] { $count } fichiers en échec
+  }
+queue-kind-pdf = PDF
+queue-kind-photo = Photo
+queue-kind-video = Vidéo
+queue-kind-audio = Audio
+queue-kind-file = Fichier
+queue-rest-files = { $count ->
+    [one] 1 autre fichier
+   *[other] { $count } autres fichiers
+  }
 queue-cancel = Annuler
 queue-retry = { $count ->
     [one] Réessayer 1
@@ -624,8 +644,6 @@ queue-time-left = { $count ->
   }
 queue-progress = { $percent }%
 queue-progress-label = Progression de { $tool }
-queue-batch-count = { $count } fichiers
-queue-batch-partial = { $done } sur { $total } fichiers
 queue-outputs = { $count ->
     [one] 1 résultat
    *[other] { $count } résultats

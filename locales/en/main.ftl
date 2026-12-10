@@ -597,9 +597,29 @@ output-folder-error = Could not open the folder picker. Try again.
 unit-byte = B
 
 queue-clear-finished = Clear finished
+queue-section-progress = In progress
+queue-section-finished = Finished
 queue-empty-title = Nothing running
 queue-empty-description = Jobs you start, and jobs your AI assistant starts, appear here.
 queue-assistant = Assistant
+queue-tool-format = { $tool } to { $format }
+queue-and-more = { $count ->
+    [one] and 1 more
+   *[other] and { $count } more
+  }
+queue-files-failed = { $count ->
+    [one] 1 file failed
+   *[other] { $count } files failed
+  }
+queue-kind-pdf = PDF
+queue-kind-photo = Photo
+queue-kind-video = Video
+queue-kind-audio = Audio
+queue-kind-file = File
+queue-rest-files = { $count ->
+    [one] 1 more file
+   *[other] { $count } more files
+  }
 queue-cancel = Cancel
 queue-retry = { $count ->
     [one] Retry 1
@@ -621,8 +641,6 @@ queue-time-left = { $count ->
   }
 queue-progress = { $percent }%
 queue-progress-label = { $tool } progress
-queue-batch-count = { $count } files
-queue-batch-partial = { $done } of { $total } files
 queue-outputs = { $count ->
     [one] 1 result
    *[other] { $count } results

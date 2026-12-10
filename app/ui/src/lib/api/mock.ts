@@ -9,7 +9,6 @@ import type {
   ConnectionPreview,
   DownloadQuality,
   FileDragEvent,
-  FileKind,
   Job,
   JsRuntimeStatus,
   LinkAnalysis,
@@ -24,29 +23,7 @@ import type {
 } from './api'
 import { COMPRESSING_TOOL_IDS } from '../catalog'
 import { fileName } from '../file-drop'
-
-const KIND_BY_EXTENSION: Record<string, FileKind> = {
-  pdf: 'pdf',
-  png: 'image',
-  jpg: 'image',
-  jpeg: 'image',
-  heic: 'image',
-  webp: 'image',
-  avif: 'image',
-  tif: 'image',
-  tiff: 'image',
-  bmp: 'image',
-  mp4: 'video',
-  mov: 'video',
-  mkv: 'video',
-  avi: 'video',
-  webm: 'video',
-  mp3: 'audio',
-  wav: 'audio',
-  flac: 'audio',
-  m4a: 'audio',
-  ogg: 'audio',
-}
+import { kindOfPath } from '../file-kind'
 
 const MOCK_TOOLS: ToolDescriptor[] = [
   { id: 'merge-pdf', accepts: ['pdf'] },
@@ -513,7 +490,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
           }
           return {
             path,
-            kind: KIND_BY_EXTENSION[extensionOf(path).slice(1).toLowerCase()] ?? 'other',
+            kind: kindOfPath(path),
             format,
             error: null,
           }
@@ -766,6 +743,8 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     },
 
     reset(): void {
+      jobs.clear()
+      jobCount = 0
       mcp = { enabled: false, allowedFolders: [] }
       assistants = createAssistants()
       activity = createActivity()

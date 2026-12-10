@@ -146,6 +146,7 @@ function mergeJob(loaded: Job, previous: Job | undefined): Job {
     items: loaded.items.map((item, index) => mergeItem(item, previous.items[index])),
     error: mergeError(loaded.error, previous.error),
     title: loaded.title ?? previous.title,
+    format: loaded.format ?? previous.format,
   }
 }
 
