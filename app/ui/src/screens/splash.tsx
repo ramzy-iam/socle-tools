@@ -3,7 +3,6 @@ import motionDark from '@/assets/brand/animated-tools-on-dark.svg'
 import motionLight from '@/assets/brand/animated-tools-on-light.svg'
 import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
-import { APP_VERSION } from '@/lib/app-version'
 import { useFluent } from '@/lib/i18n/context'
 import { usePrefersReducedMotion } from '@/lib/motion'
 import { useResolvedTheme } from '@/lib/theme'
@@ -45,9 +44,6 @@ export function Splash({ onDone }: { onDone: () => void }) {
           reducedMotion ? 'relative w-[300px] max-w-[70%]' : 'relative -mt-[8%] w-[300px] max-w-[70%]'
         }
       />
-      <span className="splash-version absolute inset-x-0 bottom-6 text-center font-mono text-sm tracking-[0.04em]">
-        {t('about-version', { version: APP_VERSION })}
-      </span>
     </div>
   )
 }

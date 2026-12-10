@@ -11,7 +11,7 @@ describe('About', () => {
 
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Socle Tools' })).toBeTruthy()
-    expect(screen.getByText('Version 0.1.0')).toBeTruthy()
+    expect(await screen.findByText('Version 0.1.0')).toBeTruthy()
     expect(screen.getByText('Free and open source software under the GPL-3.0. Made by Socle.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Source code' }))

@@ -20,13 +20,12 @@ afterEach(() => {
 })
 
 describe('START-11 criterion 1: from the second launch the app opens on the splash', () => {
-  it('START-11 criterion 1: shows the animated logo and the version, not the welcome, once the welcome was closed', async () => {
+  it('START-11 criterion 1: shows the animated logo, not the welcome, once the welcome was closed', async () => {
     startLaunch({ welcomeSeen: true })
     renderApp('/')
 
     const logo = await screen.findByRole('img', { name: 'Socle Tools' })
     expect(logo.getAttribute('src')).toContain('animated-tools-on-light')
-    expect(screen.getByText('Version 0.1.0')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Everyday files, done on your computer.' })).toBeNull()
     expect(screen.queryByRole('navigation')).toBeNull()
   })
@@ -47,12 +46,10 @@ describe('START-11 criterion 1: from the second launch the app opens on the spla
     expect(
       await screen.findByRole('heading', { name: 'Everyday files, done on your computer.' }),
     ).toBeTruthy()
-    expect(screen.queryByText('Version 0.1.0')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }))
 
     expect(await screen.findByText(HOME_FIELD)).toBeTruthy()
-    expect(screen.queryByText('Version 0.1.0')).toBeNull()
   })
 })
 
@@ -60,7 +57,7 @@ describe('START-11 criterion 2: after about 2.8 s it fades out to Home and canno
   it('START-11 criterion 2: ignores clicks and keys, fades at 2.8 s and shows Home', async () => {
     startLaunch({ welcomeSeen: true })
     renderApp('/')
-    await screen.findByText('Version 0.1.0')
+    await screen.findByRole('img', { name: 'Socle Tools' })
 
     fireEvent.click(document.body)
     fireEvent.keyDown(document.body, { key: 'Escape' })
@@ -68,7 +65,7 @@ describe('START-11 criterion 2: after about 2.8 s it fades out to Home and canno
     act(() => {
       vi.advanceTimersByTime(2700)
     })
-    const splash = screen.getByText('Version 0.1.0').parentElement
+    const splash = document.querySelector('.splash')
     expect(splash?.getAttribute('data-leaving')).toBe('false')
 
     act(() => {
@@ -81,7 +78,6 @@ describe('START-11 criterion 2: after about 2.8 s it fades out to Home and canno
       vi.advanceTimersByTime(300)
     })
     expect(await screen.findByText(HOME_FIELD)).toBeTruthy()
-    expect(screen.queryByText('Version 0.1.0')).toBeNull()
   })
 })
 

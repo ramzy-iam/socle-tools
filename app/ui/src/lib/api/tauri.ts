@@ -187,6 +187,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
       return tools.map(toToolDescriptor)
     },
 
+    async app_version(): Promise<string> {
+      return commands.app_version()
+    },
+
     async classify_files(paths: string[]): Promise<ClassifiedFile[]> {
       return (await commands.classify_files(paths)).map(toClassifiedFile)
     },

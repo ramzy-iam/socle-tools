@@ -140,7 +140,7 @@ Release: 0.1 · Persona: everyone · Status: done · Depends on: START-02
 
 As a user, I see a short splash while the app opens, from the second launch on, so that the start feels calm and I know it is loading.
 
-- Given the welcome was closed once with "Get started", when the app starts again, then it opens on the splash, not the welcome: the animated logo in the centre, on a blueprint grid with corner marks, and the version number at the bottom, in the light or dark theme.
+- Given the welcome was closed once with "Get started", when the app starts again, then it opens on the splash, not the welcome: the animated logo in the centre, on a blueprint grid with corner marks, in the light or dark theme.
 - Given the splash, when about 2.8 s have passed, then it fades out to Home; if the app is still loading, it waits on the last frame; it cannot be skipped.
 - Given reduced motion, when the splash shows, then the logo appears without animation.
 

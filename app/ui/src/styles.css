@@ -182,12 +182,6 @@ body {
   animation: splash-frame 600ms var(--ease-out) 1550ms both;
 }
 
-.splash-version {
-  color: var(--splash-text);
-  opacity: 0.6;
-  animation: splash-version 600ms ease-out 1900ms both;
-}
-
 @keyframes splash-grid {
   from {
     transform: scale(1.08);
@@ -209,14 +203,5 @@ body {
     opacity: 1;
     width: 384px;
     height: 384px;
-  }
-}
-
-@keyframes splash-version {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.6;
   }
 }

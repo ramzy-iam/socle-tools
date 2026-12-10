@@ -544,7 +544,7 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **"Waits on the last frame if the app is still loading" is covered by the settings read**, the only thing the interface waits for at start: the splash begins when it ends, so nothing is left loading after the 2.8 s. If a later story adds a longer start-up task, the splash waits on it in the same place.
 - **The logo is the prototype's animated vertical Socle Tools logo**, extracted unchanged from `docs/dev/prototype.html` into `animated-tools-on-light.svg` and `animated-tools-on-dark.svg`. With reduced motion the splash shows the Socle Tools lockup, still, and the grid and corner marks do not animate.
 - **Gradients are allowed on the splash as well as the welcome**: the blueprint grid and the glow are gradients, so the test that keeps gradients off the app screens now accepts `.splash`.
-- **The version** is `APP_VERSION` in `lib/app-version.ts`, shared with About (it was a constant in About). It is still written by hand until FND-06 provides the version from the backend.
+- **The version is no longer shown on the splash.** The maintainer decided it adds nothing on a screen that lasts about 3 s; About keeps it, read from Rust (see App version from Rust).
 
 ### DL-07 Clear the link field
 
@@ -593,3 +593,8 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **A job done with skipped files keeps "Show in folder" in the row; Retry moves into the opened body**, as in the prototype: an outline "Retry N skipped file(s)" at the end of the file list calls `retry_items` with only the failed items' paths and starts a new job. A failed job keeps a plain "Retry" in the row and retries the whole job; the old counted label is gone.
 - **Finished order is failed, then done with skipped files, then done, with cancelled last**, using `Job.skipped` instead of counting items in the queue.
 - **Not done:** nothing else from the prototype's Queue screen was restyled; the existing output list, notices, failed-job details and report link are unchanged.
+
+### App version from Rust
+
+- **The source of truth is the workspace Cargo version** (`[workspace.package] version = "0.1.0"`, which `app/src-tauri` inherits through `version.workspace = true`). `tauri.conf.json` names no `version`, so Tauri's own package info and the bundler read `CARGO_PKG_VERSION` too; the two agree.
+- **The interface reads it through a command**, `app_version() -> String` (`app/src-tauri/src/app_version.rs`), which returns `env!("CARGO_PKG_VERSION")`. About calls it through the api adapter (`app_version`); the mock returns the same value for the browser and the tests. `lib/app-version.ts` is removed, and the splash no longer shows the version.
