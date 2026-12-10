@@ -140,12 +140,19 @@ notice?: OpError, } | { "state": "failed", error: OpError, } | { "state": "cance
 /**
  * A job as `list_jobs` returns it.
  */
-export type Job = { id: string, tool_id: string, origin: JobOrigin, state: JobState, items: Array<JobItem>, };
+export type Job = { id: string, tool_id: string, origin: JobOrigin, state: JobState, 
+/**
+ * Once the job is done: how many of its files could not be processed and were skipped
+ * ("N of M skipped", M being `items.len()`). Zero until then, and for a job that failed or
+ * was cancelled, whose items carry their own errors.
+ */
+skipped: number, items: Array<JobItem>, };
 
 /**
- * Sent when a job ends with at least one item done.
+ * Sent when a job ends with at least one item done; `skipped` is the number of items that
+ * failed (see [`Job::skipped`]).
  */
-export type JobDone = { job_id: string, };
+export type JobDone = { job_id: string, skipped: number, };
 
 /**
  * Sent when a job ends with no item done; each failed item carries its own error code.

@@ -64,6 +64,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
   const toolName = tool ? t(tool.tool.nameKey) : job.toolId
   const ToolIcon = tool?.tool.icon ?? FileText
   const failedItems = job.items.filter((item) => item.state === 'failed')
+  const doneWithSkipped = job.state === 'done' && job.skipped > 0
   const notices = job.items.filter((item): item is JobItem & { notice: EngineError } => item.notice !== null)
   const outputs = job.items.filter((item): item is JobItem & { output: string } => item.output !== null)
   const folders = outputFolders(job)
@@ -147,13 +148,13 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
               {t('queue-cancel')}
             </Button>
           ) : null}
-          {!active && failedItems.length > 0 ? (
+          {!active && job.state === 'failed' && failedItems.length > 0 ? (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => onRetry(job)}>
               <RotateCcw className="size-4" aria-hidden />
-              {t('queue-retry', { count: failedItems.length })}
+              {t('queue-retry')}
             </Button>
           ) : null}
-          {!active && failedItems.length === 0 && job.state === 'done' && folders.length > 0 ? (
+          {!active && job.state === 'done' && folders.length > 0 ? (
             <RevealAction job={job} folders={folders} onReveal={onReveal} />
           ) : null}
           {!active ? (
@@ -195,25 +196,16 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
 
       {expandable && open ? (
         <div id={bodyId} className="ms-22 pb-4 pe-4">
-          <FileList items={job.items} />
+          <FileList items={job.items} skippedJob={doneWithSkipped} />
+          {doneWithSkipped ? (
+            <div className="flex justify-end pt-3">
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => onRetry(job)}>
+                <RotateCcw className="size-4" aria-hidden />
+                {t('queue-retry-skipped', { count: job.skipped })}
+              </Button>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-
-      {job.state !== 'failed' && failedItems.length > 0 ? (
-        <ul className="ms-22 flex flex-col gap-1.5 pb-3 pe-4 text-sm">
-          {failedItems.map((item) => (
-            <li key={item.path} className="flex items-center gap-2 text-destructive-text">
-              <X className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 truncate">
-                {t('queue-item-failed', {
-                  reason: item.error
-                    ? describeError(item.error, t, fileName(item.path))
-                    : t('queue-state-failed'),
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
       ) : null}
 
       <div role="status" className="ms-22 pb-2 pe-4 text-sm">
@@ -328,7 +320,7 @@ function FoldersMenu({
   )
 }
 
-function FileList({ items }: { items: readonly JobItem[] }) {
+function FileList({ items, skippedJob }: { items: readonly JobItem[]; skippedJob: boolean }) {
   const translator = useFluent()
   const { t } = translator
   const { files, rest } = visibleItems(items)
@@ -338,22 +330,31 @@ function FileList({ items }: { items: readonly JobItem[] }) {
       {files.map((item) => {
         const kind = kindOfPath(item.path)
         const KindIcon = KIND_ICONS[kind]
+        const skipped = skippedJob && item.state === 'failed'
+        const reason = skipped && item.error ? describeError(item.error, t, fileName(item.path)) : null
         return (
           <li
             key={item.path}
             className="grid grid-cols-[minmax(0,1fr)_minmax(72px,auto)_auto] items-center gap-4 border-b border-border py-2 text-sm last:border-b-0"
           >
-            <span className="flex min-w-0 items-center gap-2">
-              <KindIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="sr-only">{t(KIND_LABEL_KEYS[kind])}</span>
-              <span className="min-w-0 truncate" title={fileName(item.path)}>
-                {fileName(item.path)}
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex min-w-0 items-center gap-2">
+                <KindIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="sr-only">{t(KIND_LABEL_KEYS[kind])}</span>
+                <span className="min-w-0 truncate" title={fileName(item.path)}>
+                  {fileName(item.path)}
+                </span>
               </span>
+              {reason ? (
+                <span className="truncate text-xs text-warning-text" title={reason}>
+                  {reason}
+                </span>
+              ) : null}
             </span>
             <span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
               {item.inputSize === null ? '' : formatBytes(item.inputSize, translator)}
             </span>
-            <span className={itemTone(item.state)}>{itemStateLabel(item.state, t)}</span>
+            <span className={itemTone(item.state, skipped)}>{itemStateLabel(item.state, skipped, t)}</span>
           </li>
         )
       })}
@@ -364,7 +365,9 @@ function FileList({ items }: { items: readonly JobItem[] }) {
         >
           <span>{t('queue-rest-files', { count: group.count })}</span>
           <span />
-          <span className={itemTone(group.state)}>{itemStateLabel(group.state, t)}</span>
+          <span className={itemTone(group.state, skippedJob)}>
+            {itemStateLabel(group.state, skippedJob, t)}
+          </span>
         </li>
       ))}
     </ul>
@@ -488,8 +491,11 @@ function detailOf(
     }
     return { text: describeError(error, t, firstItemName(job)), tone: 'text-destructive-text' }
   }
-  if (job.state === 'done' && failedItems.length > 0) {
-    return { text: t('queue-files-failed', { count: failedItems.length }), tone: 'text-destructive-text' }
+  if (job.state === 'done' && job.skipped > 0) {
+    return {
+      text: t('queue-files-skipped', { skipped: job.skipped, total: job.items.length }),
+      tone: 'text-warning-text',
+    }
   }
   if (job.state === 'done' && gain) {
     return {
@@ -510,11 +516,20 @@ function tileTone(job: Job, failed: number): string {
   return 'bg-surface-sunken text-muted-foreground'
 }
 
-function itemStateLabel(state: JobState, t: Translator['t']): string {
-  return state === 'running' ? t('queue-working') : t(`queue-state-${state}`)
+function itemStateLabel(state: JobState, skipped: boolean, t: Translator['t']): string {
+  if (state === 'running') {
+    return t('queue-working')
+  }
+  if (state === 'failed' && skipped) {
+    return t('queue-state-skipped')
+  }
+  return t(`queue-state-${state}`)
 }
 
-function itemTone(state: JobState): string {
+function itemTone(state: JobState, skipped: boolean): string {
+  if (state === 'failed' && skipped) {
+    return 'text-right font-semibold whitespace-nowrap text-warning-text'
+  }
   if (state === 'failed') {
     return 'text-right font-semibold whitespace-nowrap text-destructive-text'
   }

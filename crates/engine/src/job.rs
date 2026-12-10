@@ -79,6 +79,10 @@ pub struct Job {
     pub tool_id: &'static str,
     pub origin: JobOrigin,
     pub state: JobState,
+    /// Once the job is done: how many of its files could not be processed and were skipped
+    /// ("N of M skipped", M being `items.len()`). Zero until then, and for a job that failed or
+    /// was cancelled, whose items carry their own errors.
+    pub skipped: usize,
     pub items: Vec<JobItem>,
 }
 
@@ -115,10 +119,12 @@ pub struct JobItemState {
     pub state: ItemState,
 }
 
-/// Sent when a job ends with at least one item done.
+/// Sent when a job ends with at least one item done; `skipped` is the number of items that
+/// failed (see [`Job::skipped`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct JobDone {
     pub job_id: String,
+    pub skipped: usize,
 }
 
 /// Sent when a job ends with no item done; each failed item carries its own error code.

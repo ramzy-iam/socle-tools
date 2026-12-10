@@ -72,6 +72,8 @@ export interface Job {
   state: JobState
   /** 'assistant' when an AI assistant started the job; the queue labels those. */
   origin: JobOrigin
+  /** How many files a done job could not process; 0 for a running, failed or cancelled job. */
+  skipped: number
   items: JobItem[]
   createdAt: string
   error: EngineError | null
@@ -190,6 +192,8 @@ export interface JobItemStateEvent {
 
 export interface JobDoneEvent {
   jobId: string
+  /** How many items failed and were skipped; the engine sends it once, when the job ends. */
+  skipped: number
 }
 
 export interface JobFailedEvent {

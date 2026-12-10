@@ -332,7 +332,8 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       emitItemState(job, index, item)
     })
     job.state = 'done'
-    emit('job-done', { jobId: job.id })
+    job.skipped = 0
+    emit('job-done', { jobId: job.id, skipped: 0 })
   }
 
   function settle(job: Job): void {
@@ -373,13 +374,16 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 
     if (!job.items.some((item) => item.state === 'done')) {
       job.state = 'failed'
+      job.skipped = 0
       job.error = job.items[0]?.error ?? { code: 'job-failed', args: {} }
       emit('job-failed', { jobId: job.id, error: job.error })
       return
     }
 
+    const skipped = job.items.filter((item) => item.state === 'failed').length
     job.state = 'done'
-    emit('job-done', { jobId: job.id })
+    job.skipped = skipped
+    emit('job-done', { jobId: job.id, skipped })
   }
 
   // A download cannot tell how far it is before the video starts, like ARCHITECTURE §5.3.
@@ -450,6 +454,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       toolId: input.toolId,
       state: 'queued',
       origin: input.origin ?? 'user',
+      skipped: 0,
       createdAt: new Date().toISOString(),
       error: null,
       items: input.files.map((path) => ({

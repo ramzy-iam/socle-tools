@@ -174,8 +174,8 @@ function sortByCreated(jobs: readonly Job[]): Job[] {
   return [...jobs].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 
-// Failed jobs first, then done jobs (in the prototype, those with skipped files come
-// between them; the engine has no skipped state yet). Cancelled jobs come last.
+// Failed jobs first, then jobs done with skipped files, then plain done ones;
+// cancelled jobs come last.
 function sortFinished(jobs: readonly Job[]): Job[] {
   return [...jobs].sort((a, b) => finishedRank(a) - finishedRank(b) || a.createdAt.localeCompare(b.createdAt))
 }
@@ -184,8 +184,11 @@ function finishedRank(job: Job): number {
   if (job.state === 'failed') {
     return 0
   }
-  if (job.state === 'done') {
+  if (job.state === 'done' && job.skipped > 0) {
     return 1
   }
-  return 2
+  if (job.state === 'done') {
+    return 2
+  }
+  return 3
 }

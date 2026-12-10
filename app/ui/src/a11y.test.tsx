@@ -203,6 +203,7 @@ function job(id: string, toolId: string, state: Job['state'], progress: number |
     toolId,
     state,
     origin: 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error: state === 'failed' ? { code: 'job-failed', args: {} } : null,
     items: [

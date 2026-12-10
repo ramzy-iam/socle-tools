@@ -115,6 +115,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
       toolId,
       state: job.state,
       origin: job.origin,
+      skipped: job.skipped,
       items,
       createdAt: meta.createdAt,
       error: job.state === 'failed' ? firstItemError(items) : null,
@@ -131,6 +132,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
       toolId: input.toolId,
       state: 'failed',
       origin: 'user',
+      skipped: 0,
       items: input.files.map((path) => ({
         path,
         state: 'failed',
@@ -158,6 +160,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
       toolId,
       state: 'queued',
       origin,
+      skipped: 0,
       items: files.map((path) => ({
         path,
         state: 'queued',
@@ -340,7 +343,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
           return attach('job-done', () =>
             events.job_done((payload) => {
               markFinished(payload.job_id)
-              onDone({ jobId: payload.job_id })
+              onDone({ jobId: payload.job_id, skipped: payload.skipped })
             }),
           )
         }

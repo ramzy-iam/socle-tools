@@ -319,6 +319,86 @@ async fn batch_of_ten_with_one_failure_has_nine_done_and_one_failed_with_its_cod
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_file_that_cannot_be_processed_is_skipped_and_the_job_ends_done_with_the_count() {
+    let recorder = Recorder::default();
+    let queue = queue(vec![failing_on_broken()], &recorder);
+    let folder = tempfile::tempdir().unwrap();
+    let names = ["a.txt", "b-broken.txt", "c.txt", "d-broken.txt", "e.txt"].map(str::to_owned);
+
+    let job_id = queue
+        .submit(
+            "probe_batch",
+            JobOrigin::User,
+            text_files(folder.path(), &names),
+            json!({}),
+            None,
+        )
+        .await
+        .unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Done);
+    assert_eq!(job.skipped, 2);
+    assert_eq!(job.items.len(), 5);
+    let (_, last) = recorder.events().pop().unwrap();
+    assert!(matches!(last, JobEvent::Done(done) if done.job_id == job_id && done.skipped == 2));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_with_every_file_done_skips_none() {
+    let recorder = Recorder::default();
+    let queue = queue(vec![failing_on_broken()], &recorder);
+    let folder = tempfile::tempdir().unwrap();
+
+    let job_id = queue
+        .submit(
+            "probe_batch",
+            JobOrigin::User,
+            numbered_files(&folder, "a", 3),
+            json!({}),
+            None,
+        )
+        .await
+        .unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Done);
+    assert_eq!(job.skipped, 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn retry_on_a_job_with_skipped_files_runs_only_those_again_as_a_new_job() {
+    let queue = queue(vec![failing_on_broken()], &Recorder::default());
+    let folder = tempfile::tempdir().unwrap();
+    let names = ["a.txt", "b-broken.txt", "c.txt", "d-broken.txt"].map(str::to_owned);
+    let paths = text_files(folder.path(), &names);
+    let first_id = queue
+        .submit(
+            "probe_batch",
+            JobOrigin::User,
+            paths.clone(),
+            json!({}),
+            None,
+        )
+        .await
+        .unwrap();
+    let first = wait_for_end(&queue, &first_id).await;
+    assert_eq!(first.skipped, 2);
+
+    let skipped: Vec<PathBuf> = vec![paths[1].clone(), paths[3].clone()];
+    let retried_id = queue
+        .retry(&first_id, &skipped, JobOrigin::User)
+        .await
+        .unwrap();
+    let retried = wait_for_end(&queue, &retried_id).await;
+
+    assert_ne!(retried_id, first_id);
+    let retried_paths: Vec<PathBuf> = retried.items.iter().map(|item| item.path.clone()).collect();
+    assert_eq!(retried_paths, skipped);
+    assert_eq!(queue.list().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
 async fn job_with_no_item_done_sends_job_failed() {
     let recorder = Recorder::default();
     let queue = queue(vec![failing_on_broken()], &recorder);
@@ -904,6 +984,7 @@ async fn failed_combining_job_fails_every_item_with_the_same_error_and_keeps_no_
     let job = wait_for_end(&queue, &job_id).await;
 
     assert_eq!(job.state, JobState::Failed);
+    assert_eq!(job.skipped, 0);
     for item in &job.items {
         let ItemState::Failed { error } = &item.state else {
             panic!("item is {:?}", item.state);

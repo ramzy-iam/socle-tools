@@ -274,6 +274,7 @@ describe('the Tauri api translates what the engine sends', () => {
         tool_id: 'pdf_compress',
         origin: 'user',
         state: 'done',
+        skipped: 0,
         items: [
           {
             path: '/docs/scan.pdf',
@@ -463,6 +464,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'merge-pdf',
         origin: 'user',
         state: 'queued',
+        skipped: 0,
         items: [{ path: '/a.pdf', size: 1_000, state: { state: 'queued' }, outputs: [] }],
       },
       {
@@ -470,6 +472,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'convert-video',
         origin: 'user',
         state: 'running',
+        skipped: 0,
         items: [{ path: '/b.mov', size: 2_000, state: { state: 'running' }, outputs: [] }],
       },
       {
@@ -477,6 +480,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'download-video',
         origin: 'user',
         state: 'done',
+        skipped: 0,
         items: [{ path: '/c.mp4', size: 3_000, state: { state: 'done' }, outputs: [] }],
       },
       {
@@ -484,6 +488,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'test_wait',
         origin: 'assistant',
         state: 'failed',
+        skipped: 0,
         items: [
           {
             path: '/fail.pdf',
@@ -517,6 +522,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'compress-pdf',
         origin: 'user',
         state: 'done',
+        skipped: 0,
         items: [
           {
             path: '/home/you/report.pdf',
@@ -558,6 +564,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'image_compress',
         origin: 'user',
         state: 'done',
+        skipped: 0,
         items: [
           {
             path: '/home/you/Pictures/beach.jpg',
@@ -639,7 +646,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     }))
     commands.start_job.mockResolvedValue('12')
     commands.list_jobs.mockResolvedValue([
-      { id: '12', tool_id: 'image_convert', origin: 'user', state: 'done', items },
+      { id: '12', tool_id: 'image_convert', origin: 'user', state: 'done', skipped: 1, items },
     ] satisfies EngineJob[])
     const itemListeners: ((payload: EngineJobItemState) => void)[] = []
     const doneListeners: ((payload: EngineJobDone) => void)[] = []
@@ -672,11 +679,12 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     expect(midway?.items.filter((item) => item.state === 'done')).toHaveLength(9)
     expect(midway?.items[4]?.error?.code).toBe('test-wait-failed')
 
-    doneListeners[0]?.({ job_id: '12' })
+    doneListeners[0]?.({ job_id: '12', skipped: 1 })
 
     await vi.waitFor(() => {
       const job = useJobsStore.getState().jobs[0]
       expect(job?.state).toBe('done')
+      expect(job?.skipped).toBe(1)
       expect(job?.items.filter((item) => item.state === 'done')).toHaveLength(9)
       expect(job?.items.filter((item) => item.state === 'failed')).toHaveLength(1)
       expect(job?.items[4]?.error?.code).toBe('test-wait-failed')
@@ -740,7 +748,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
 
   it('keeps the createdAt of a job the adapter did not start stable across list_jobs', async () => {
     commands.list_jobs.mockResolvedValue([
-      { id: '5', tool_id: 'merge-pdf', origin: 'user', state: 'queued', items: [] },
+      { id: '5', tool_id: 'merge-pdf', origin: 'user', state: 'queued', skipped: 0, items: [] },
     ] satisfies EngineJob[])
     const api = createTauriApi(createMockApi())
 
@@ -757,6 +765,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         toolId: 'compress-pdf',
         state: 'running',
         origin: 'user',
+        skipped: 0,
         items: [
           {
             path: '/home/you/report.pdf',
@@ -782,6 +791,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'compress-pdf',
         origin: 'user',
         state: 'done',
+        skipped: 0,
         items: [{ path: '/home/you/report.pdf', size: 4_900_000, state: { state: 'done' }, outputs: [] }],
       },
     ] satisfies EngineJob[])
@@ -839,6 +849,7 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
         tool_id: 'merge-pdf',
         origin: 'user',
         state: 'failed',
+        skipped: 0,
         items: [{ path: '/scan.pdf', size: 1_000, state: failedState, outputs: [] }],
       },
     ] satisfies EngineJob[])
@@ -965,6 +976,7 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
         tool_id: 'image_convert',
         origin: 'assistant',
         state: 'running',
+        skipped: 0,
         items: [{ path: '/home/you/photo.png', size: 1_000, state: { state: 'running' }, outputs: [] }],
       },
       {
@@ -972,6 +984,7 @@ describe('JOB-01: the engine operations and origins drive the queue', () => {
         tool_id: 'test_wait',
         origin: 'user',
         state: 'queued',
+        skipped: 0,
         items: [{ path: '/home/you/report.pdf', size: 1_000, state: { state: 'queued' }, outputs: [] }],
       },
     ] satisfies EngineJob[])
@@ -1032,6 +1045,7 @@ describe('JOB-06: retry the failed items through Rust', () => {
         tool_id: 'image_convert',
         origin: 'user',
         state: 'done',
+        skipped: 1,
         items: [
           {
             path: '/photos/IMG_4031.HEIC',
