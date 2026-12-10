@@ -29,6 +29,42 @@ export function rowTitle(job: Job, toolName: string, t: Translator['t']): string
   return toolName
 }
 
+export interface OutputFolder {
+  path: string
+  count: number
+  /** A file in the folder, which reveal_in_folder opens the folder from. */
+  firstOutput: string
+}
+
+/** The folders this job wrote to, in the order its outputs were written. */
+export function outputFolders(job: Job): OutputFolder[] {
+  const folders = new Map<string, OutputFolder>()
+  for (const item of job.items) {
+    for (const output of item.outputs) {
+      const path = folderOf(output.path)
+      const folder = folders.get(path)
+      folders.set(
+        path,
+        folder ? { ...folder, count: folder.count + 1 } : { path, count: 1, firstOutput: output.path },
+      )
+    }
+  }
+  return [...folders.values()]
+}
+
+function folderOf(path: string): string {
+  const separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+  if (separator < 0) {
+    return ''
+  }
+  const folder = path.slice(0, separator)
+  if (folder !== '') {
+    // Keep the separator on a Windows drive root ("C:\").
+    return folder.length === 2 && folder.endsWith(':') ? `${folder}${path[separator]}` : folder
+  }
+  return path.slice(0, 1)
+}
+
 /** Cuts a long name in the middle and keeps its extension; the row shows the full name on hover. */
 export function middleName(name: string, max = 36): string {
   if (name.length <= max) {

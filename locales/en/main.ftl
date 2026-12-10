@@ -628,6 +628,11 @@ queue-retry = { $count ->
    *[other] Retry { $count }
   }
 queue-show-in-folder = Show in folder
+queue-show-folders = Show folders
+queue-folder-files = { $count ->
+    [one] 1 file
+   *[other] { $count } files
+  }
 queue-report = Report this problem
 queue-details = Details
 queue-error-code = Code: { $code }

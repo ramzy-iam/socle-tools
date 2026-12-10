@@ -159,7 +159,7 @@ As a user, I remove finished jobs I no longer need, so that the queue stays shor
 Refs: PLAN §5 · ARCHITECTURE §5.3 · prototype: Queue
 
 ### JOB-13 Open results saved in several folders
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-03, JOB-10
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-03, JOB-10
 
 As a user, I open the folder of my results even when they went to several places, so that I find each one.
 

@@ -70,13 +70,9 @@ export function QueueScreen() {
     }
   }
 
-  async function handleReveal(job: Job): Promise<void> {
-    const output = job.items.find((item) => item.output !== null)?.output
-    if (!output) {
-      return
-    }
+  async function handleReveal(job: Job, path: string): Promise<void> {
     try {
-      await api.reveal_in_folder(output)
+      await api.reveal_in_folder(path)
       clearRowError(job.id)
     } catch (rejection) {
       setRowErrors((current) => ({ ...current, [job.id]: rejectedError(rejection) }))
@@ -112,7 +108,7 @@ export function QueueScreen() {
         rowError={rowErrors[job.id] ?? null}
         onCancel={(entry) => void handleCancel(entry)}
         onRetry={(entry) => void handleRetry(entry)}
-        onReveal={(entry) => void handleReveal(entry)}
+        onReveal={(entry, path) => void handleReveal(entry, path)}
         onRemove={(entry) => void handleRemove(entry)}
       />
     ))

@@ -1,3 +1,4 @@
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Link } from '@tanstack/react-router'
 import {
   AudioWaveform,
@@ -22,7 +23,7 @@ import { kindOfPath } from '@/lib/file-kind'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
 import type { Translator } from '@/lib/i18n/messages'
-import { fileName, middleName, remainingMinutes, rowTitle } from './format'
+import { fileName, middleName, outputFolders, remainingMinutes, rowTitle, type OutputFolder } from './format'
 
 interface JobRowProps {
   job: Job
@@ -31,7 +32,7 @@ interface JobRowProps {
   rowError: EngineError | null
   onCancel(job: Job): void
   onRetry(job: Job): void
-  onReveal(job: Job): void
+  onReveal(job: Job, path: string): void
   onRemove(job: Job): void
 }
 
@@ -65,6 +66,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
   const failedItems = job.items.filter((item) => item.state === 'failed')
   const notices = job.items.filter((item): item is JobItem & { notice: EngineError } => item.notice !== null)
   const outputs = job.items.filter((item): item is JobItem & { output: string } => item.output !== null)
+  const folders = outputFolders(job)
   const active = job.state === 'queued' || job.state === 'running'
   const waiting = job.state === 'queued'
   const progress = job.items.find((item) => item.progress !== null)?.progress ?? null
@@ -151,11 +153,8 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
               {t('queue-retry', { count: failedItems.length })}
             </Button>
           ) : null}
-          {!active && failedItems.length === 0 && job.state === 'done' && outputs.length > 0 ? (
-            <Button variant="ghost" size="sm" onClick={() => onReveal(job)}>
-              <FolderOpen className="size-4" aria-hidden />
-              {t('queue-show-in-folder')}
-            </Button>
+          {!active && failedItems.length === 0 && job.state === 'done' && folders.length > 0 ? (
+            <RevealAction job={job} folders={folders} onReveal={onReveal} />
           ) : null}
           {!active ? (
             <Button
@@ -257,6 +256,75 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
         </div>
       ) : null}
     </li>
+  )
+}
+
+function RevealAction({
+  job,
+  folders,
+  onReveal,
+}: {
+  job: Job
+  folders: readonly OutputFolder[]
+  onReveal(job: Job, path: string): void
+}) {
+  const { t } = useFluent()
+  const [folder] = folders
+  if (folders.length === 1 && folder) {
+    return (
+      <Button variant="ghost" size="sm" title={folder.path} onClick={() => onReveal(job, folder.firstOutput)}>
+        <FolderOpen className="size-4" aria-hidden />
+        {t('queue-show-in-folder')}
+      </Button>
+    )
+  }
+  return <FoldersMenu job={job} folders={folders} onReveal={onReveal} />
+}
+
+function FoldersMenu({
+  job,
+  folders,
+  onReveal,
+}: {
+  job: Job
+  folders: readonly OutputFolder[]
+  onReveal(job: Job, path: string): void
+}) {
+  const { t } = useFluent()
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button variant="ghost" size="sm">
+          <FolderOpen className="size-4" aria-hidden />
+          {t('queue-show-folders')}
+          <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={6}
+          collisionPadding={8}
+          className="z-[var(--z-dropdown)] min-w-[220px] max-w-[340px] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+        >
+          {folders.map((folder) => (
+            <DropdownMenu.Item
+              key={folder.path}
+              onSelect={() => onReveal(job, folder.firstOutput)}
+              className="flex cursor-default select-none items-center gap-2.5 rounded-sm px-2.5 py-2 text-sm font-medium outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+            >
+              <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate" title={folder.path}>
+                {folder.path}
+              </span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {t('queue-folder-files', { count: folder.count })}
+              </span>
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   )
 }
 
