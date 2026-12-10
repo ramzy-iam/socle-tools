@@ -33,6 +33,7 @@ function job(patch: Partial<Job> & Pick<Job, 'id' | 'toolId' | 'items'>): Job {
   return {
     state: 'running',
     origin: 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error: null,
     ...patch,
@@ -193,7 +194,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     expect(announcer.textContent).toBe('Compress video: 20%')
 
     act(() => {
-      useJobsStore.getState().applyDone('announced')
+      useJobsStore.getState().applyDone('announced', 0)
     })
     await waitFor(() => {
       expect(announcer.textContent).toBe('Compress video: done, 1 file saved')
@@ -289,7 +290,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
       job({
         id: 'retry',
         toolId: 'convert-images',
-        state: 'done',
+        state: 'failed',
         items: [
           item({
             path: '/photos/IMG_4031.HEIC',
@@ -301,7 +302,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
       }),
     ])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     await waitFor(() => {
       expect(screen.getByRole('status').textContent).toContain('These files no longer need to be tried again')

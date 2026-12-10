@@ -14,7 +14,7 @@ interface JobsState {
     error: EngineError | null,
     notice: EngineError | null,
   ): void
-  applyDone(jobId: string): void
+  applyDone(jobId: string, skipped: number): void
   applyFailed(jobId: string, error: EngineError | null): void
   cancelJob(jobId: string): void
   removeFinished(): void
@@ -87,13 +87,14 @@ export const useJobsStore = create<JobsState>((set, get) => ({
       }),
     })
   },
-  applyDone(jobId) {
+  applyDone(jobId, skipped) {
     set({
       jobs: get().jobs.map((job) =>
         job.id === jobId
           ? {
               ...job,
               state: 'done',
+              skipped,
               items: job.items.map((item) =>
                 isActive(item.state) ? { ...item, state: 'done', progress: 100 } : item,
               ),
@@ -105,7 +106,9 @@ export const useJobsStore = create<JobsState>((set, get) => ({
   applyFailed(jobId, error) {
     set({
       jobs: get().jobs.map((job) =>
-        job.id === jobId ? { ...job, state: 'failed', error: error ?? firstItemError(job) } : job,
+        job.id === jobId
+          ? { ...job, state: 'failed', skipped: 0, error: error ?? firstItemError(job) }
+          : job,
       ),
     })
   },
@@ -116,6 +119,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
           ? {
               ...job,
               state: 'cancelled',
+              skipped: 0,
               items: job.items.map((item) =>
                 isActive(item.state) ? { ...item, state: 'cancelled', progress: null } : item,
               ),

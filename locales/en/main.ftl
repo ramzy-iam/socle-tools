@@ -609,10 +609,7 @@ queue-and-more = { $count ->
     [one] and 1 more
    *[other] and { $count } more
   }
-queue-files-failed = { $count ->
-    [one] 1 file failed
-   *[other] { $count } files failed
-  }
+queue-files-skipped = { $skipped } of { $total } skipped
 queue-kind-pdf = PDF
 queue-kind-photo = Photo
 queue-kind-video = Video
@@ -623,9 +620,10 @@ queue-rest-files = { $count ->
    *[other] { $count } more files
   }
 queue-cancel = Cancel
-queue-retry = { $count ->
-    [one] Retry 1
-   *[other] Retry { $count }
+queue-retry = Retry
+queue-retry-skipped = { $count ->
+    [one] Retry 1 skipped file
+   *[other] Retry { $count } skipped files
   }
 queue-show-in-folder = Show in folder
 queue-show-folders = Show folders
@@ -641,6 +639,7 @@ queue-working = Working
 queue-state-queued = Queued
 queue-state-done = Done
 queue-state-failed = Failed
+queue-state-skipped = Skipped
 queue-state-cancelled = Cancelled
 queue-time-left = { $count ->
     [one] about 1 minute left
@@ -652,8 +651,6 @@ queue-outputs = { $count ->
     [one] 1 result
    *[other] { $count } results
   }
-queue-item-failed = { $reason }
-
 error-file-unreadable = Socle Tools could not read { $name }. Check that the file still opens, then try again.
 error-path-not-local = { $name } points to a device, not to a file in a folder. Choose a file from a folder, then try again.
 error-file-not-regular = { $name } is not a file Socle Tools can work on. Choose a file rather than a folder or a device.

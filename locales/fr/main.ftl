@@ -612,10 +612,7 @@ queue-and-more = { $count ->
     [one] et 1 autre
    *[other] et { $count } autres
   }
-queue-files-failed = { $count ->
-    [one] 1 fichier en échec
-   *[other] { $count } fichiers en échec
-  }
+queue-files-skipped = { $skipped } sur { $total } ignorés
 queue-kind-pdf = PDF
 queue-kind-photo = Photo
 queue-kind-video = Vidéo
@@ -626,9 +623,10 @@ queue-rest-files = { $count ->
    *[other] { $count } autres fichiers
   }
 queue-cancel = Annuler
-queue-retry = { $count ->
-    [one] Réessayer 1
-   *[other] Réessayer { $count }
+queue-retry = Réessayer
+queue-retry-skipped = { $count ->
+    [one] Réessayer 1 fichier ignoré
+   *[other] Réessayer { $count } fichiers ignorés
   }
 queue-show-in-folder = Afficher dans le dossier
 queue-show-folders = Afficher les dossiers
@@ -644,6 +642,7 @@ queue-working = En cours
 queue-state-queued = En attente
 queue-state-done = Terminé
 queue-state-failed = Échec
+queue-state-skipped = Ignoré
 queue-state-cancelled = Annulé
 queue-time-left = { $count ->
     [one] environ 1 minute restante
@@ -655,8 +654,6 @@ queue-outputs = { $count ->
     [one] 1 résultat
    *[other] { $count } résultats
   }
-queue-item-failed = { $reason }
-
 error-file-unreadable = Socle Tools n'a pas pu lire { $name }. Vérifiez que le fichier s'ouvre toujours, puis réessayez.
 error-path-not-local = { $name } désigne un périphérique, pas un fichier dans un dossier. Choisissez un fichier dans un dossier, puis réessayez.
 error-file-not-regular = { $name } n'est pas un fichier que Socle Tools peut traiter. Choisissez un fichier plutôt qu'un dossier ou un périphérique.

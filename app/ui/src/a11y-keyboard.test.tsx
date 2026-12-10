@@ -219,7 +219,7 @@ describe('criterion 1: every action is reachable with the keyboard, focus is vis
         queueJob(
           'retry',
           'convert-images',
-          'done',
+          'failed',
           item({
             path: '/photos/IMG_4031.HEIC',
             state: 'failed',
@@ -232,7 +232,7 @@ describe('criterion 1: every action is reachable with the keyboard, focus is vis
 
     const controls = [
       screen.getByRole('button', { name: 'Cancel' }),
-      screen.getByRole('button', { name: 'Retry 1' }),
+      screen.getByRole('button', { name: 'Retry' }),
       screen.getByRole('button', { name: 'Show in folder' }),
     ]
     for (const control of controls) {
@@ -316,6 +316,7 @@ function queueJob(id: string, toolId: string, state: Job['state'], jobItem: JobI
     toolId,
     state,
     origin: 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error: null,
     items: [jobItem],

@@ -34,6 +34,7 @@ function job(patch: Partial<Job> & Pick<Job, 'id' | 'toolId' | 'items'>): Job {
   return {
     state: 'running',
     origin: 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error: null,
     ...patch,
@@ -513,21 +514,35 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
         error: { code: 'file-damaged', args: { name } },
       }),
     )
-    return job({ id: 'batch', toolId: 'convert-images', state: 'done', items: [...good, ...bad] })
+    return job({
+      id: 'batch',
+      toolId: 'convert-images',
+      state: 'done',
+      skipped: 2,
+      items: [...good, ...bad],
+    })
   }
 
-  it('keeps the good results and lists the failures with their reason', async () => {
+  function openBatch(): HTMLElement {
+    const toggle = screen.getByRole('button', { name: /^Convert images/ })
+    fireEvent.click(toggle)
+    return document.getElementById(toggle.getAttribute('aria-controls') ?? '') as HTMLElement
+  }
+
+  it('keeps the good results and lists the skipped files with their reason', async () => {
     await showQueue([batch()])
 
     expect(screen.getByText('and 19 more')).toBeTruthy()
-    expect(screen.getByText('2 files failed')).toBeTruthy()
+    expect(screen.getByText('2 of 20 skipped')).toBeTruthy()
     expect(screen.getByText('18 results')).toBeTruthy()
-    expect(screen.getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
-    expect(screen.getByText(/IMG_4044.HEIC seems damaged/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Retry 2' })).toBeTruthy()
+
+    const body = openBatch()
+    expect(within(body).getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
+    expect(within(body).getByText(/IMG_4044.HEIC seems damaged/)).toBeTruthy()
+    expect(within(body).getByRole('button', { name: 'Retry 2 skipped files' })).toBeTruthy()
   })
 
-  it('JOB-06 criterion 2: Retry runs only the failed item again', async () => {
+  it('JOB-06 criterion 2: Retry runs only the skipped files again', async () => {
     const retry = vi.spyOn(api, 'retry_items').mockResolvedValue(
       job({
         id: 'retried',
@@ -539,8 +554,9 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
       }),
     )
     await showQueue([batch()])
+    openBatch()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry 2 skipped files' }))
 
     await waitFor(() => {
       expect(retry).toHaveBeenCalledWith('batch', ['/photos/IMG_4031.HEIC', '/photos/IMG_4044.HEIC'])
@@ -551,8 +567,9 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
   it('Retry says when there is nothing left to retry', async () => {
     vi.spyOn(api, 'retry_items').mockRejectedValue('nothing-to-retry')
     await showQueue([batch()])
+    openBatch()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry 2 skipped files' }))
 
     expect(
       await screen.findByText('These files no longer need to be tried again. Start a new job if needed.'),
@@ -697,7 +714,7 @@ describe('JOB-10 one simple queue for every tool', () => {
     expect(done.parentElement?.children).toHaveLength(1)
   })
 
-  it('JOB-10 criterion 4: finished jobs list failed first, then done, and cancelled last', async () => {
+  it('JOB-10 criterion 4: finished jobs list failed first, then done with skipped files, then done, and cancelled last', async () => {
     await showQueue([
       job({
         id: 'done-first-in-time',
@@ -714,17 +731,38 @@ describe('JOB-10 one simple queue for every tool', () => {
         ],
       }),
       job({
+        id: 'done-with-skipped',
+        toolId: 'compress-images',
+        state: 'done',
+        skipped: 1,
+        createdAt: '2026-01-02T00:00:00.000Z',
+        items: [
+          item({
+            path: '/photos/broken.heic',
+            state: 'failed',
+            progress: null,
+            error: { code: 'file-damaged', args: { name: 'broken.heic' } },
+          }),
+          item({
+            path: '/photos/good.heic',
+            state: 'done',
+            progress: 100,
+            output: '/photos/good-compressed.heic',
+          }),
+        ],
+      }),
+      job({
         id: 'cancelled',
         toolId: 'compress-video',
         state: 'cancelled',
-        createdAt: '2026-01-02T00:00:00.000Z',
+        createdAt: '2026-01-03T00:00:00.000Z',
         items: [item({ path: '/videos/clip.mov', state: 'cancelled', progress: null })],
       }),
       job({
         id: 'failed-last-in-time',
         toolId: 'merge-pdf',
         state: 'failed',
-        createdAt: '2026-01-03T00:00:00.000Z',
+        createdAt: '2026-01-04T00:00:00.000Z',
         error: { code: 'pdf-encrypted', args: { name: 'locked.pdf' } },
         items: [
           item({
@@ -741,7 +779,7 @@ describe('JOB-10 one simple queue for every tool', () => {
     const titles = Array.from(finished.querySelectorAll(':scope > ul > li')).map(
       (row) => row.querySelector('b')?.textContent,
     )
-    expect(titles).toEqual(['Merge PDF', 'Split PDF', 'Compress video'])
+    expect(titles).toEqual(['Merge PDF', 'Compress images', 'Split PDF', 'Compress video'])
   })
 
   it('JOB-10 criterion 5: a multi-file row opens to files with their kind, problems and running first, the rest summed by state', async () => {
@@ -979,6 +1017,127 @@ describe('JOB-13 open results saved in several folders', () => {
     await waitFor(() => {
       expect(reveal).toHaveBeenCalledWith('/backup/two.jpg')
     })
+  })
+})
+
+describe('JOB-11 skip the files a tool cannot process and retry only those', () => {
+  function skippedJob(skipped: number, total: number): Job {
+    const bad = Array.from({ length: skipped }, (_, index) => {
+      const name = `IMG_${4031 + index}.HEIC`
+      return item({
+        path: `/photos/${name}`,
+        state: 'failed',
+        progress: null,
+        error: { code: 'file-damaged', args: { name } },
+      })
+    })
+    const good = Array.from({ length: total - skipped }, (_, index) =>
+      item({
+        path: `/photos/IMG_${5000 + index}.HEIC`,
+        state: 'done',
+        progress: 100,
+        output: `/photos/IMG_${5000 + index}.jpg`,
+      }),
+    )
+    return job({
+      id: 'privacy',
+      toolId: 'compress-images',
+      state: 'done',
+      skipped,
+      items: [...bad, ...good],
+    })
+  }
+
+  function openRow(): HTMLElement {
+    const toggle = screen.getByRole('button', { name: /^Compress images/ })
+    fireEvent.click(toggle)
+    return document.getElementById(toggle.getAttribute('aria-controls') ?? '') as HTMLElement
+  }
+
+  it('JOB-11 criterion 1: a done job says how many files were skipped, with their reason and a Retry in the opened body', async () => {
+    await showQueue([skippedJob(1, 2)])
+
+    const row = screen.getByText('Compress images').closest('li') as HTMLElement
+    const done = within(row).getByText('Done')
+    expect(done.parentElement?.children).toHaveLength(2)
+    const summary = within(row).getByText('1 of 2 skipped')
+    expect(summary.className).toContain('text-warning-text')
+
+    const body = openRow()
+    const skipped = within(body).getByText('Skipped')
+    expect(skipped.className).toContain('text-warning-text')
+    expect(within(body).getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
+    expect(within(body).getByRole('button', { name: 'Retry 1 skipped file' })).toBeTruthy()
+  })
+
+  it('JOB-11 criterion 1: two skipped files read "2 of 3 skipped" and offer to retry both', async () => {
+    await showQueue([skippedJob(2, 3)])
+
+    const row = screen.getByText('Compress images').closest('li') as HTMLElement
+    expect(within(row).getByText('2 of 3 skipped')).toBeTruthy()
+
+    const body = openRow()
+    expect(within(body).getAllByText('Skipped')).toHaveLength(2)
+    expect(within(body).getByRole('button', { name: 'Retry 2 skipped files' })).toBeTruthy()
+  })
+
+  it('JOB-11 criterion 2: a combining tool fails the whole job with the reason and retries it whole', async () => {
+    const retry = vi.spyOn(api, 'retry_items').mockResolvedValue(
+      job({
+        id: 'retried',
+        toolId: 'merge-pdf',
+        items: [item({ path: '/docs/contract.pdf', state: 'running', progress: 5 })],
+      }),
+    )
+    const password = { code: 'pdf-encrypted', args: { name: 'contract.pdf' } }
+    await showQueue([
+      job({
+        id: 'merge',
+        toolId: 'merge-pdf',
+        state: 'failed',
+        error: password,
+        items: [
+          item({ path: '/docs/contract.pdf', state: 'failed', progress: null, error: password }),
+          item({ path: '/docs/annex-a.pdf', state: 'failed', progress: null, error: password }),
+        ],
+      }),
+    ])
+
+    const row = screen.getByText('Merge PDF').closest('li') as HTMLElement
+    const failed = within(row).getByText('Failed')
+    expect(failed.className).toContain('text-destructive-text')
+    expect(within(row).getByText(/contract.pdf is protected by a password/)).toBeTruthy()
+    expect(within(row).queryByText(/skipped/)).toBeNull()
+
+    fireEvent.click(within(row).getByRole('button', { name: 'Retry' }))
+
+    await waitFor(() => {
+      expect(retry).toHaveBeenCalledWith('merge', ['/docs/contract.pdf', '/docs/annex-a.pdf'])
+    })
+  })
+
+  it('JOB-11 criterion 3: Retry on a done job runs only the skipped files as a new job, and the row keeps Show in folder', async () => {
+    vi.spyOn(api, 'reveal_in_folder').mockResolvedValue()
+    const retry = vi.spyOn(api, 'retry_items').mockResolvedValue(
+      job({
+        id: 'retried',
+        toolId: 'compress-images',
+        items: [item({ path: '/photos/IMG_4031.HEIC', state: 'running', progress: 5 })],
+      }),
+    )
+    await showQueue([skippedJob(1, 2)])
+
+    const row = screen.getByText('Compress images').closest('li') as HTMLElement
+    expect(within(row).getByRole('button', { name: 'Show in folder' })).toBeTruthy()
+    expect(within(row).queryByRole('button', { name: /Retry/ })).toBeNull()
+
+    const body = openRow()
+    fireEvent.click(within(body).getByRole('button', { name: 'Retry 1 skipped file' }))
+
+    await waitFor(() => {
+      expect(retry).toHaveBeenCalledWith('privacy', ['/photos/IMG_4031.HEIC'])
+    })
+    expect(screen.getByRole('button', { name: 'Show in folder' })).toBeTruthy()
   })
 })
 

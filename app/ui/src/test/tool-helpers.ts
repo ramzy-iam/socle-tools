@@ -24,6 +24,7 @@ export function mockStartJob(state: 'running' | 'done' | 'failed' = 'running', e
     toolId: input.toolId,
     state,
     origin: input.origin ?? 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error,
     items: input.files.map((path) => ({

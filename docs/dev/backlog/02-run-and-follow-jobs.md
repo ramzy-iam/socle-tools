@@ -137,7 +137,7 @@ As a user, I see every job in one plain list, the same for every tool, so that I
 Refs: PLAN §5 · ARCHITECTURE §5.3 · prototype: Queue
 
 ### JOB-11 Skip the files a tool cannot process and retry only those
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-06, JOB-10
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-06, JOB-10
 
 As a user, I get every result a batch can give and retry only the files that were skipped, so that one bad file does not cost me the batch.
 

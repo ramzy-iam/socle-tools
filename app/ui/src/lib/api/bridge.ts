@@ -12,7 +12,7 @@ export function connectJobEvents(client: AppApi = api): () => void {
     useJobsStore.getState().applyItemState(event.jobId, event.item, event.state, event.error, event.notice)
   })
   const offDone = client.subscribe('job-done', (event) => {
-    useJobsStore.getState().applyDone(event.jobId)
+    useJobsStore.getState().applyDone(event.jobId, event.skipped)
     void loadJobs(client)
   })
   const offFailed = client.subscribe('job-failed', (event) => {
