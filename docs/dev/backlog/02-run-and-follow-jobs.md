@@ -32,6 +32,8 @@ As a user, I see every running and waiting job with its progress, so that I know
 
 Refs: PLAN §5 · ARCHITECTURE §5.3
 
+AI assistant parts are not in any release (later).
+
 Changed by JOB-10 (one list in two sections).
 
 ### JOB-02 Cancel a job
@@ -120,6 +122,8 @@ As a user, I see how much space Socle Tools uses and clear what is not essential
 
 Refs: PLAN §5 · ARCHITECTURE §11
 
+AI assistant parts are not in any release (later).
+
 Changed by START-12 (Clear on every row).
 
 ### JOB-10 One simple queue for every tool
@@ -135,6 +139,8 @@ As a user, I see every job in one plain list, the same for every tool, so that I
 - Given jobs started by an assistant, when they are listed, then they use the same rows with the Assistant label.
 
 Refs: PLAN §5 · ARCHITECTURE §5.3 · prototype: Queue
+
+AI assistant parts are not in any release (later).
 
 ### JOB-11 Skip the files a tool cannot process and retry only those
 Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-06, JOB-10

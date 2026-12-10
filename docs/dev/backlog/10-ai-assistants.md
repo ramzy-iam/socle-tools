@@ -1,24 +1,26 @@
 # Work with AI assistants
 
 Personas: assistant user, AI assistant  
+Not planned in any release: kept as a potential improvement (decision of 2026-12-09, see DECISIONS.md). Nothing here is built until the maintainer brings it back.
+
 Goal: an AI assistant processes the user's files through Socle Tools, only where the user allows, with every action visible.
 
 | ID | Story | Release |
 | --- | --- | --- |
-| MCP-01 | Turn on AI assistants | 0.1 |
-| MCP-02 | Connect an AI assistant in one click | 0.1 |
-| MCP-03 | Choose the folders an assistant can use | 0.1 |
-| MCP-04 | Let an assistant process my files | 0.1 |
-| MCP-05 | Start the app for an assistant when it is closed | 0.1 |
-| MCP-06 | Confirm a download asked by an assistant | 0.1 |
-| MCP-07 | See what assistants did | 0.1 |
-| MCP-08 | Connect an assistant over local HTTP | 0.6 |
-| MCP-09 | Choose what each assistant may do without asking | 0.1 |
+| MCP-01 | Turn on AI assistants | later |
+| MCP-02 | Connect an AI assistant in one click | later |
+| MCP-03 | Choose the folders an assistant can use | later |
+| MCP-04 | Let an assistant process my files | later |
+| MCP-05 | Start the app for an assistant when it is closed | later |
+| MCP-06 | Confirm a download asked by an assistant | later |
+| MCP-07 | See what assistants did | later |
+| MCP-08 | Connect an assistant over local HTTP | later |
+| MCP-09 | Choose what each assistant may do without asking | later |
 
 ---
 
 ### MCP-01 Turn on AI assistants
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: FND-02, FND-07
+Release: later · Persona: assistant user · Status: later · Depends on: FND-02, FND-07
 
 As a user of an AI assistant, I turn on the AI assistants feature in Settings, so that nothing can use the app until I decide.
 
@@ -28,7 +30,7 @@ As a user of an AI assistant, I turn on the AI assistants feature in Settings, s
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
 ### MCP-02 Connect an AI assistant in one click
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-01
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-01
 
 As a user, I connect my assistant with one button, so that I do not edit configuration files by hand.
 
@@ -39,7 +41,7 @@ As a user, I connect my assistant with one button, so that I do not edit configu
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
 ### MCP-03 Choose the folders an assistant can use
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-01
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-01
 
 As a user, I choose which folders assistants may read and write, so that they cannot reach the rest of my computer.
 
@@ -51,7 +53,7 @@ As a user, I choose which folders assistants may read and write, so that they ca
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
 ### MCP-04 Let an assistant process my files
-Release: 0.1 · Persona: assistant user, AI assistant · Status: todo · Depends on: MCP-03, JOB-01
+Release: later · Persona: assistant user, AI assistant · Status: later · Depends on: MCP-03, JOB-01
 
 As a user, I ask my assistant "compress every PDF in this folder" and it uses Socle Tools, so that repetitive tasks are done for me.
 
@@ -62,7 +64,7 @@ As a user, I ask my assistant "compress every PDF in this folder" and it uses So
 Refs: PLAN §6 · ARCHITECTURE §9.2
 
 ### MCP-05 Start the app for an assistant when it is closed
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-04
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-04
 
 As a user, my assistant can use Socle Tools even when the window is closed, so that I do not have to open it first.
 
@@ -72,7 +74,7 @@ As a user, my assistant can use Socle Tools even when the window is closed, so t
 Refs: ARCHITECTURE §4, §9.1
 
 ### MCP-06 Confirm a download asked by an assistant
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-04, DL-01
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-04, DL-01
 
 As a user, I approve any download an assistant asks for, so that nothing comes from the internet without my agreement.
 
@@ -82,7 +84,7 @@ As a user, I approve any download an assistant asks for, so that nothing comes f
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
 ### MCP-07 See what assistants did
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-04
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-04
 
 As a user, I see every action taken by an assistant, so that I can check what happened to my files.
 
@@ -93,7 +95,7 @@ As a user, I see every action taken by an assistant, so that I can check what ha
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
 ### MCP-08 Connect an assistant over local HTTP
-Release: 0.6 · Persona: assistant user · Status: todo · Depends on: MCP-04
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-04
 
 As a user of an assistant that cannot start programs, I enable a local HTTP connection protected by a token, so that it can still use Socle Tools.
 
@@ -102,7 +104,7 @@ _Acceptance criteria are written when this version starts._
 Refs: PLAN §6 · ARCHITECTURE §9.3
 
 ### MCP-09 Choose what each assistant may do without asking
-Release: 0.1 · Persona: assistant user · Status: todo · Depends on: MCP-06
+Release: later · Persona: assistant user · Status: later · Depends on: MCP-06
 
 As a user, I choose per assistant which kinds of actions run without my approval, so that it can finish a task while I am away, and I can take any permission back at any time.
 

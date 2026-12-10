@@ -1,6 +1,6 @@
 # Socle Tools — Product plan
 
-A free, open source desktop app to convert, compress and edit everyday files, for everyone. Everything runs on the user's computer: no file ever leaves it. AI assistants can use it too, through a built-in MCP server.
+A free, open source desktop app to convert, compress and edit everyday files, for everyone. Everything runs on the user's computer: no file ever leaves it.
 
 Socle Tools is the first project of Socle: solid bases, free and open, for everyone.
 
@@ -33,7 +33,7 @@ Socle Tools puts the everyday operations in one simple app that works offline an
 | Small all-in-one converters (Morphix, File Converter, Multi-Converter…) | Several formats | Mostly Windows only, small scope |
 | MCP conversion servers (File Convert MCP, Vault Tools, ConvertAPI MCP) | Usable by AI assistants | No interface, Python or cloud |
 
-**The gap**: a simple, cross-platform, all-in-one file app, offline, with an AI-assistant connection built in. The main competitor on PDF is Stirling-PDF; Socle Tools wins on breadth (PDF + images + video + audio + download + archives) and simplicity, not on PDF depth.
+**The gap**: a simple, cross-platform, all-in-one file app, offline. The main competitor on PDF is Stirling-PDF; Socle Tools wins on breadth (PDF + images + video + audio + download + archives) and simplicity, not on PDF depth.
 
 ---
 
@@ -58,7 +58,7 @@ Socle Tools puts the everyday operations in one simple app that works offline an
 | **People on limited connections** | Do everything offline; download the app once, update only what changed |
 | **Professionals handling sensitive files** (HR, health, legal, finance) | Process documents without uploading them anywhere |
 | **Content creators** | Convert, trim and compress media; download a clip; extract audio |
-| **Developers and AI-assistant users** | Let Claude, VS Code or Cursor process files in a folder: "compress every PDF here" |
+| **Developers and AI-assistant users** (potential improvement, section 6) | Let Claude, VS Code or Cursor process files in a folder: "compress every PDF here" |
 
 ---
 
@@ -121,18 +121,20 @@ What every feature relies on, delivered in 0.1:
 
 - **Welcome** (first launch only): the Socle animation on the brand panel, what the app does, three promises, the language in the top-right corner.
 - **Home**: one place to start: a drop zone and a "What do you want to do?" field that understands everyday words, four common tasks as shortcuts, and "Browse all tools". Dropping files suggests the tools that fit their type. Every tool is also in the sidebar, by category.
-- **Navigation**: a collapsible sidebar (Home, Queue, the tool categories, AI assistants, Settings), a Back button on tool screens that names where it returns, and the command palette (Ctrl/Cmd+K).
+- **Navigation**: a collapsible sidebar (Home, Queue, the tool categories, Settings), a Back button on tool screens that names where it returns, and the command palette (Ctrl/Cmd+K).
 - **Tool screen**: the files, a few clear options with sensible defaults, the output folder, one action button.
 - **Task queue**: every job with progress, time left, cancel, and "show in folder" when done. Jobs keep running while the user moves to another tool.
 - **Output**: new files next to the originals by default (`report-compressed.pdf`), or in a chosen folder. Never overwrite: a number is added if the name exists.
 - **Plain words everywhere**: errors say what went wrong and what to do, never a raw technical error; the interface never names internal tools (FFmpeg, yt-dlp, qpdf), which appear only in the licences and the logs.
-- **Settings**: language, output folder, theme (light, dark, system), AI assistants, storage (space used, with "Free up space" for everything not essential; user files are never touched), About with "Report a problem", modules (0.5), updates (0.2), statistics (0.6).
+- **Settings**: language, output folder, theme (light, dark, system), storage (space used, with "Free up space" for everything not essential; user files are never touched), About with "Report a problem", modules (0.5), updates (0.2), statistics (0.6).
 - **Report a problem**: from About, the command palette or an error, opens a prefilled GitHub issue (version, system, error code; never file names or contents). Logs are copied only if the user chooses.
 - **Branding**: window title "Socle Tools"; the Socle symbol and "Socle Tools", small, at the top left; the full lockup only on the welcome screen and in About. Logos and lockups in `brand/logo/`.
 
 ---
 
-## 6. AI assistants (MCP)
+## 6. AI assistants (MCP) - potential improvement
+
+Decision of 2026-12-09: AI assistants are out of every release and kept only as a potential improvement. The general public is the audience, the MCP server is a large, security-heavy block, and 0.1 ships first. This section describes what it would be if the maintainer brings it back; nothing in it is built or promised. The stories are marked `later` in `docs/dev/backlog/10-ai-assistants.md`.
 
 The app contains an MCP server (Model Context Protocol), built with `rmcp`, the official Rust SDK, in the same executable. An assistant such as Claude Desktop, VS Code or Cursor can then use the app's features for the user.
 
@@ -272,12 +274,12 @@ New features follow what people actually use and ask for.
 
 | Version | Name | Content |
 | --- | --- | --- |
-| **0.1** | First base | App shell (drop, queue, never overwrite, light/dark, EN/FR). PDF: merge, split, compress, ↔ images. Images: convert, compress, resize. Video: convert, compress presets, extract audio. Video download, with the choice of quality (4K to 480p) or audio only. MCP server (stdio, Connect button, allowed folders, log). Builds for Windows, macOS, Linux on GitHub Releases. |
+| **0.1** | First base | App shell (drop, queue, never overwrite, light/dark, EN/FR). PDF: merge, split, compress, ↔ images. Images: convert, compress, resize. Video: convert, compress presets, extract audio. Video download, with the choice of quality (4K to 480p) or audio only. Builds for Windows, macOS, Linux on GitHub Releases. |
 | **0.2** | Complete everyday | PDF: rotate, reorder, delete pages, password, sign. Images: crop, rotate. Audio convert, trim. Download several links. Update by parts. Signed builds. |
 | **0.3** | Privacy and archives | See and remove personal metadata from photos and videos (location, identity, hidden previews, or everything; date kept), in a new Privacy category, metadata removal for PDF and Office, password generator. Archives: create and extract ZIP, 7z, TAR; extract RAR, ISO. |
 | **0.4** | On-device AI | Background removal (U²-Net-p). OCR, Latin script (ocrs). |
 | **0.5** | Modules | Module system with signed catalogue and fingerprint checks. Modules: Transcription, Office documents, OCR all scripts. |
-| **0.6** | Reach | 18 languages via Weblate. Anonymous statistics (opt-in), "Suggest a feature". MCP local HTTP transport. winget, Homebrew, Flathub, SourceForge, portable zip, torrent. |
+| **0.6** | Reach | 18 languages via Weblate. Anonymous statistics (opt-in), "Suggest a feature". winget, Homebrew, Flathub, SourceForge, portable zip, torrent. |
 | **1.0.0-rc** | Release candidate | Feature freeze, bug fixes, accessibility and performance pass, documentation complete. |
 | **1.0** | Stable | Everything above, stable and signed on all three platforms. |
 
@@ -287,8 +289,7 @@ New features follow what people actually use and ask for.
 2. **Images**: convert, compress, resize; proves the queue and the batch flow end to end.
 3. **PDF**: merge, split, compress, ↔ images; adds qpdf as the first sidecar.
 4. **Video and download**: FFmpeg and yt-dlp sidecars, presets, yt-dlp self-update.
-5. **MCP**: server on the same core, Connect button, allowed folders, log.
-6. **Release**: installers, first public release on GitHub, website page under the Socle brand.
+5. **Release**: installers, first public release on GitHub, website page under the Socle brand.
 
 ---
 

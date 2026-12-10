@@ -164,6 +164,8 @@ As a user, I get screens that go straight to what I came for, so that the app fe
 
 Refs: PLAN §5 · ARCHITECTURE §7 · prototype: Home, Files dropped, All tools, categories, Queue, Settings, Storage, About, AI assistants, Download video
 
+AI assistant parts are not in any release (later).
+
 ### START-13 Back goes up one level
 Release: 0.1 · Persona: everyone · Status: done · Depends on: START-03
 
@@ -175,6 +177,8 @@ As a user, I go back from a tool to the page that opened it, so that I never won
 - Given the mouse back button, Alt+← or ⌘+[, when I use it, then it does what Back does, and nothing where there is no Back.
 
 Refs: PLAN §5 · ARCHITECTURE §7.1 · prototype: every tool screen
+
+AI assistant parts are not in any release (later).
 
 ### START-14 Choose the theme from a menu
 Release: 0.1 · Persona: everyone · Status: done · Depends on: START-05

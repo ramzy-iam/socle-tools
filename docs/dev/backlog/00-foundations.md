@@ -42,6 +42,8 @@ As a maintainer, I declare each feature once as an operation, so that the interf
 
 Refs: ARCHITECTURE §5.1
 
+AI assistant parts are not in any release (later).
+
 ### FND-03 Job queue with progress and cancel
 Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-02
 

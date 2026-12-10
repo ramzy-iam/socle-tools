@@ -7,7 +7,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | You want to… | Read |
 | --- | --- |
 | Build a version | `releases/<version>.md` ([0.1](releases/0.1.md)): the ordered list of stories and the exit criteria |
-| Work on one topic (e.g. AI assistants) | The journey file ([10-ai-assistants.md](10-ai-assistants.md)) |
+| Work on one topic (e.g. PDF) | The journey file ([03-pdf-and-documents.md](03-pdf-and-documents.md)) |
 | Work on one story (e.g. PDF-03) | That story only, through the tables below |
 | Find every story of a version | This page, or `grep -n "Release: 0.2" docs/dev/backlog/*.md` |
 
@@ -22,10 +22,10 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
   ```
 
   Then one "As a…, I…, so that…" sentence, the acceptance criteria as Given / When / Then bullets, and `Refs` to the plan and the architecture (`PLAN §n` is section n of [`docs/dev/PLAN.md`](../PLAN.md), `ARCHITECTURE §n` of [`docs/dev/ARCHITECTURE.md`](../ARCHITECTURE.md), `DEVELOPMENT §n` of [`docs/dev/DEVELOPMENT.md`](../DEVELOPMENT.md)).
-- **Release**: `0.1` to `0.6` (see [PLAN.md §13](../PLAN.md#13-roadmap)), then `1.0.0-rc` and `1.0`, which add no new stories. Only the current version's stories are detailed; the others are one sentence until their version starts.
+- **Release**: `0.1` to `0.6` (see [PLAN.md §13](../PLAN.md#13-roadmap)), then `1.0.0-rc` and `1.0`, which add no new stories; `later` means not planned in any release, a potential improvement (see [Potential improvements](#potential-improvements)). Only the current version's stories are detailed; the others are one sentence until their version starts.
 - **Status**: `todo`, `in progress`, `done`, `later`.
 - **IDs never change.** A story moved to another version keeps its ID and its file; only its `Release:` line changes. New stories take the next number of their journey.
-- **Every operation is also an MCP tool.** A story that adds an operation is done only when its MCP tool works (MCP-04), its texts exist in English and French, and its errors have plain messages (JOB-05).
+- **A story that adds an operation** is done only when its texts exist in English and French and its errors have plain messages (JOB-05).
 - **When a version starts**, create `releases/<version>.md` with its goal, ordered stories and exit criteria, and detail its stories.
 - A story that reveals a gap in the plan or the architecture is not started until the gap is fixed there.
 
@@ -43,13 +43,13 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | [Get text from images, scans and voice](07-text-and-voice.md) | everyone |  |  |  | TEXT-01 | TEXT-02, TEXT-03, TEXT-04 |  |
 | [Work with archives](08-archives.md) | everyone |  |  | ARC-01, ARC-02, ARC-03 |  |  |  |
 | [Protect my privacy](09-privacy.md) | everyone |  |  | PRIV-01 … PRIV-04 (4) |  |  |  |
-| [Work with AI assistants](10-ai-assistants.md) | assistant user, AI assistant | MCP-01 … MCP-07, MCP-09 (8) |  |  |  |  | MCP-08 |
+| [Work with AI assistants](10-ai-assistants.md) | assistant user, AI assistant |  |  |  |  |  |  |
 | [Add features with modules](11-modules.md) | everyone |  |  |  |  | MOD-01 … MOD-05 (5) |  |
 | [Stay up to date on any connection](12-stay-up-to-date.md) | everyone |  | UPD-01 … UPD-08 (8) |  |  |  |  |
 | [Get Socle Tools](13-distribution.md) | visitor, maintainer | DIST-01, DIST-02 | DIST-03 |  |  |  | DIST-04, DIST-05, DIST-06 |
 | [Help improve Socle Tools](14-help-improve.md) | everyone, contributor | FEED-04 |  |  |  |  | FEED-01, FEED-02, FEED-03 |
 
-Total: 112 stories — 62 in 0.1, 22 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 9 in 0.6.
+Total: 112 stories — 54 in 0.1, 22 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 8 in 0.6, 9 later.
 
 ## 0.1 — First base
 
@@ -122,13 +122,28 @@ The ordered list and the exit criteria are in [releases/0.1.md](releases/0.1.md)
 | --- | --- | --- |
 | START-08 | Use the app in my language (18 languages) | [01-get-started.md](01-get-started.md#start-08-use-the-app-in-my-language-18-languages) |
 | START-09 | Use the app in a right-to-left language | [01-get-started.md](01-get-started.md#start-09-use-the-app-in-a-right-to-left-language) |
-| MCP-08 | Connect an assistant over local HTTP | [10-ai-assistants.md](10-ai-assistants.md#mcp-08-connect-an-assistant-over-local-http) |
 | DIST-04 | Install with winget, Homebrew or Flathub | [13-distribution.md](13-distribution.md#dist-04-install-with-winget-homebrew-or-flathub) |
 | DIST-05 | Download through a mirror or a torrent | [13-distribution.md](13-distribution.md#dist-05-download-through-a-mirror-or-a-torrent) |
 | DIST-06 | Use the portable version from a USB key | [13-distribution.md](13-distribution.md#dist-06-use-the-portable-version-from-a-usb-key) |
 | FEED-01 | Share anonymous usage statistics if I want | [14-help-improve.md](14-help-improve.md#feed-01-share-anonymous-usage-statistics-if-i-want) |
 | FEED-02 | Suggest a feature | [14-help-improve.md](14-help-improve.md#feed-02-suggest-a-feature) |
 | FEED-03 | Translate Socle Tools on Weblate | [14-help-improve.md](14-help-improve.md#feed-03-translate-socle-tools-on-weblate) |
+
+## Potential improvements
+
+Not planned in any release (`Release: later`). Kept for when the maintainer brings them back; nothing here is built until then. The prototype and the `mcp` crate stay as they are.
+
+| ID | Story | File |
+| --- | --- | --- |
+| MCP-01 | Turn on AI assistants | [10-ai-assistants.md](10-ai-assistants.md#mcp-01-turn-on-ai-assistants) |
+| MCP-02 | Connect an AI assistant in one click | [10-ai-assistants.md](10-ai-assistants.md#mcp-02-connect-an-ai-assistant-in-one-click) |
+| MCP-03 | Choose the folders an assistant can use | [10-ai-assistants.md](10-ai-assistants.md#mcp-03-choose-the-folders-an-assistant-can-use) |
+| MCP-04 | Let an assistant process my files | [10-ai-assistants.md](10-ai-assistants.md#mcp-04-let-an-assistant-process-my-files) |
+| MCP-05 | Start the app for an assistant when it is closed | [10-ai-assistants.md](10-ai-assistants.md#mcp-05-start-the-app-for-an-assistant-when-it-is-closed) |
+| MCP-06 | Confirm a download asked by an assistant | [10-ai-assistants.md](10-ai-assistants.md#mcp-06-confirm-a-download-asked-by-an-assistant) |
+| MCP-07 | See what assistants did | [10-ai-assistants.md](10-ai-assistants.md#mcp-07-see-what-assistants-did) |
+| MCP-08 | Connect an assistant over local HTTP | [10-ai-assistants.md](10-ai-assistants.md#mcp-08-connect-an-assistant-over-local-http) |
+| MCP-09 | Choose what each assistant may do without asking | [10-ai-assistants.md](10-ai-assistants.md#mcp-09-choose-what-each-assistant-may-do-without-asking) |
 
 ## 1.0.0-rc and 1.0
 
