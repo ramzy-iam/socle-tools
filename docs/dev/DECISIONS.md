@@ -626,6 +626,13 @@ The maintainer asked to settle the points that had a clear answer, choosing what
 - **The prototype and the assistant logos are untouched.** The prototype still shows the assistant screens as the reference for a later return; the SVGs in app/ui/src/assets/brand/assistants/ stay as files, and no interface file imports them.
 - **Not done:** the Rust MCP commands that no screen calls stay in the backend, and the DECISIONS entries above are kept as history rather than rewritten.
 
+### Licence wording and trademarks (2026-12-12)
+
+- **GPL-3.0-only everywhere.** `Cargo.toml` and `package.json` already said it; the README said "or later" and now says "only". A later GPL version is adopted only by choice, which the CLA allows. Where: README, PLAN §1 and §11.
+- **The brand is outside the GPL.** `TRADEMARKS.md` names the brand files and says what is allowed (talk about it, redistribute an unmodified release) and what is not (a fork or another product with the name or logo). README, CONTRIBUTING, AGENTS.md and `app/src-tauri/icons/README.md` point to it.
+- **Assistant logos removed.** The seven SVGs in `app/ui/src/assets/brand/assistants/` (#64) belonged to other brands and no file imported them. This replaces "the assistant logos stay" in the two entries above; a return of AI assistants brings its own logos.
+- **Not done:** `app/ui/src/assets/brand/README.md` pointing to `TRADEMARKS.md`; the folder is write-protected for agents.
+
 ### Command palette search field without the green frame
 
 - **The search row no longer draws a focus frame.** The Pine `focus-within` ring around the row that wraps the input is removed, as in the prototype's `.p-search`: the field sits flush under the dialog's rounded top corners, and only the existing thin divider separates it from the results. The palette opens with the input focused, and its caret and placeholder are enough to show where typing goes. Where: `app/ui/src/components/command-palette.tsx`.

@@ -9,7 +9,7 @@ Socle Tools is the first project of Socle: solid bases, free and open, for every
 | Status | In design |
 | Platforms | Windows, macOS, Linux |
 | Stack | Rust, Tauri 2 |
-| Licence | GPL-3.0 |
+| Licence | GPL-3.0-only; names and logos excluded (`TRADEMARKS.md`) |
 | Versioning | 0.x until the scope is complete, then 1.0.0-rc, then 1.0 |
 
 ---
@@ -248,7 +248,7 @@ New features follow what people actually use and ask for.
 - **Code**: Rust + Tauri 2. The processing core is a crate separate from the interface, so the app, the MCP server and tests share it. Task queue on `tokio`, with progress and cancel.
 - **Sidecars**: FFmpeg, yt-dlp and qpdf ship as separate executables called by the core, with pinned, checksummed versions.
 - **Interface**: React + TypeScript + shadcn/ui (Radix, Tailwind CSS v4) inside Tauri (see `docs/dev/ARCHITECTURE.md`).
-- **Project licence**: GPL-3.0. The names Socle and Socle Tools and the logo are not covered by it: see `TRADEMARKS.md`. The code is public from the start, but outside contributions are not open yet: until they are, all the code belongs to the maintainer. When they open, contributors will accept a CLA once (they keep their copyright; the project may also distribute their work under other licences); the draft is ready.
+- **Project licence**: GPL-3.0-only (no "or later": a future GPL version is adopted only by choice, which the CLA allows). The names Socle and Socle Tools and the logos are not covered by it: see `TRADEMARKS.md`. The code is public from the start, but outside contributions are not open yet: until they are, all the code belongs to the maintainer. When they open, contributors will accept a CLA once (they keep their copyright; the project may also distribute their work under other licences); the draft is ready.
 - **Dependencies and models**: free licences only, model weights included. `cargo-deny` blocks any incompatible dependency; `cargo-about` generates `THIRD_PARTY_LICENSES`.
 - **Excluded**: RMBG-1.4/2.0 (non-commercial use only) and `unrar` (non-free licence); libarchive extracts RAR.
 - **Build**: GitHub Actions with `tauri-action` for Windows, macOS and Linux. Free Windows signing via SignPath.io; macOS signing and notarisation with an Apple Developer account (≈ US$99 per year), taken before the first signed release (0.2).

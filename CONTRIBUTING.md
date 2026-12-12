@@ -1,21 +1,23 @@
-# Contributing to Socle Tools
+# Contributing
 
-Thank you for your interest in Socle Tools.
+## Pull requests
 
-## Pull requests are not open yet
+Not open yet. Outside pull requests are closed with a link to this page. When they open, this page says how, with a contributor agreement to accept once.
 
-The first version is being built, and outside contributions are not accepted for now. Pull requests from outside the project will be closed with a link to this page. When contributions open, this page will explain how, including a contributor agreement to accept once.
+## Issues
 
-## What is welcome now
+- **Bug report**: what you did, what you expected, what happened, your system and its version, the app version.
+- **Idea**: the problem to solve, not only the solution.
+- **Question**: open an issue.
 
-- **Bug reports**: open an issue with what you did, what you expected, what happened, your system (Windows, macOS or Linux, and its version) and the app version.
-- **Ideas**: open an issue that describes the problem you want solved, not only the solution.
-- **Questions**: open an issue; there is no other channel yet.
+## Security
 
-## Security problems
+Never in a public issue. Use the repository's **Security** tab, then **Report a vulnerability**.
 
-Do not open a public issue for a security problem. Use GitHub's private reporting instead: the repository's **Security** tab, then **Report a vulnerability**.
+## Brand
+
+The code is under the GPL-3.0; the names and logos are not. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ## How the project works
 
-To see how the code is organised and how work is done, read [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md), [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
+[docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md), [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md), [AGENTS.md](AGENTS.md).

@@ -28,6 +28,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 | `docs/dev/MANIFEST-KEY.md` | How the maintainer makes, stores and replaces the key that signs component updates |
 | `docs/dev/backlog/` | User stories by area with acceptance criteria and dependencies; `docs/dev/backlog/releases/0.1.md` is the ordered list for the first version |
 | `docs/dev/prototype.html` | Clickable prototype of the screens; open it in a browser. The starting point for the interface, not shipped; screens may improve on it and the app is the reference where they differ |
+| `TRADEMARKS.md` | The names and logos are trademarks, outside the GPL-3.0; what others may and may not do with them |
 | `app/src-tauri/icons/` | App icons for Tauri (macOS `.icns`, Windows `.ico`, PNG sizes) |
 | `app/ui/src/assets/brand/` | Socle Tools lockups (colour, reversed), the Socle symbol and the welcome animation (light, dark), all SVG |
 | `app/ui/src/assets/fonts/` | Hanken Grotesk and JetBrains Mono (WOFF2), `fonts.css` and their SIL OFL licences |
@@ -37,6 +38,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 
 - Colours: **Pine #0B4F4A + Pink #FF7AA2**, kept after exploring other accents. Do not reopen unless the maintainer asks.
 - One logo for the whole brand. A product is named "Socle" + a plain word ("Socle Tools") and uses the Socle Tools lockup in `app/ui/src/assets/brand/`. App icons carry no text. Brand files are never redrawn or recoloured in code.
+- The code is GPL-3.0-only; the names, logos and icons are not (`TRADEMARKS.md`). No logo of another brand is added to the repository.
 
 ## Design decisions
 
