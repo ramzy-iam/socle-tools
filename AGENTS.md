@@ -4,8 +4,8 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 
 ## The vision (always check suggestions against it)
 
-- **Socle is an umbrella brand, not a tool.** It creates useful things that support people: tools, resources and, over time, other projects (guides, programmes, a CMS…), each answering a real problem.
-- **For everyone**: general public and developers, international, French-speaking included. Not centred on one country or one audience.
+- **Socle is an umbrella brand, not a tool.** It creates useful things that support people, and will launch several other projects, each answering a real problem.
+- **For everyone**: general public and developers, in many languages. Not centred on one country or one audience.
 - **Open source and free by default.** A paid service, if any, is an option on top, never a lock on the base.
 - **Sober, modern, human.** Calm and trustworthy, with a touch of warmth; it should also feel innovative and catch the eye.
 - **Socle Tools** (the offline desktop app for files, this repository) is the **first** Socle project, not the definition of the brand.
@@ -24,7 +24,6 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 | `docs/dev/PLAN.md` | Product plan: why, principles, users, features, app shell, AI assistants, languages, roadmap, decisions |
 | `docs/dev/ARCHITECTURE.md` | How it is built: crates, processes, engine, sidecars, interface, MCP, downloads, data, security, build, tests |
 | `docs/dev/DEVELOPMENT.md` | Toolchain, setup on Windows, macOS and Linux, commands, code conventions, branches, pull requests, definition of done |
-| `docs/dev/DECISIONS.md` | Decisions taken while building, story by story, with why, and the points still open for the maintainer |
 | `docs/dev/MANIFEST-KEY.md` | How the maintainer makes, stores and replaces the key that signs component updates |
 | `docs/dev/backlog/` | User stories by area with acceptance criteria and dependencies; `docs/dev/backlog/releases/0.1.md` is the ordered list for the first version |
 | `docs/dev/prototype.html` | Clickable prototype of the screens; open it in a browser. The starting point for the interface, not shipped; screens may improve on it and the app is the reference where they differ |
@@ -91,6 +90,13 @@ Only where they matter: why a choice was made, a constraint that is not obvious,
 
 Run `pnpm check`, then read the whole diff once against the principles above: repeated logic, deep nesting, vague names, swallowed errors, dead code, debug output, unnecessary comments.
 
+### Finding code with graphify
+
+- Look up code in the graph before any search or file read: `graphify def NAME`, `graphify callers NAME`, `graphify callees NAME`, `graphify importers FILE`, `graphify tests NAME`, `graphify outline FILE`; `graphify query "<question>"` for a feature that spans files; `graphify section "<heading>"` for a Markdown section. Then read only the lines they point to.
+- `graphify-out/` is not committed. When it is missing, run `graphify update .` first: it builds the code graph with no LLM and no token cost.
+- After changing code, run `graphify update .`.
+- Put these rules in every subagent prompt that explores code.
+
 ## Pull requests
 
 Short and written for a person: what changed and why, how it was checked, screenshots for interface changes. Plain words, no marketing tone, no headings for three lines, no empty checklists. Title, branch and the rest of the workflow: `docs/dev/DEVELOPMENT.md` §5.
@@ -121,7 +127,6 @@ clear message). Tried on Windows with a 120-page scan: 48 MB to 9 MB.
 
 ## Keeping things aligned
 
-- The maintainer refines screens in the prototype (`docs/dev/prototype.html`); each refinement becomes stories in `docs/dev/backlog/`, and for those stories the prototype is the reference. Elsewhere screens may improve on it: record the difference in `docs/dev/DECISIONS.md`.
+- The maintainer refines screens in the prototype (`docs/dev/prototype.html`); each refinement becomes stories in `docs/dev/backlog/`, and for those stories the prototype is the reference. Elsewhere screens may improve on it: say so in the pull request.
 - A story's `Status:` line is the source of truth for its progress; update it in the story file, not in the release list.
 - A change to how something is built updates `docs/dev/ARCHITECTURE.md`; a change to what the product does updates `docs/dev/PLAN.md`.
-- Each pull request adds the choices it made, and the points it leaves open, to `docs/dev/DECISIONS.md`; a later pull request that settles an open point removes it.

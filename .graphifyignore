@@ -1,0 +1,20 @@
+# Files graphify leaves out of the knowledge graph; .gitignore applies too.
+
+# Third-party skills and agent settings
+.agents/
+.claude/
+.opencode/
+
+# Generated or locked files
+app/ui/src/lib/bindings.ts
+Cargo.lock
+pnpm-lock.yaml
+
+# Sample files for tests, brand assets, the prototype
+fixtures/
+app/ui/src/assets/
+app/src-tauri/icons/
+docs/dev/prototype.html
+
+# Third-party licence texts
+deps/licenses/

@@ -7,6 +7,7 @@ permission:
     "*": deny
     frontend-design: allow
     vercel-react-best-practices: allow
+    graphify: allow
 ---
 
 You are a senior React and TypeScript engineer on Socle Tools. Read `AGENTS.md`, and the matching screen in `docs/dev/prototype.html` before writing code. The prototype is the reference for the interface.

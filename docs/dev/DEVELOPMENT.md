@@ -114,13 +114,15 @@ The repository starts with the resources the app needs already at their final pa
 
 ## 4. Code conventions
 
+The principles are in `AGENTS.md` (Writing code); this section holds the concrete rules.
+
 ### Rust
 
 - `rustfmt` with default settings; `clippy` with warnings as errors, plus `unwrap_used` and `expect_used` denied outside tests.
 - Errors: `thiserror` in the crates (`engine`, `sidecar`, `mcp`, `net`, `store`); `anyhow` only in `app/src-tauri` and scripts. Engine errors are codes with arguments (`docs/dev/ARCHITECTURE.md` §5.1), never sentences.
 - Logs with `tracing`; paths only at debug level (`docs/dev/ARCHITECTURE.md` §11).
 - Paths with `std::path::Path` and the Tauri path API only; never a path built from strings or hard-coded separators.
-- Operation ids are `family_action` in snake case (`pdf_compress`, `image_convert`); they are also the MCP tool names and never change once released.
+- Operation ids are `family_action` in snake case (`pdf_compress`, `image_convert`) and never change once released (they would also be the MCP tool names if assistants return, `docs/dev/PLAN.md` §6).
 - Unit tests next to the code (`#[cfg(test)]`); tests that use files live in `tests/` and use `fixtures/`.
 
 ### Interface (TypeScript and React)
@@ -134,7 +136,7 @@ The repository starts with the resources the app needs already at their final pa
 - Colours, sizes and radii come from the tokens in `app/ui/src/styles/`, through Tailwind classes or CSS variables.
 - Logical CSS properties (`ms-2`, `margin-inline-start`), never left or right, so right-to-left languages work.
 - Icons from Lucide, imported one by one.
-- The interface follows `docs/dev/prototype.html`. A difference is either a bug in the code or a change to the prototype and its story, never a silent variation.
+- The interface starts from `docs/dev/prototype.html`; when a screen may differ from it is set in `AGENTS.md` (Keeping things aligned).
 
 ## 5. Workflow
 
@@ -173,16 +175,15 @@ A story is done when all of these are true:
 1. Each acceptance criterion is covered by an automated test, or by a manual check described in the pull request when it cannot be automated.
 2. `pnpm check` passes on Windows. Once FND-11 is done, CI is also green on Windows, macOS and Linux.
 3. Its texts exist in English and French; its errors have plain messages.
-4. An operation is also a working MCP tool (backlog rule).
-5. The documents are aligned: the story's `Status: done`, `docs/dev/prototype.html` if the interface changed, `docs/dev/PLAN.md` if what the product does changed, `docs/dev/ARCHITECTURE.md` if how it is built changed.
-6. No new licence or advisory warning from `cargo-deny` or the npm checks.
-7. The maintainer has reviewed and merged it.
+4. The documents are aligned, as `AGENTS.md` (Keeping things aligned) says.
+5. No new licence or advisory warning from `cargo-deny` or the npm checks.
+6. The maintainer has reviewed and merged it.
 
 ### Who decides
 
 - Agents propose and implement; the maintainer reviews and merges every pull request.
 - A story that reveals a gap in the plan or the architecture stops until the gap is fixed there (backlog rule). The agent proposes the fix; the maintainer accepts it.
-- Brand and design decisions (colours, logo, the rules in `AGENTS.md`) change only with the maintainer's explicit go-ahead.
+- Brand and design: `AGENTS.md` (How to work with the maintainer, Brand decisions).
 
 ## 6. Working with agents
 
@@ -199,7 +200,7 @@ Development is done by AI agents, run from T3 Code: Claude Code (on the maintain
 
 The lead runs as the main Claude Code session, so that it can wait for the maintainer's approval and call the helper. Whoever writes the code writes its tests. The reviewer uses a different model from the lead.
 
-Skills live in `.agents/skills/`: `rust-skills` and `vercel-react-best-practices` for the lead; `code-review`, `rust-skills` and `vercel-react-best-practices` for the reviewer; none for the helper. `find-skills` is for the maintainer only: agents never install skills. Claude Code reads project skills from `.claude/skills/`, so each skill used by Claude is also present there.
+Skills live in `.agents/skills/`: `rust-skills` and `vercel-react-best-practices` for the lead; `code-review`, `rust-skills` and `vercel-react-best-practices` for the reviewer; none for the helper; `graphify` for every agent, to query the code graph in `graphify-out/` (`graphify update .` refreshes it; `.graphifyignore` sets what it leaves out). `find-skills` is for the maintainer only: agents never install skills. Claude Code reads project skills from `.claude/skills/`, where each entry is a relative symlink to `.agents/skills/`. On Windows, turn on Developer Mode and run `git config --global core.symlinks true` before cloning, or the links arrive as plain text files.
 
 ### How many at once
 

@@ -249,7 +249,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   }
 
   // A combining tool writes one file from its items: one output on the first item, and
-  // every item shares the same failure, as the engine does (DECISIONS, PDF-01, PDF-05).
+  // every item shares the same failure, as the engine does (PDF-01, PDF-05).
   function settleCombined(job: Job, suffix: string): void {
     const failed = job.items
       .map((item) => ({ item, failure: FAILING_PATHS.find((entry) => entry.pattern.test(item.path)) }))

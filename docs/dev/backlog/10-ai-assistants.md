@@ -1,7 +1,7 @@
 # Work with AI assistants
 
 Personas: assistant user, AI assistant  
-Not planned in any release: kept as a potential improvement (decision of 2026-12-09, see DECISIONS.md). Nothing here is built until the maintainer brings it back.
+Not planned in any release: kept as a potential improvement (decision of 2026-12-09, see `docs/dev/PLAN.md` §6). Nothing here is built until the maintainer brings it back.
 
 Goal: an AI assistant processes the user's files through Socle Tools, only where the user allows, with every action visible.
 

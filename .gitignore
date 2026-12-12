@@ -34,3 +34,6 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
+
+# graphify knowledge graph output
+graphify-out/

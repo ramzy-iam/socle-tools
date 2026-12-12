@@ -10,7 +10,7 @@ One installed program, `socle-tools`, does three things:
 
 - **the app**: a Tauri window with a React interface;
 - **the engine**: a Rust core that runs every operation, in a shared job queue;
-- **the MCP server**: for AI assistants, inside the same app, reached through a small stdio bridge.
+- **the MCP server** (potential improvement, not built; §9): for AI assistants, inside the same app, reached through a small stdio bridge. Every MCP mention in this document describes that intended design.
 
 Heavy third-party tools (FFmpeg, qpdf, yt-dlp) run as separate executables called **sidecars**. Optional heavy features come as **modules**, downloaded on demand.
 
@@ -135,7 +135,7 @@ The same executable starts in one of three modes:
 | --- | --- | --- |
 | `socle-tools` | App | Opens the window. Runs the engine, the MCP server (if enabled) and the downloader. |
 | `socle-tools --background` | Background | Same app, with no window: a tray icon only. Used when an assistant needs the app while it is closed. |
-| `socle-tools --mcp` | Bridge | No window, no engine. Connects stdio to the running app's MCP server through a local socket. |
+| `socle-tools --mcp` (not built, §9) | Bridge | No window, no engine. Connects stdio to the running app's MCP server through a local socket. |
 
 Only one app instance runs per user (`tauri-plugin-single-instance`). Opening the app again focuses the existing window and passes it any files that were opened with it.
 
@@ -460,7 +460,7 @@ FFmpeg is distributed as a GPL build, so every release must give access to the e
 
 ---
 
-## 9. MCP server
+## 9. MCP server (potential improvement)
 
 Note (2026-12-09): AI assistants are out of every release and kept as a potential improvement. The `mcp` crate stays as it is and nothing is built on it until the maintainer brings it back; this section describes the intended design.
 
@@ -633,7 +633,7 @@ The portable `.zip` version keeps all of these next to the executable.
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, MCP tests, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) |
+| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) |
 | `deps.yml` | Run by hand. Builds FFmpeg (configuration from section 8) and qpdf per target, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8), and opens a pull request pinning them in `deps/sidecars.json`. PDFium is not built here: it is downloaded prebuilt and pinned in `deps/libraries.json` (section 8) |
 | `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
 | `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action` and `app/src-tauri/tauri.build.conf.json` (which generates `THIRD_PARTY_LICENSES.txt` with `pnpm third-party-licenses` and bundles it in the app), signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors with `THIRD_PARTY_LICENSES.txt`, publishes the signed manifest |
@@ -659,7 +659,7 @@ The repository is public, so GitHub's standard runners cost nothing; the aim is 
 | Output rules | Unit tests | No overwrite, atomic write, numbering, cancel leaves nothing behind |
 | Bindings | `cargo test` | The committed `bindings.ts` matches what the commands and types generate; a stale file fails and names `pnpm bindings` |
 | Sidecars | Integration tests | Each preset's arguments produce a valid file; progress parsing on recorded outputs |
-| MCP | `rmcp` client in tests | Every tool through the protocol; paths outside allowed folders refused; disabled server refuses |
+| MCP (not built, §9) | `rmcp` client in tests | Every tool through the protocol; paths outside allowed folders refused; disabled server refuses |
 | Downloader | Local test server | Resume after a cut, bad signature refused, bad SHA-256 refused, mirror fallback |
 | Interface | Vitest + React Testing Library | Components, stores, RTL layout |
 | End to end | WebdriverIO + `tauri-driver` (Windows, Linux) | Drop files, run a job, see it done, find the output |
