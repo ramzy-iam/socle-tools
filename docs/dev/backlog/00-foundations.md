@@ -17,6 +17,9 @@ Goal: the base every feature stands on: workspace, engine, queue, output rules, 
 | FND-10 | Technical logs | 0.1 |
 | FND-11 | CI on three systems | 0.1 |
 | FND-12 | Accept only the paths the user gave | 0.1 |
+| FND-13 | Image engine on macOS and Linux | 0.1 |
+| FND-14 | Check PDFium when the app starts | 0.1 |
+| FND-15 | Reference fixtures | 0.1 |
 
 ---
 
@@ -156,3 +159,36 @@ As a user, I know the app only reads the files I gave it, so that a fault in the
 - Given the output folder I choose in Settings or on a tool screen, when it is picked with the system folder dialog, then it is accepted the same way.
 
 Refs: ARCHITECTURE §7.2, §12 · PLAN §14
+
+### FND-13 Image engine on macOS and Linux
+Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-11
+
+As a maintainer, I build the engine on macOS and Linux as on Windows, so that HEIC and AVIF photos open on every system.
+
+- Given a clean macOS or Linux machine, when I follow DEVELOPMENT §2, then libheif with the libde265 (HEIC) and dav1d (AVIF) decoders is set up, linked statically, without the x265 encoder, and `cargo test -p engine` passes.
+- Given a pull request, when `ci.yml` runs, then the engine builds and its image tests pass on Windows, macOS and Linux.
+- Given a tag, when `release.yml` builds the app, then every installer carries the same libheif build and opens a HEIC and an AVIF fixture.
+- Given the `deps-<date>` release, when it is published, then it carries the exact libheif and libde265 sources the app links (LGPL-3.0), with their SHA-256.
+
+Refs: ARCHITECTURE §5.4, §8, §14 · DEVELOPMENT §2
+
+### FND-14 Check PDFium when the app starts
+Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-05
+
+As a maintainer, I know the PDF library the app loads is the one pinned in `deps/libraries.json`, so that a replaced file is never run, like the sidecars.
+
+- Given the bundled PDFium library, when the engine loads it, then its SHA-256 is compared with `librarySha256` for the target first; a match loads it.
+- Given a library whose SHA-256 differs, or that is missing, when a PDF tool runs, then the job fails with `tool-missing`, the library is not loaded and the technical log names the expected and found SHA-256.
+
+Refs: ARCHITECTURE §5.4, §6.1, §8 (PDFium), §12
+
+### FND-15 Reference fixtures
+Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01
+
+As a maintainer, I test every 0.1 tool on the same realistic files, so that a regression on a real-world file is caught before the release.
+
+- Given `fixtures/`, when I list it, then it holds PDFs (normal, scanned, protected, damaged), images (HEIC, PNG with transparency, rotated JPG) and videos (phone HEVC, 1080p), each small enough for the repository, with its origin and licence in `fixtures/README.md`.
+- Given the large cases (a 500-page PDF, a 1 GB video), when tests need them, then a script generates them in CI and locally instead of committing them.
+- Given the engine tests, when they run, then each 0.1 operation runs on the fixtures of its family and checks that the originals are unchanged (hash before and after).
+
+Refs: ARCHITECTURE §15

@@ -33,7 +33,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 
 | Journey | Personas | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Foundations](00-foundations.md) | maintainer | FND-01 … FND-12 (12) |  |  |  |  |  |
+| [Foundations](00-foundations.md) | maintainer | FND-01 … FND-15 (15) |  |  |  |  |  |
 | [Get started](01-get-started.md) | everyone | START-01 … START-06, START-11 … START-15 (11) | START-07, START-10 |  |  |  | START-08, START-09 |
 | [Run and follow jobs](02-run-and-follow-jobs.md) | everyone | JOB-01 … JOB-06, JOB-09 … JOB-13 (11) | JOB-07, JOB-08 |  |  |  |  |
 | [Work with PDF and documents](03-pdf-and-documents.md) | everyone | PDF-01 … PDF-05 (5) | PDF-06 … PDF-09 (4) |  |  | PDF-10, PDF-11 |  |

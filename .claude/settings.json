@@ -1,6 +1,10 @@
 {
   "agent": "lead",
   "permissions": {
+    "allow": [
+      "Bash(opencode run:*)",
+      "Bash(timeout * opencode run:*)"
+    ],
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",

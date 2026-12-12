@@ -15,11 +15,12 @@ Goal: anyone finds, trusts and downloads the right version, through the channel 
 ---
 
 ### DIST-01 Release pipeline for three systems
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01, FND-05, FND-09
+Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01, FND-05, FND-09, FND-11, FND-13
 
 As a maintainer, I tag a version and get installers for every system on GitHub Releases, so that releasing is one step.
 
 - Given a tag `v0.1.0`, when `release.yml` runs, then it publishes installers for Windows x64, macOS Apple Silicon and Intel, Linux x64 (AppImage, `.deb`), with `SHA256SUMS` and `THIRD_PARTY_LICENSES`.
+- Given an installer, when it is installed, then FFmpeg, qpdf and yt-dlp sit next to the executable as the runner expects (Tauri `externalBin`, ARCHITECTURE §6.2) and PDFium is in the resources; on macOS `libpdfium.dylib` is signed with the app; a PDF compress and a video convert run in the installed app.
 - Given the installers, when their size is checked, then each stays within the size target of PLAN §9, or the release fails.
 - Given an unsigned 0.1 build, when the release notes are read, then they explain how to open it on Windows and macOS.
 
