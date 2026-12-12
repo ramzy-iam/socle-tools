@@ -1,0 +1,119 @@
+# Checks every pull request on Windows, macOS and Linux (docs/dev/ARCHITECTURE.md §14). A quick
+# job on Linux runs the fast checks first; the full `pnpm check` and an installer build on the
+# three systems start only if it passes, and are skipped when a pull request changes only Markdown.
+# The `ci` job sums them up: it is the one check branch protection requires.
+
+name: ci
+
+on:
+  pull_request:
+  # Runs on dev too, so that pull requests start from its caches.
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The vcpkg commit libheif is built from. Changing it rebuilds libheif on every system.
+  VCPKG_COMMIT: db20020a4860fff83f4345c0f67f24eba553b7d7
+  CARGO_TERM_COLOR: always
+
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    outputs:
+      docs-only: ${{ steps.changes.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Find whether only Markdown changed
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          other="$(git diff --name-only "$BASE...$HEAD" | grep -v '\.md$' || true)"
+          if [ -z "$other" ]; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: quick
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: pnpm --filter socle-tools-ui typecheck
+      - run: pnpm --filter socle-tools-ui lint
+      - run: pnpm check-locales
+
+  build:
+    needs: quick
+    if: needs.quick.outputs.docs-only != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: build
+      - name: Read the licence tool versions
+        id: licence-tools
+        shell: bash
+        run: |
+          node -e "
+            const { CARGO_TOOLS } = require('./scripts/licenses.js')
+            const tools = Object.entries(CARGO_TOOLS).map(([tool, { version }]) => tool + '@' + version)
+            console.log('tools=' + tools.join(','))
+          " >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: ${{ steps.licence-tools.outputs.tools }}
+      # fetch-deps keeps a file already there only if its SHA-256 matches deps/.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/src-tauri/binaries
+            app/src-tauri/libraries
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deps/sidecars.json', 'deps/libraries.json') }}
+      - run: pnpm fetch-deps
+      - run: pnpm check
+      - run: pnpm build
+      # For trying the Linux build in WSLg or on a Linux computer (ARCHITECTURE §15).
+      - name: Keep the AppImage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: socle-tools-appimage
+          path: target/release/bundle/appimage/*.AppImage
+          retention-days: 7
+          if-no-files-found: error
+
+  ci:
+    needs: [quick, build]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Sum up the jobs
+        env:
+          QUICK: ${{ needs.quick.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "quick: $QUICK, build: $BUILD"
+          [ "$QUICK" = success ] || exit 1
+          [ "$BUILD" = success ] || [ "$BUILD" = skipped ] || exit 1

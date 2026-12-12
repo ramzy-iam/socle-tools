@@ -131,6 +131,7 @@ function npmPackages({ productionOnly }) {
 
 module.exports = {
   ROOT,
+  CARGO_TOOLS,
   requireCargoTool,
   readDenyConfig,
   isAllowed,
