@@ -73,6 +73,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 - CPU-heavy work never runs on the async runtime: use `rayon` or `spawn_blocking`. Long loops check cancellation.
 - No visible text and no colour in code: Fluent keys and design tokens only (`docs/dev/DEVELOPMENT.md` §4).
 - Logs never contain file contents; secrets are never committed.
+- `.env` files are never opened, read, searched, copied or printed, by any tool or command; `.claude/settings.json` and `opencode.json` deny it.
 - No `unsafe` without a comment explaining why.
 - A new dependency is explained in the pull request: what it does, its size, its licence.
 

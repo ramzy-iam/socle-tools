@@ -18,3 +18,8 @@ docs/dev/prototype.html
 
 # Third-party licence texts
 deps/licenses/
+
+# Secrets, never read
+.env
+.env.*
+!.env.example

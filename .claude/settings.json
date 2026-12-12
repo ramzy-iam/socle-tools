@@ -14,8 +14,12 @@
       "Bash(gh api:*)",
       "Edit(./brand/**)",
       "Edit(./design/**)",
-      "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Bash(*.env*)",
+      "PowerShell(*.env*)"
     ]
   }
 }
