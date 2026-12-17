@@ -299,3 +299,19 @@ pub fn files_in(folder: &Path) -> Vec<String> {
     names.sort();
     names
 }
+
+/// The folder large cases are generated in, under the target directory (never committed).
+const LARGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/large-fixtures");
+
+/// A video of about 1 GB, generated on demand under the target directory and reused when already
+/// there, so a large case is never committed (FND-15). The seed AVI is scaled up from the
+/// phone-sized clips the other tests make.
+pub fn large_video() -> PathBuf {
+    let path = PathBuf::from(LARGE).join("1gb.avi");
+    if path.exists() {
+        return path;
+    }
+    fs::create_dir_all(LARGE).unwrap();
+    seed_avi(&path, 1920, 1080, 30, 500);
+    path
+}

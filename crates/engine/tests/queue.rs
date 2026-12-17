@@ -5,6 +5,7 @@
 // Every test but the two-second cancel runs on Tokio's paused clock: sleeps end as soon as nothing
 // else can run, so the timings are exact and the tests take no real time.
 
+#[allow(dead_code)]
 mod common;
 
 use std::fs;

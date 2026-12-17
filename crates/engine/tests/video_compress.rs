@@ -138,3 +138,12 @@ async fn each_preset_builds_its_arguments_and_makes_a_valid_file() {
         assert_eq!(converted.audio, ["aac"], "{preset}");
     }
 }
+
+#[test]
+#[ignore = "large: run with --ignored"]
+fn a_one_gigabyte_video_is_generated_on_demand_and_reused() {
+    let video = media::large_video();
+    assert!(fs::metadata(&video).unwrap().len() >= 1024 * 1024 * 1024);
+    // A second call finds the same file instead of generating it again.
+    assert_eq!(media::large_video(), video);
+}

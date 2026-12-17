@@ -7,3 +7,8 @@
 *.ico binary
 *.icns binary
 *.woff2 binary
+*.pdf binary
+*.jpg binary
+*.heic binary
+*.mp4 binary
+*.mov binary

@@ -182,7 +182,7 @@ As a maintainer, I know the PDF library the app loads is the one pinned in `deps
 Refs: ARCHITECTURE §5.4, §6.1, §8 (PDFium), §12
 
 ### FND-15 Reference fixtures
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01
 
 As a maintainer, I test every 0.1 tool on the same realistic files, so that a regression on a real-world file is caught before the release.
 
