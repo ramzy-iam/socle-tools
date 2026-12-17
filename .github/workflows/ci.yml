@@ -94,14 +94,18 @@ jobs:
       - run: pnpm fetch-deps
       - run: pnpm check
       - run: pnpm build
-      # For trying the Linux build in WSLg or on a Linux computer (ARCHITECTURE §15). Kept for the
-      # repository's default retention, so the AppImage of any recent run can still be downloaded.
-      - name: Keep the AppImage
-        if: runner.os == 'Linux'
+      # The installers of each system, for trying a pull request by hand (ARCHITECTURE §15): the
+      # AppImage in WSLg or on a Linux computer, the disk image on a Mac, the installers on Windows.
+      - name: Keep the installers
         uses: actions/upload-artifact@v7
         with:
-          name: socle-tools-appimage
-          path: target/release/bundle/appimage/*.AppImage
+          name: socle-tools-${{ runner.os }}
+          path: |
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+          retention-days: 7
           if-no-files-found: error
 
   ci:

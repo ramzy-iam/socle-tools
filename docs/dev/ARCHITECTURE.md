@@ -633,7 +633,7 @@ The portable `.zip` version keeps all of these next to the executable.
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) |
+| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) and keeps each system's installers as artifacts for 7 days, to try a pull request by hand |
 | `deps.yml` | Run by hand. Builds FFmpeg (configuration from section 8) and qpdf per target, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8), and opens a pull request pinning them in `deps/sidecars.json`. PDFium is not built here: it is downloaded prebuilt and pinned in `deps/libraries.json` (section 8) |
 | `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
 | `release.yml` | On a version tag: fetches verified sidecars, builds with `tauri-action` and `app/src-tauri/tauri.build.conf.json` (which generates `THIRD_PARTY_LICENSES.txt` with `pnpm third-party-licenses` and bundles it in the app), signs (SignPath, Apple notarisation), builds the lean update packages, uploads to GitHub Releases and mirrors with `THIRD_PARTY_LICENSES.txt`, publishes the signed manifest |
