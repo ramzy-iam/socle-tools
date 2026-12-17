@@ -143,10 +143,23 @@ function rustNotices() {
   const { allowedLicenses, targets } = readDenyConfig()
   const config = path.join(path.dirname(OUTPUT), 'about.toml')
   fs.writeFileSync(config, aboutConfig(allowedLicenses, targets))
-  const args = ['about', 'generate', '--locked', '--fail', '--config', config, RUST_TEMPLATE]
-  const result = spawnSync('cargo', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  // cargo-about refuses to print to a redirected output when it runs under PowerShell (the
+  // Windows CI shell), so it writes to a file instead.
+  const notices = path.join(path.dirname(OUTPUT), 'rust-notices.txt')
+  const args = [
+    'about',
+    'generate',
+    '--locked',
+    '--fail',
+    '--config',
+    config,
+    '--output-file',
+    notices,
+    RUST_TEMPLATE,
+  ]
+  const result = spawnSync('cargo', args, { cwd: ROOT, encoding: 'utf8' })
   if (result.status !== 0) throw new Error(`cargo-about failed:\n${result.stderr || result.error}`)
-  return result.stdout
+  return fs.readFileSync(notices, 'utf8')
 }
 
 function aboutConfig(allowedLicenses, targets) {

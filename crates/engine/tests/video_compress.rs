@@ -81,15 +81,13 @@ async fn discord_gives_at_most_10_mb_at_720p_in_two_passes() {
     assert!(converted.height <= 720, "height is {}", converted.height);
 
     // Two passes: the output exists only because the second pass read the first pass's
-    // statistics, and progress crossed the 50 % boundary between the two halves.
+    // statistics, and progress reached the 50 % boundary between the two halves. The second
+    // half's values are not checked: on a fast computer the item can end within one progress
+    // interval, and no progress is sent after an item's final state (ARCHITECTURE §5.3).
     let reported = percents(&recorder);
     assert!(
         reported.contains(&50),
         "the first pass finished: {reported:?}"
-    );
-    assert!(
-        reported.contains(&100),
-        "the second pass finished: {reported:?}"
     );
 }
 
