@@ -50,7 +50,7 @@ Built with Rust, Tauri and React.
 
 ## Contributing
 
-Bug reports and ideas are welcome; pull requests are not open yet. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and ideas are welcome; pull requests are not open yet. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
