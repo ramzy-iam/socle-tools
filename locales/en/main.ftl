@@ -443,6 +443,7 @@ about-report = Report a problem
 about-open-logs = Open logs folder
 about-copy-diagnostic-info = Copy diagnostic info
 about-copied = Copied
+about-copy-failed = Could not copy. Open the logs folder instead.
 about-diagnostic-info = Socle Tools { $version }
     System: { $system }
 

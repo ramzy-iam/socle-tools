@@ -14,7 +14,7 @@ export function AboutScreen() {
   const lockup = useResolvedTheme() === 'dark' ? lockupReversed : lockupColour
   const [licenceError, setLicenceError] = useState<string | null>(null)
   const [version, setVersion] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   useEffect(() => {
     let active = true
@@ -44,9 +44,11 @@ export function AboutScreen() {
     try {
       const [system, logs] = await Promise.all([api.system_info(), api.recent_logs()])
       await navigator.clipboard.writeText(t('about-diagnostic-info', { version, system, logs }))
-      setCopied(true)
-    } catch {
-      // The clipboard can be refused; the logs folder still opens from here.
+      setCopyState('copied')
+    } catch (error) {
+      // The clipboard can be refused, or the logs unreadable: say so, the logs folder still opens.
+      console.error('diagnostic info not copied', error)
+      setCopyState('failed')
     }
   }
 
@@ -116,9 +118,14 @@ export function AboutScreen() {
             {t('about-copy-diagnostic-info')}
           </Button>
         </div>
-        {copied ? (
+        {copyState === 'copied' ? (
           <p role="status" className="text-sm text-success-text">
             {t('about-copied')}
+          </p>
+        ) : null}
+        {copyState === 'failed' ? (
+          <p role="alert" className="text-sm text-destructive-text">
+            {t('about-copy-failed')}
           </p>
         ) : null}
       </section>

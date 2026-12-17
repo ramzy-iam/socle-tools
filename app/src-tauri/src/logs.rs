@@ -127,12 +127,9 @@ fn newest_log(folder: &Path) -> anyhow::Result<Option<PathBuf>> {
 }
 
 fn last_lines(text: &str, limit: usize) -> String {
-    let count = text.lines().count();
-    if count <= limit {
-        return text.to_owned();
-    }
-    let mut lines: Vec<&str> = text.lines().collect();
-    lines.split_off(lines.len() - limit).join("\n")
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines.len().saturating_sub(limit);
+    lines[start..].join("\n")
 }
 
 #[cfg(test)]

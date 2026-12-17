@@ -446,6 +446,7 @@ about-report = Signaler un problème
 about-open-logs = Ouvrir le dossier des journaux
 about-copy-diagnostic-info = Copier les informations de diagnostic
 about-copied = Copié
+about-copy-failed = Impossible de copier. Ouvrez plutôt le dossier des journaux.
 about-diagnostic-info = Socle Tools { $version }
     Système : { $system }
 
