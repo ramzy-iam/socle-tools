@@ -1,10 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api/api'
 import { renderApp, resetStores } from '@/test/render-app'
 
 describe('About', () => {
-  it('shows the lockup, the version and the licence, and opens the source code and a prefilled report', async () => {
+  it('shows the lockup, the version and the licence, and opens the source code', async () => {
     const open = vi.spyOn(api, 'open_external').mockResolvedValue(undefined)
     resetStores()
     renderApp('/settings/about')
@@ -17,14 +17,51 @@ describe('About', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Source code' }))
     expect(open).toHaveBeenCalledWith('https://github.com/ramzy-iam/socle-tools')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Report a problem' }))
-    const reportUrl = String(open.mock.calls[1][0])
-    expect(reportUrl).toContain('/issues/new?body=')
-    const body = decodeURIComponent(reportUrl.split('body=')[1])
-    expect(body).toContain('Socle Tools 0.1.0')
-    expect(body).toContain(navigator.userAgent)
+    open.mockRestore()
+  })
+
+  it('FEED-04: the Report a problem button opens a prefilled issue', async () => {
+    const open = vi.spyOn(api, 'open_external').mockResolvedValue(undefined)
+    resetStores()
+    renderApp('/settings/about')
+    await screen.findByRole('heading', { name: 'Settings' })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Report a problem' }))
+
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledOnce()
+    })
+    const reportUrl = String(open.mock.calls[0][0])
+    expect(reportUrl).toContain('/issues/new?template=bug_report.yml')
+    expect(reportUrl).toContain('version=0.1.0')
+    expect(reportUrl).toContain(`system=${encodeURIComponent('windows x86_64')}`)
+    expect(reportUrl).not.toContain('body=')
 
     open.mockRestore()
+  })
+
+  it('FEED-04: Copy diagnostic info copies the version, the system and the recent logs', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    resetStores()
+    renderApp('/settings/about')
+    await screen.findByRole('heading', { name: 'Settings' })
+    await screen.findByText('Version 0.1.0')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy diagnostic info' }))
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledOnce()
+    })
+    const copied = String(writeText.mock.calls[0][0])
+    expect(copied).toContain('0.1.0')
+    expect(copied).toContain('windows x86_64')
+    expect(copied).toContain('line 1')
+    expect(copied).toContain('line 3')
+    expect(await screen.findByText('Copied')).toBeTruthy()
   })
 
   it('FND-10 criterion 2: the Open logs folder button opens the logs folder', async () => {

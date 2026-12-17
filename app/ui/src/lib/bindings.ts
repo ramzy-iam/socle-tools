@@ -5,12 +5,14 @@ import { listen } from '@tauri-apps/api/event';
 
 export const commands = {
   app_version: () => invoke<string>('app_version'),
+  system_info: () => invoke<string>('system_info'),
   pick_files: () => invoke<Array<string>>('pick_files'),
   pick_folder: () => invoke<string | null>('pick_folder'),
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),
   count_pdf_pages: (path: string) => invoke<number>('count_pdf_pages', { path }),
   open_third_party_licenses: () => invoke<null>('open_third_party_licenses'),
   open_logs_folder: () => invoke<null>('open_logs_folder'),
+  recent_logs: () => invoke<string>('recent_logs'),
   get_settings: () => invoke<SettingsView>('get_settings'),
   set_settings: (changes: SettingsChanges) => invoke<SettingsView>('set_settings', { changes }),
   start_job: (tool: string, files: Array<string>, options: JsonValue, outputFolder: string | null) => invoke<string>('start_job', { tool, files, options, outputFolder }),

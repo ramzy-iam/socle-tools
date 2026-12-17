@@ -226,6 +226,8 @@ export interface AppApi {
   list_tools(): Promise<ToolDescriptor[]>
   /** The version Rust and Tauri are built with, shown in About. */
   app_version(): Promise<string>
+  /** The OS and architecture the app runs on, such as "windows x86_64". */
+  system_info(): Promise<string>
   classify_files(paths: string[]): Promise<ClassifiedFile[]>
   /** How many pages the PDF has; rejects with the engine's code when it cannot read it. */
   count_pdf_pages(path: string): Promise<number>
@@ -250,6 +252,8 @@ export interface AppApi {
   clear_storage(category: StorageCategoryId): Promise<StorageUsage>
   free_up_space(): Promise<StorageUsage>
   open_logs_folder(): Promise<void>
+  /** The last 200 lines of the newest log file, to copy into a report; empty when there are none. */
+  recent_logs(): Promise<string>
   /** Opens the third-party licences bundled with the app; rejects with an error code. */
   open_third_party_licenses(): Promise<void>
   pick_files(): Promise<string[]>

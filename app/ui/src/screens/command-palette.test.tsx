@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { api } from '@/lib/api/api'
 import { renderApp, resetStores } from '@/test/render-app'
 
 const HOME_HEADING = /^Home$/
@@ -52,6 +53,28 @@ describe('START-03 criterion 3: Ctrl/Cmd+K opens a palette that finds tools and 
 
     fireEvent.change(input, { target: { value: 'report' } })
     expect(await within(dialog).findByRole('option', { name: /Report a problem/ })).toBeTruthy()
+  })
+
+  it('FEED-04: the Report a problem action opens a prefilled issue', async () => {
+    const open = vi.spyOn(api, 'open_external').mockResolvedValue(undefined)
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: HOME_HEADING })
+
+    const dialog = await openPalette()
+    const input = within(dialog).getByRole('combobox', { name: 'Command palette' })
+    fireEvent.change(input, { target: { value: 'report' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledOnce()
+    })
+    const reportUrl = String(open.mock.calls[0][0])
+    expect(reportUrl).toContain('/issues/new?template=bug_report.yml')
+    expect(reportUrl).toContain('version=0.1.0')
+    expect(reportUrl).toContain(`system=${encodeURIComponent('windows x86_64')}`)
+
+    open.mockRestore()
   })
 
   it('finds the same first tool as the Home field for everyday words', async () => {

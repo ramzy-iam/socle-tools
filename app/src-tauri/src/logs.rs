@@ -1,5 +1,6 @@
 use std::fs;
-use std::path::Path;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use tauri::{App, AppHandle, Manager};
@@ -8,6 +9,8 @@ use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::filter::LevelFilter;
 
 const KEPT_FILES: usize = 7;
+/// How many of the newest log lines a report can copy.
+const MAX_LINES: usize = 200;
 pub const FOLDER_UNAVAILABLE: &str = "folder-unavailable";
 
 /// Writes the logs to daily files in the logs folder. Paths are logged only at debug level, so
@@ -70,6 +73,68 @@ pub fn open_logs_folder(app: AppHandle) -> Result<(), String> {
         })
 }
 
+/// The last lines of the newest log file, ready to paste into a report. Logs carry no file
+/// contents (FND-10), so nothing is filtered. A missing folder or file means there is nothing
+/// to copy yet and reads as an empty string.
+#[tauri::command]
+pub fn recent_logs(app: AppHandle) -> Result<String, String> {
+    let folder = app.path().app_log_dir().map_err(|error| {
+        tracing::warn!(error = %error, "logs folder unknown");
+        FOLDER_UNAVAILABLE.to_owned()
+    })?;
+    read_recent_lines(&folder).map_err(|error| {
+        tracing::warn!(error = %error, "recent logs not read");
+        FOLDER_UNAVAILABLE.to_owned()
+    })
+}
+
+fn read_recent_lines(folder: &Path) -> anyhow::Result<String> {
+    let Some(path) = newest_log(folder)? else {
+        return Ok(String::new());
+    };
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(String::new()),
+        Err(error) => return Err(error).context("cannot read the newest log file"),
+    };
+    Ok(last_lines(&text, MAX_LINES))
+}
+
+/// The newest log is the one tracing_appender names with the greatest (latest) date; its file
+/// names sort by date, so the greatest file name is the newest.
+fn newest_log(folder: &Path) -> anyhow::Result<Option<PathBuf>> {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error).context("cannot list the logs folder"),
+    };
+    let mut newest: Option<PathBuf> = None;
+    for entry in entries {
+        let entry = entry.context("cannot read an entry of the logs folder")?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let is_newer = match &newest {
+            Some(current) => path.file_name() > current.file_name(),
+            None => true,
+        };
+        if is_newer {
+            newest = Some(path);
+        }
+    }
+    Ok(newest)
+}
+
+fn last_lines(text: &str, limit: usize) -> String {
+    let count = text.lines().count();
+    if count <= limit {
+        return text.to_owned();
+    }
+    let mut lines: Vec<&str> = text.lines().collect();
+    lines.split_off(lines.len() - limit).join("\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,5 +155,33 @@ mod tests {
         appender(folder.path()).unwrap();
 
         assert_eq!(fs::read_dir(folder.path()).unwrap().count(), KEPT_FILES);
+    }
+
+    #[test]
+    fn recent_logs_returns_the_last_lines_of_the_newest_log() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(
+            folder.path().join("socle-tools.2020-01-01.log"),
+            "old line\n".repeat(300),
+        )
+        .unwrap();
+        let lines: Vec<String> = (1..=205).map(|line| format!("newest {line}")).collect();
+        fs::write(
+            folder.path().join("socle-tools.2020-01-02.log"),
+            lines.join("\n"),
+        )
+        .unwrap();
+
+        let result = read_recent_lines(folder.path()).unwrap();
+
+        assert_eq!(result, lines[lines.len() - MAX_LINES..].join("\n"));
+    }
+
+    #[test]
+    fn recent_logs_returns_an_empty_string_when_the_logs_folder_is_missing() {
+        let folder = tempfile::tempdir().unwrap();
+        let missing = folder.path().join("no-such-folder");
+
+        assert_eq!(read_recent_lines(&missing).unwrap(), "");
     }
 }

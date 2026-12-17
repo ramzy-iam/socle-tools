@@ -125,6 +125,10 @@ const MEGABYTE = 1_000_000
 
 const MOCK_APP_VERSION = '0.1.0'
 
+const MOCK_SYSTEM = 'windows x86_64'
+
+const MOCK_RECENT_LOGS = 'line 1\nline 2\nline 3'
+
 const JS_RUNTIME_VERSION = '2.9.8'
 
 const DEFAULT_JS_RUNTIME: JsRuntimeStatus = {
@@ -416,6 +420,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve(MOCK_APP_VERSION)
     },
 
+    system_info(): Promise<string> {
+      return Promise.resolve(MOCK_SYSTEM)
+    },
+
     classify_files(paths: string[]): Promise<ClassifiedFile[]> {
       return Promise.resolve(
         paths.map((path) => {
@@ -557,6 +565,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     // The mock has no logs folder to open; the Tauri api calls the real command.
     open_logs_folder(): Promise<void> {
       return Promise.resolve()
+    },
+
+    recent_logs(): Promise<string> {
+      return Promise.resolve(MOCK_RECENT_LOGS)
     },
 
     open_third_party_licenses(): Promise<void> {

@@ -458,7 +458,8 @@ describe('criterion JOB-05: understand an error and what to do', () => {
     expect(screen.getByText(/Code: file-damaged/)).toBeTruthy()
   })
 
-  it('opens the report from a failed job', async () => {
+  it('FEED-04: a failed job report opens a prefilled issue with the error code', async () => {
+    const open = vi.spyOn(api, 'open_external').mockResolvedValue(undefined)
     await showQueue([
       job({
         id: 'report',
@@ -476,9 +477,21 @@ describe('criterion JOB-05: understand an error and what to do', () => {
       }),
     ])
 
-    fireEvent.click(screen.getByRole('link', { name: 'Report this problem' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Report this problem' }))
 
-    expect(await screen.findByRole('heading', { name: 'Something not working?' })).toBeTruthy()
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledOnce()
+    })
+    const reportUrl = String(open.mock.calls[0][0])
+    expect(reportUrl).toContain('/issues/new?template=bug_report.yml')
+    expect(reportUrl).toContain('version=0.1.0')
+    expect(reportUrl).toContain(`system=${encodeURIComponent('windows x86_64')}`)
+    expect(reportUrl).toContain('error=pdf-encrypted')
+    // The report carries the error code, never the file name or path.
+    expect(reportUrl).not.toContain('contract.pdf')
+    expect(reportUrl).not.toContain('/docs')
+
+    open.mockRestore()
   })
 })
 
