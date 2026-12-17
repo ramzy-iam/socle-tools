@@ -121,7 +121,7 @@ jobs:
           cp binaries/* release/
           (cd release && sha256sum -- * > SHA256SUMS)
           gh release create "$tag" release/* --target "$GITHUB_SHA" --title "$tag" --notes \
-            "FFmpeg and qpdf for Socle Tools, built by deps.yml from $GITHUB_SHA, with the exact source archives and build scripts they come from. SHA256SUMS lists every file."
+            "FFmpeg and qpdf for Socle Tools, built by deps.yml from $GITHUB_SHA, with the exact source archives and build scripts they come from, and the sources of libheif and libde265 linked into the app with the vcpkg ports that build them. SHA256SUMS lists every file."
       - name: Propose the new pins
         env:
           GH_TOKEN: ${{ github.token }}

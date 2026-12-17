@@ -26,6 +26,8 @@ fetch "dav1d-$DAV1D_VERSION.tar.xz" "$DAV1D_URL" "$DAV1D_SHA256"
 fetch "qpdf-$QPDF_VERSION.tar.gz" "$QPDF_URL" "$QPDF_SHA256"
 fetch "zlib-$ZLIB_VERSION.tar.xz" "$ZLIB_URL" "$ZLIB_SHA256"
 fetch "libjpeg-turbo-$LIBJPEG_TURBO_VERSION.tar.gz" "$LIBJPEG_TURBO_URL" "$LIBJPEG_TURBO_SHA256"
+fetch "libheif-$LIBHEIF_VERSION.tar.gz" "$LIBHEIF_URL" "$LIBHEIF_SHA256"
+fetch "libde265-$LIBDE265_VERSION.tar.gz" "$LIBDE265_URL" "$LIBDE265_SHA256"
 
 # The commit id is the pin: git checks that the content matches it.
 clone=$(mktemp -d)
@@ -34,3 +36,11 @@ git -C "$clone" archive --format=tar --prefix="x264-$X264_COMMIT/" "$X264_COMMIT
   xz -9 >"$OUT/x264-$X264_COMMIT.tar.xz"
 rm -rf "$clone"
 echo "x264-$X264_COMMIT.tar.xz: archived from its commit"
+
+# The vcpkg ports libheif is built with: their patches and build recipes, at the pinned commit.
+clone=$(mktemp -d)
+git clone --quiet --no-checkout --filter=blob:none "$VCPKG_GIT" "$clone"
+git -C "$clone" archive --format=tar --prefix="vcpkg-ports-$VCPKG_COMMIT/" "$VCPKG_COMMIT"   ports/libheif ports/libde265 ports/dav1d |
+  xz -9 >"$OUT/vcpkg-ports-$VCPKG_COMMIT.tar.xz"
+rm -rf "$clone"
+echo "vcpkg-ports-$VCPKG_COMMIT.tar.xz: archived from its commit"

@@ -48,3 +48,19 @@ ZLIB_SHA256=4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c
 LIBJPEG_TURBO_VERSION=3.2.1
 LIBJPEG_TURBO_URL=https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz
 LIBJPEG_TURBO_SHA256=c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f
+
+# libheif and its HEVC decoder libde265 are linked into the app itself (deps/libraries.json), built
+# by vcpkg at VCPKG_COMMIT with the patches of that commit's ports; AV1 goes through the dav1d
+# above, the same version vcpkg builds. These are the archives vcpkg downloads (its ports pin their
+# SHA-512); the deps-<date> release republishes them with the ports, so the source matches the
+# library in the app. CI and every development computer build libheif from this commit.
+VCPKG_COMMIT=db20020a4860fff83f4345c0f67f24eba553b7d7
+VCPKG_GIT=https://github.com/microsoft/vcpkg.git
+
+LIBHEIF_VERSION=1.23.7
+LIBHEIF_URL=https://github.com/strukturag/libheif/archive/refs/tags/v1.23.7.tar.gz
+LIBHEIF_SHA256=90e389caad285ca4946461d56d1c115e56bcbb5141d9038050282af91064fbc7
+
+LIBDE265_VERSION=1.1.3
+LIBDE265_URL=https://github.com/strukturag/libde265/archive/refs/tags/v1.1.3.tar.gz
+LIBDE265_SHA256=189baa08fd6d2dd34db099de411bd6b2e6bd5eb88e81236a3d0fa3826b9715c4

@@ -38,12 +38,13 @@ git config --global core.longpaths true
 - On Windows 11, a Dev Drive (Settings → System → Storage → Disks & volumes) makes Rust builds and `pnpm install` noticeably faster.
 - sccache shares one Rust build cache across every worktree: set the user environment variable `RUSTC_WRAPPER` to `sccache` (`[Environment]::SetEnvironmentVariable('RUSTC_WRAPPER', 'sccache', 'User')`), then close and reopen PowerShell.
 
-The engine reads HEIC and AVIF through libheif, a C library linked into the app (ARCHITECTURE §5.4). On Windows it comes from vcpkg, built statically with the libde265 (HEIC) and dav1d (AVIF) decoders; building it needs CMake and NASM:
+The engine reads HEIC and AVIF through libheif, a C library linked into the app (ARCHITECTURE §5.4). On every system it comes from vcpkg at the commit `VCPKG_COMMIT` in `deps/sources.sh`, the one CI builds from, built statically with the libde265 (HEIC) and dav1d (AVIF) decoders. On Windows, building it needs CMake and NASM:
 
 ```
 winget install --id Kitware.CMake -e
 winget install --id NASM.NASM -e
 git clone https://github.com/microsoft/vcpkg C:\vcpkg
+git -C C:\vcpkg checkout <VCPKG_COMMIT from deps/sources.sh>
 C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
 [Environment]::SetEnvironmentVariable('VCPKG_ROOT', 'C:\vcpkg', 'User')
 ```
@@ -51,24 +52,48 @@ C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
 - NASM installs to `%LOCALAPPDATA%\bin\NASM` without adding itself to `PATH`: add that folder to the user `PATH`, then close and reopen PowerShell.
 - Then build libheif once (several minutes): `C:\vcpkg\vcpkg install "libheif[core,libde265,dav1d]:x64-windows-static-md"`. List the features as shown: the default `hevc` feature adds the x265 encoder, which the app does not use (HEIC is read only).
 - `libheif-sys` finds the libraries through `VCPKG_ROOT` and remembers what it found: after changing the installed features, run `cargo clean -p libheif-sys`.
-- People who use the app need none of this: libheif is inside the app. CI builds libheif the same way on macOS and Linux (`.github/actions/setup`); setting up a macOS or Linux computer by hand comes with FND-13.
+- When `VCPKG_COMMIT` changes: check out the new commit, run `bootstrap-vcpkg` again, then `vcpkg upgrade --no-dry-run` and `cargo clean -p libheif-sys`.
+- People who use the app need none of this: libheif is inside the app.
 
 ### macOS
 
 ```
 xcode-select --install
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-brew install node pnpm
+brew install node pnpm pkgconf
 ```
+
+libheif, from vcpkg as on Windows (Apple Silicon: `arm64-osx`; an Intel Mac uses `x64-osx` and also needs `brew install nasm`):
+
+```
+git clone https://github.com/microsoft/vcpkg ~/vcpkg
+git -C ~/vcpkg checkout <VCPKG_COMMIT from deps/sources.sh>
+~/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+~/vcpkg/vcpkg install "libheif[core,libde265,dav1d]:arm64-osx"
+```
+
+Then add `export PKG_CONFIG_PATH="$HOME/vcpkg/installed/arm64-osx/lib/pkgconfig"` and `export SYSTEM_DEPS_LIBHEIF_LINK=static` to `~/.zprofile` and open a new terminal. `libheif-sys` finds libheif through pkg-config; vcpkg builds only static libraries here, and the second variable links them that way.
 
 ### Linux (Debian, Ubuntu)
 
 ```
 sudo apt install build-essential curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+sudo apt install git zip unzip tar pkg-config nasm
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
 Then Node.js LTS (from nodejs.org or a version manager) and pnpm. Other distributions: see the Tauri prerequisites page.
+
+libheif, from vcpkg as on Windows:
+
+```
+git clone https://github.com/microsoft/vcpkg ~/vcpkg
+git -C ~/vcpkg checkout <VCPKG_COMMIT from deps/sources.sh>
+~/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+~/vcpkg/vcpkg install "libheif[core,libde265,dav1d]:x64-linux"
+```
+
+Then add `export PKG_CONFIG_PATH="$HOME/vcpkg/installed/x64-linux/lib/pkgconfig"` and `export SYSTEM_DEPS_LIBHEIF_LINK=static` to `~/.profile` and log in again, as on macOS.
 
 ### Licence tools (every system)
 
