@@ -1,8 +1,13 @@
-# Socle Tools
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/ui/src/assets/brand/socle-tools-reversed.svg">
+    <img src="app/ui/src/assets/brand/socle-tools-colour.svg" alt="Socle Tools" width="280">
+  </picture>
+</p>
 
 A free desktop app for everyday file tasks. It works offline and never touches your originals.
 
-> **In development.** No release yet. The first version (0.1) is being built.
+![The Socle Tools home screen: a drop zone, a search box and four shortcuts](docs/assets/screenshot-home.png)
 
 ## What it does
 
@@ -11,9 +16,26 @@ A free desktop app for everyday file tasks. It works offline and never touches y
 - **Video and audio**: convert, compress for WhatsApp, Discord or email, extract the sound.
 - **Download** a video or its audio from a link, in the quality you choose.
 
-Everything runs on your computer: no account, no upload. Every tool writes a new file.
+Every tool accepts several files at once. Windows, macOS and Linux. English and French first.
 
-Windows, macOS and Linux. English and French first.
+## Your files stay yours
+
+Everything runs on your computer: no account, no upload, no ads, no tracking. Every tool writes a new file; your originals are never changed or deleted. The internet is used only to download a video from a link and to get updates or the extra parts the app asks you about.
+
+## Download
+
+The first version, 0.1, is about to be released. Take the file for your computer from the [latest release](https://github.com/ramzy-iam/socle-tools/releases/latest):
+
+| Your computer | File to take | |
+| --- | --- | --- |
+| Windows 10 or 11 | `Socle.Tools_<version>_x64-setup.exe` | [Download](https://github.com/ramzy-iam/socle-tools/releases/latest) |
+| Mac with Apple Silicon (M1 and later) | `Socle.Tools_<version>_aarch64.dmg` | [Download](https://github.com/ramzy-iam/socle-tools/releases/latest) |
+| Mac with Intel | `Socle.Tools_<version>_x64.dmg` | [Download](https://github.com/ramzy-iam/socle-tools/releases/latest) |
+| Linux | `Socle.Tools_<version>_amd64.AppImage` (or the `.deb` for Ubuntu and Debian) | [Download](https://github.com/ramzy-iam/socle-tools/releases/latest) |
+
+**Which Mac do I have?** Open the Apple menu, then **About This Mac**. If the line **Chip** says Apple M1, M2, M3 or later, take the Apple Silicon file. If the line **Processor** says Intel, take the Intel file.
+
+**First launch.** Version 0.1 is not signed yet, so Windows and macOS ask for confirmation the first time you open it. The release page explains how to open it on each system.
 
 ## Project
 

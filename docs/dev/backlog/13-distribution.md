@@ -28,7 +28,7 @@ As a maintainer, I tag a version and get installers for every system on GitHub R
 Refs: PLAN §9 · ARCHITECTURE §10.1, §14
 
 ### DIST-02 Understand Socle Tools from the README and download page
-Release: 0.1 · Persona: visitor · Status: todo · Depends on: DIST-01
+Release: 0.1 · Persona: visitor · Status: done · Depends on: DIST-01
 
 As a visitor, I understand in a few seconds what Socle Tools does and download the right file, so that I try it.
 
