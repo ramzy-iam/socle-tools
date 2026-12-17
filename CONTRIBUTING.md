@@ -10,6 +10,10 @@ Not open yet. Outside pull requests are closed with a link to this page. When th
 - **Idea**: the problem to solve, not only the solution.
 - **Question**: open an issue.
 
+## Code of conduct
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md) (Contributor Covenant 3.0). To report a problem, use GitHub's **Report content** option and send it to the repository's maintainers.
+
 ## Security
 
 Never in a public issue. Use the repository's **Security** tab, then **Report a vulnerability**.
