@@ -70,18 +70,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           rust-cache-key: build
-      - name: Read the licence tool versions
-        id: licence-tools
-        shell: bash
-        run: |
-          node -e "
-            const { CARGO_TOOLS } = require('./scripts/licenses.js')
-            const tools = Object.entries(CARGO_TOOLS).map(([tool, { version }]) => tool + '@' + version)
-            console.log('tools=' + tools.join(','))
-          " >> "$GITHUB_OUTPUT"
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: ${{ steps.licence-tools.outputs.tools }}
       # fetch-deps keeps a file already there only if its SHA-256 matches deps/.
       - uses: actions/cache@v6
         with:
@@ -93,13 +81,14 @@ jobs:
       - run: pnpm check
       - run: pnpm build
       # The installers of each system, for trying a pull request by hand (ARCHITECTURE §15): the
-      # AppImage in WSLg or on a Linux computer, the disk image on a Mac, the installers on Windows.
+      # AppImage or .deb in WSLg or on a Linux computer, the disk image on a Mac, the installers on Windows.
       - name: Keep the installers
         uses: actions/upload-artifact@v7
         with:
           name: socle-tools-${{ runner.os }}
           path: |
             target/release/bundle/appimage/*.AppImage
+            target/release/bundle/deb/*.deb
             target/release/bundle/dmg/*.dmg
             target/release/bundle/nsis/*.exe
             target/release/bundle/msi/*.msi
