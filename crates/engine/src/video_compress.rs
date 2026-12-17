@@ -2,7 +2,7 @@ use std::path::Path;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use socle_sidecar::{Invocation, NULL_DEVICE, Tool};
+use socle_sidecar::{Invocation, Tool};
 use ts_rs::TS;
 
 use crate::files::FileKind;
@@ -120,8 +120,10 @@ enum Pass<'a> {
 }
 
 /// The arguments of one pass, in order, after the input: mapping, picture, codec, sound and
-/// container. The first pass of a two-pass preset writes no sound and discards its output to the
-/// null device; the second pass reads the statistics the first wrote.
+/// container. The first pass of a two-pass preset writes no sound and its picture next to its
+/// statistics, in the folder removed after both passes; the second pass reads those statistics.
+/// The null device cannot take that picture: FFmpeg is always run with `-n`, which refuses
+/// `/dev/null` because it exists, and this build has no `null` output format.
 fn invocation(
     input: &Path,
     output: &Path,
@@ -154,7 +156,7 @@ fn invocation(
             .arg("-an")
             .arg("-f")
             .arg("mp4")
-            .arg(NULL_DEVICE),
+            .output(passlog.with_extension("mp4")),
         Pass::Second(passlog) => with_sound(invocation, preset)
             .arg("-pass")
             .arg("2")

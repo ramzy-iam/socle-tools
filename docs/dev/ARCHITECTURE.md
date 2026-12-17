@@ -646,8 +646,9 @@ The repository is public, so GitHub's standard runners cost nothing; the aim is 
 
 - **Two stages.** A quick job on Linux runs `cargo fmt --check`, `clippy`, the TypeScript type check, lint and the locale check (one to two minutes). The tests and builds on Windows, macOS and Linux start only if it passes.
 - **Caches.** `Swatinem/rust-cache` for Cargo builds and the pnpm store cache through `actions/setup-node`, keyed on the lock files; verified sidecars are cached by their SHA-256.
-- **Documentation-only changes skip the builds.** A pull request that changes only Markdown files (`**/*.md`, `docs/dev/backlog/**`) runs the quick job alone; required checks are set so that it can still merge.
+- **Documentation-only changes skip the builds.** A pull request that changes only Markdown files (`**/*.md`, `docs/dev/backlog/**`) runs the quick job alone. A last job, `ci`, passes when the quick job passed and the builds passed or were skipped; it is the only check branch protection requires, so such a pull request can still merge.
 - **Superseded runs are cancelled.** A new push to the same pull request cancels the run in progress (`concurrency` with `cancel-in-progress`).
+- **One setup for every job.** `.github/actions/setup` installs the Linux packages, Node.js, pnpm and Rust, and builds libheif through vcpkg at the commit pinned in `ci.yml` (static, libde265 and dav1d, no x265), as on a Windows development computer; vcpkg's built packages are cached by that commit and the triplet.
 
 ---
 
