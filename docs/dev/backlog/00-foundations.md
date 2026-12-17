@@ -172,8 +172,8 @@ As a maintainer, I build the engine on macOS and Linux as on Windows, so that HE
 
 Refs: ARCHITECTURE §5.4, §8, §14 · DEVELOPMENT §2
 
-### FND-14 Check PDFium when the app starts
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-05
+### FND-14 Check PDFium before loading it
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-05
 
 As a maintainer, I know the PDF library the app loads is the one pinned in `deps/libraries.json`, so that a replaced file is never run, like the sidecars.
 
