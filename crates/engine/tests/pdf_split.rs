@@ -272,3 +272,32 @@ fn page_count_of_an_encrypted_pdf_gives_pdf_encrypted() {
         "pdf-encrypted"
     );
 }
+
+#[tokio::test]
+async fn a_five_hundred_page_pdf_splits_into_one_pdf_per_page() {
+    let path = common::large_pdf();
+    let destination = tempfile::tempdir().unwrap();
+    let registry = Registry::new(vec![Box::new(PdfSplit)]).unwrap();
+    let queue = Queue::new(Arc::new(registry), Recorder::default().sink());
+    let job_id = queue
+        .submit(
+            "pdf_split",
+            JobOrigin::User,
+            vec![path],
+            json!({ "mode": "every-page" }),
+            Some(destination.path().to_path_buf()),
+        )
+        .await
+        .unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Done, "{:?}", job.items[0].state);
+    let pages_folder = destination.path().join("500-pages");
+    let pages = files_in(&pages_folder);
+    assert_eq!(pages.len(), 500);
+    assert_eq!(pages[0], "500-pages-page-001.pdf");
+    assert_eq!(pages[499], "500-pages-page-500.pdf");
+    // Each page file is itself a one-page PDF.
+    let first = Document::load(pages_folder.join(&pages[0])).unwrap();
+    assert_eq!(first.get_pages().len(), 1);
+}

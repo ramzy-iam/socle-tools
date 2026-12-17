@@ -2,6 +2,7 @@
 // panic is the failure report.
 #![allow(clippy::unwrap_used)]
 
+#[allow(dead_code)]
 mod common;
 
 use std::collections::BTreeSet;
