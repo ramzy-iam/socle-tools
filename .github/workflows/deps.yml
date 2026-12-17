@@ -56,9 +56,15 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
             build-essential ca-certificates cmake file git meson nasm ninja-build pkg-config xz-utils
+      # Homebrew's meson pulls its own Python, which Homebrew builds from source on Intel Macs (a
+      # tier 3 platform for it) and failed to install there; pipx installs meson and ninja on the
+      # runner's Python instead.
       - name: Install the build tools (macOS)
         if: runner.os == 'macOS'
-        run: brew install meson nasm ninja pkgconf
+        run: |
+          brew install nasm pkgconf
+          pipx install meson
+          pipx install ninja
       - name: Install the build tools (Windows)
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
