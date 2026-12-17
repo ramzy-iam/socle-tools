@@ -366,7 +366,17 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
             Progress::Unknown => None,
         })
         .collect();
-    assert_eq!(percents.last(), Some(&100), "{percents:?}");
+    // Progress rises while the file downloads. The last value is not checked: a download can end
+    // within one progress interval, and no progress is sent after an item's final state
+    // (ARCHITECTURE §5.3); `JobState::Done` above is what says it finished.
+    assert!(
+        percents.last().is_some_and(|last| *last > 0),
+        "{percents:?}"
+    );
+    assert!(
+        percents.windows(2).all(|pair| pair[0] <= pair[1]),
+        "{percents:?}"
+    );
 
     // A second download of the same link never replaces the first.
     let again = download(&queue(&recorder), &link, downloads.path()).await;

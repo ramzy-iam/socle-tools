@@ -1,0 +1,89 @@
+# Prepares a runner to build Socle Tools: the system packages Tauri needs on Linux, Node.js and
+# pnpm with their store cache, the Rust toolchain and its build cache, and libheif built through
+# vcpkg (docs/dev/ARCHITECTURE.md §5.4). Shared by the jobs of ci.yml so they set up the same way.
+
+name: Set up the build
+description: System packages, Node.js, pnpm, Rust and libheif for Socle Tools
+
+inputs:
+  rust-cache-key:
+    description: Separates the Rust build caches of jobs that compile differently
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Linux packages
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes --no-install-recommends \
+          libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
+          nasm pkg-config
+
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - name: Install the npm packages
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Install the Rust toolchain from rust-toolchain.toml
+      shell: bash
+      run: rustup toolchain install
+    - uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ inputs.rust-cache-key }}
+
+    # The same build of libheif as on the maintainer's Windows computer (DEVELOPMENT §2): static,
+    # the libde265 (HEIC) and dav1d (AVIF) decoders, no x265 encoder. Built packages are kept in a
+    # cache keyed on the vcpkg commit, so only a change of that commit rebuilds them.
+    - name: Choose the vcpkg triplet
+      shell: bash
+      run: |
+        case "${{ runner.os }}-${{ runner.arch }}" in
+          Windows-X64) triplet=x64-windows-static-md ;;
+          Linux-X64) triplet=x64-linux ;;
+          macOS-ARM64) triplet=arm64-osx ;;
+          macOS-X64) triplet=x64-osx ;;
+          *) echo "No vcpkg triplet for ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
+        esac
+        root="${{ runner.temp }}/vcpkg"
+        {
+          echo "VCPKG_TRIPLET=$triplet"
+          echo "VCPKG_ROOT=$root"
+          echo "VCPKG_BINARY_SOURCES=clear;files,${{ runner.temp }}/vcpkg-archives,readwrite"
+          echo "VCPKG_DISABLE_METRICS=1"
+        } >> "$GITHUB_ENV"
+        # On macOS and Linux libheif-sys finds libheif through pkg-config; vcpkg builds only
+        # static libraries there, and system-deps links them statically.
+        if [ "${{ runner.os }}" != Windows ]; then
+          echo "PKG_CONFIG_PATH=$root/installed/$triplet/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "SYSTEM_DEPS_LIBHEIF_LINK=static" >> "$GITHUB_ENV"
+        fi
+        mkdir -p "${{ runner.temp }}/vcpkg-archives"
+    - uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/vcpkg-archives
+        key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ env.VCPKG_TRIPLET }}-libheif
+    - name: Get vcpkg
+      shell: bash
+      run: |
+        git init --quiet "$VCPKG_ROOT"
+        cd "$VCPKG_ROOT"
+        git fetch --quiet --depth 1 https://github.com/microsoft/vcpkg "$VCPKG_COMMIT"
+        git checkout --quiet FETCH_HEAD
+    - name: Bootstrap vcpkg (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: '& "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics'
+    - name: Bootstrap vcpkg (macOS, Linux)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: '"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics'
+    - name: Build libheif
+      shell: bash
+      run: '"$VCPKG_ROOT/vcpkg" install "libheif[core,libde265,dav1d]:$VCPKG_TRIPLET"'

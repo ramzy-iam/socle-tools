@@ -138,7 +138,7 @@ As a maintainer, I get rotating technical logs without file contents, so that us
 Refs: ARCHITECTURE §11
 
 ### FND-11 CI on three systems
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01
 
 As a maintainer, I have every pull request built and tested on Windows, macOS and Linux, so that a problem on a system I do not use daily is found before the release.
 

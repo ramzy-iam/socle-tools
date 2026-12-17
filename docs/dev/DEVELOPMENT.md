@@ -51,7 +51,7 @@ C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
 - NASM installs to `%LOCALAPPDATA%\bin\NASM` without adding itself to `PATH`: add that folder to the user `PATH`, then close and reopen PowerShell.
 - Then build libheif once (several minutes): `C:\vcpkg\vcpkg install "libheif[core,libde265,dav1d]:x64-windows-static-md"`. List the features as shown: the default `hevc` feature adds the x265 encoder, which the app does not use (HEIC is read only).
 - `libheif-sys` finds the libraries through `VCPKG_ROOT` and remembers what it found: after changing the installed features, run `cargo clean -p libheif-sys`.
-- People who use the app need none of this: libheif is inside the app. macOS and Linux setup for libheif comes later (maintainer decision); the engine does not build there yet.
+- People who use the app need none of this: libheif is inside the app. CI builds libheif the same way on macOS and Linux (`.github/actions/setup`); setting up a macOS or Linux computer by hand comes with FND-13.
 
 ### macOS
 
@@ -160,7 +160,7 @@ The principles are in `AGENTS.md` (Writing code); this section holds the concret
 - Pull requests into `dev` are squash-merged; the squash title is the pull request title.
 - A release is a pull request from `dev` to `main`, titled `release: v0.1.0`, merged with a merge commit (not squashed, so that `dev` and `main` keep the same history). The maintainer then tags `main` and the release pipeline builds from that tag.
 - After a merge into `dev`, the next story starts from the updated `dev` (`git switch dev`, `git pull`). With two leads at once, the second branch is rebased on `dev` after the first is merged.
-- GitHub settings: `dev` is the default branch, so pull requests target it unless told otherwise; squash merging and merge commits allowed, rebase merging off; branches deleted after merge; `dev` and `main` require a pull request, and, from FND-11, green CI.
+- GitHub settings: `dev` is the default branch, so pull requests target it unless told otherwise; squash merging and merge commits allowed, rebase merging off; branches deleted after merge; `dev` and `main` require a pull request, and the `ci` check of `ci.yml` to pass (FND-11).
 
 ### Pull requests
 
