@@ -20,8 +20,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The vcpkg commit libheif is built from. Changing it rebuilds libheif on every system.
-  VCPKG_COMMIT: db20020a4860fff83f4345c0f67f24eba553b7d7
   CARGO_TERM_COLOR: always
 
 jobs:

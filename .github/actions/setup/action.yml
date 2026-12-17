@@ -38,9 +38,10 @@ runs:
       with:
         key: ${{ inputs.rust-cache-key }}
 
-    # The same build of libheif as on the maintainer's Windows computer (DEVELOPMENT §2): static,
-    # the libde265 (HEIC) and dav1d (AVIF) decoders, no x265 encoder. Built packages are kept in a
-    # cache keyed on the vcpkg commit, so only a change of that commit rebuilds them.
+    # The same build of libheif as on a development computer (DEVELOPMENT §2): static, the
+    # libde265 (HEIC) and dav1d (AVIF) decoders, no x265 encoder, from the vcpkg commit pinned in
+    # deps/sources.sh. Built packages are kept in a cache keyed on that commit, so only a change of
+    # it rebuilds them.
     - name: Choose the vcpkg triplet
       shell: bash
       run: |
@@ -52,7 +53,9 @@ runs:
           *) echo "No vcpkg triplet for ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
         esac
         root="${{ runner.temp }}/vcpkg"
+        . deps/sources.sh
         {
+          echo "VCPKG_COMMIT=$VCPKG_COMMIT"
           echo "VCPKG_TRIPLET=$triplet"
           echo "VCPKG_ROOT=$root"
           echo "VCPKG_BINARY_SOURCES=clear;files,${{ runner.temp }}/vcpkg-archives,readwrite"

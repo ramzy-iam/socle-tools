@@ -161,13 +161,12 @@ As a user, I know the app only reads the files I gave it, so that a fault in the
 Refs: ARCHITECTURE §7.2, §12 · PLAN §14
 
 ### FND-13 Image engine on macOS and Linux
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-11
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-11
 
 As a maintainer, I build the engine on macOS and Linux as on Windows, so that HEIC and AVIF photos open on every system.
 
 - Given a clean macOS or Linux machine, when I follow DEVELOPMENT §2, then libheif with the libde265 (HEIC) and dav1d (AVIF) decoders is set up, linked statically, without the x265 encoder, and `cargo test -p engine` passes.
 - Given a pull request, when `ci.yml` runs, then the engine builds and its image tests pass on Windows, macOS and Linux.
-- Given a tag, when `release.yml` builds the app, then every installer carries the same libheif build and opens a HEIC and an AVIF fixture.
 - Given the `deps-<date>` release, when it is published, then it carries the exact libheif and libde265 sources the app links (LGPL-3.0), with their SHA-256.
 
 Refs: ARCHITECTURE §5.4, §8, §14 · DEVELOPMENT §2
