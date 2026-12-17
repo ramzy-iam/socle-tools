@@ -191,6 +191,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
       return commands.app_version()
     },
 
+    async system_info(): Promise<string> {
+      return commands.system_info()
+    },
+
     async classify_files(paths: string[]): Promise<ClassifiedFile[]> {
       return (await commands.classify_files(paths)).map(toClassifiedFile)
     },
@@ -310,6 +314,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
 
     async open_logs_folder(): Promise<void> {
       await commands.open_logs_folder()
+    },
+
+    async recent_logs(): Promise<string> {
+      return commands.recent_logs()
     },
 
     async open_third_party_licenses(): Promise<void> {

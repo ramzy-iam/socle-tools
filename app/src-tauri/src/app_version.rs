@@ -5,6 +5,13 @@ pub fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
 }
 
+/// The system a report names, as "os arch" (for example "windows x86_64"). It comes from the
+/// standard library, never from the user agent the webview would send.
+#[tauri::command]
+pub fn system_info() -> String {
+    format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;

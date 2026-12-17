@@ -439,16 +439,15 @@ about-source-code = Source code
 about-problem-title = Something not working?
 about-problem-description = Your report becomes a ticket on GitHub, so it can be fixed in a next version. It opens in your browser with the app version and your system already filled in. File names and contents are never included, and nothing is sent until you submit it.
 about-report = Report a problem
-about-report-body =
-    What happened:
-
-    Steps to reproduce:
-    1.
-
-    Socle Tools { $version }
-    System: { $system }
 
 about-open-logs = Open logs folder
+about-copy-diagnostic-info = Copy diagnostic info
+about-copied = Copied
+about-copy-failed = Could not copy. Open the logs folder instead.
+about-diagnostic-info = Socle Tools { $version }
+    System: { $system }
+
+    { $logs }
 
 ## JOB-09
 

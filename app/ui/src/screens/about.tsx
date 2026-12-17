@@ -6,15 +6,15 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/api'
 import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
+import { openReport, REPOSITORY_URL } from '@/lib/report'
 import { useResolvedTheme } from '@/lib/theme'
-
-const REPOSITORY_URL = 'https://github.com/ramzy-iam/socle-tools'
 
 export function AboutScreen() {
   const { t } = useFluent()
   const lockup = useResolvedTheme() === 'dark' ? lockupReversed : lockupColour
   const [licenceError, setLicenceError] = useState<string | null>(null)
   const [version, setVersion] = useState<string | null>(null)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   useEffect(() => {
     let active = true
@@ -34,6 +34,21 @@ export function AboutScreen() {
       await api.open_third_party_licenses()
     } catch (error) {
       setLicenceError(typeof error === 'string' ? error : 'unknown')
+    }
+  }
+
+  async function copyDiagnosticInfo(): Promise<void> {
+    if (version === null) {
+      return
+    }
+    try {
+      const [system, logs] = await Promise.all([api.system_info(), api.recent_logs()])
+      await navigator.clipboard.writeText(t('about-diagnostic-info', { version, system, logs }))
+      setCopyState('copied')
+    } catch (error) {
+      // The clipboard can be refused, or the logs unreadable: say so, the logs folder still opens.
+      console.error('diagnostic info not copied', error)
+      setCopyState('failed')
     }
   }
 
@@ -76,14 +91,7 @@ export function AboutScreen() {
         <div>
           <Button
             onClick={() => {
-              void api.open_external(
-                reportUrl(
-                  t('about-report-body', {
-                    version: version ?? '',
-                    system: navigator.userAgent,
-                  }),
-                ),
-              )
+              void openReport()
             }}
           >
             <CircleAlert className="size-4" aria-hidden />
@@ -95,7 +103,7 @@ export function AboutScreen() {
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
         <h2 className="text-base font-semibold">{t('storage-logs-name')}</h2>
         <p className="text-muted-foreground">{t('storage-logs-description')}</p>
-        <div>
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             variant="outline"
             size="sm"
@@ -106,12 +114,21 @@ export function AboutScreen() {
             <FolderOpen className="size-4" aria-hidden />
             {t('about-open-logs')}
           </Button>
+          <Button variant="outline" size="sm" onClick={() => void copyDiagnosticInfo()}>
+            {t('about-copy-diagnostic-info')}
+          </Button>
         </div>
+        {copyState === 'copied' ? (
+          <p role="status" className="text-sm text-success-text">
+            {t('about-copied')}
+          </p>
+        ) : null}
+        {copyState === 'failed' ? (
+          <p role="alert" className="text-sm text-destructive-text">
+            {t('about-copy-failed')}
+          </p>
+        ) : null}
       </section>
     </div>
   )
-}
-
-function reportUrl(body: string): string {
-  return `${REPOSITORY_URL}/issues/new?body=${encodeURIComponent(body)}`
 }

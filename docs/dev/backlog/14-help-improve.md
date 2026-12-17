@@ -40,7 +40,7 @@ _Acceptance criteria are written when this version starts._
 Refs: PLAN §8 · ARCHITECTURE §13
 
 ### FEED-04 Report a problem
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-05, FND-10, DIST-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-05, FND-10, DIST-01
 
 As a user, I report a problem from the app in a few clicks, so that it becomes a ticket the project can fix in a next version.
 

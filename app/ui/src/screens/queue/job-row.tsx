@@ -1,5 +1,4 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Link } from '@tanstack/react-router'
 import {
   AudioWaveform,
   ChevronDown,
@@ -22,6 +21,7 @@ import { kindOfPath } from '@/lib/file-kind'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
 import type { Translator } from '@/lib/i18n/messages'
+import { openReport } from '@/lib/report'
 import { fileName, middleName, outputFolders, remainingMinutes, rowTitle, type OutputFolder } from './format'
 
 interface JobRowProps {
@@ -235,8 +235,15 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
               {details(job.error, t)}
             </pre>
           </details>
-          <Button asChild variant="ghost" size="sm" className="mt-1">
-            <Link to="/settings/about">{t('queue-report')}</Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-1"
+            onClick={() => {
+              void openReport(job.error?.code)
+            }}
+          >
+            {t('queue-report')}
           </Button>
         </div>
       ) : null}

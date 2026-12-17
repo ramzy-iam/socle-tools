@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { Kbd } from '@/components/ui/kbd'
 import { useNavigationStore } from '@/lib/stores/navigation'
 import { useFluent } from '@/lib/i18n/context'
+import { openReport } from '@/lib/report'
 import { search, type ActionDefinition, type ActionId } from '@/lib/search'
 import { shortcutModifier } from '@/lib/shortcuts'
 
@@ -32,6 +33,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   function openAction(action: ActionDefinition): void {
     close()
+    // Report opens the prefilled issue in the browser, not a page in the app.
+    if (action.id === 'report') {
+      void openReport()
+      return
+    }
     void navigate({ to: action.to })
   }
 
