@@ -1,6 +1,7 @@
 # Prepares a runner to build Socle Tools: the system packages Tauri needs on Linux, Node.js and
-# pnpm with their store cache, the Rust toolchain and its build cache, and libheif built through
-# vcpkg (docs/dev/ARCHITECTURE.md §5.4). Shared by the jobs of ci.yml so they set up the same way.
+# pnpm with their store cache, the Rust toolchain and its build cache, the licence tools, and
+# libheif built through vcpkg (docs/dev/ARCHITECTURE.md §5.4). Shared by ci.yml and release.yml so
+# they set up the same way.
 
 name: Set up the build
 description: System packages, Node.js, pnpm, Rust and libheif for Socle Tools
@@ -37,6 +38,24 @@ runs:
     - uses: Swatinem/rust-cache@v2
       with:
         key: ${{ inputs.rust-cache-key }}
+    # cargo-deny and cargo-about, at the versions scripts/licenses.js pins.
+    - name: Read the licence tool versions
+      id: licence-tools
+      shell: bash
+      run: |
+        node -e "
+          const { CARGO_TOOLS } = require('./scripts/licenses.js')
+          const tools = Object.entries(CARGO_TOOLS).map(([tool, { version }]) => tool + '@' + version)
+          console.log('tools=' + tools.join(','))
+        " >> "$GITHUB_OUTPUT"
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: ${{ steps.licence-tools.outputs.tools }}
+    # dav1d's assembly for Intel needs NASM, which the Intel macOS runners do not have.
+    - name: Install NASM (Intel macOS)
+      if: runner.os == 'macOS' && runner.arch == 'X64'
+      shell: bash
+      run: brew install nasm
 
     # The same build of libheif as on a development computer (DEVELOPMENT §2): static, the
     # libde265 (HEIC) and dav1d (AVIF) decoders, no x265 encoder, from the vcpkg commit pinned in

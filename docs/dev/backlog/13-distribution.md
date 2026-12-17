@@ -15,7 +15,7 @@ Goal: anyone finds, trusts and downloads the right version, through the channel 
 ---
 
 ### DIST-01 Release pipeline for three systems
-Release: 0.1 · Persona: maintainer · Status: todo · Depends on: FND-01, FND-05, FND-09, FND-11, FND-13
+Release: 0.1 · Persona: maintainer · Status: done · Depends on: FND-01, FND-05, FND-09, FND-11, FND-13
 
 As a maintainer, I tag a version and get installers for every system on GitHub Releases, so that releasing is one step.
 
