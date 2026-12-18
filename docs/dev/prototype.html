@@ -675,77 +675,92 @@ details.panel>.inner{padding:4px 20px 20px;display:flex;flex-direction:column;ga
 @keyframes sp-frame{from{opacity:0;width:440px;height:440px}to{opacity:1;width:384px;height:384px}}
 @media (prefers-reduced-motion:reduce){.splash::before,.splash .sp-frame{animation:none}}
 
-/* Queue: jobs grouped by what they need from you; every job opens to show its files */
+/* Queue: one list per section. Columns are shared by every job (subgrid) and sized by their content,
+   never a fixed width: no width on the state or actions, so longer languages never overlap. The first
+   and last columns are the row insets, because padding on a subgrid shrinks its edge tracks. */
 .qsec{display:flex;flex-direction:column;gap:var(--space-3)}
 .qsec+.qsec{margin-top:var(--space-6)}
 .qsec[hidden]{display:none}
-.qsec-h{display:flex;align-items:center;gap:var(--space-2);min-height:var(--control-sm)}
-.qsec-h h2{margin:0;font-size:var(--text-base);font-weight:600}
-.qsec-h .count{min-width:22px;height:22px;padding:0 7px;border-radius:var(--radius-full);background:var(--secondary);color:var(--secondary-foreground);font-size:var(--text-sm);font-weight:600;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
-.jobs{background:var(--surface);border-radius:var(--radius-xl);box-shadow:0 0 0 1px var(--border)}
-.job{--j-indent:88px;border-top:1px solid var(--border)}
+.qsec-h{display:flex;align-items:center;gap:10px;min-height:var(--control-sm)}
+.qsec-h h2{margin:0;font-size:var(--text-md);font-weight:700}
+.qsec-h .count{min-width:22px;height:22px;padding:0 7px;border-radius:var(--radius-full);background:var(--secondary);color:var(--secondary-foreground);font-size:var(--text-sm);font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.qjobs{display:grid;grid-template-columns:4px 36px minmax(0,1fr) auto auto 0px;column-gap:16px;background:var(--surface);border-radius:var(--radius-xl);box-shadow:0 0 0 1px var(--border);overflow:hidden}
+.job{grid-column:1/-1;display:grid;grid-template-columns:subgrid;column-gap:16px;row-gap:12px;padding:16px 0;border-top:1px solid var(--border);align-items:center}
 .job:first-child{border-top:0}
-.jhead{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4) var(--space-2) var(--space-2)}
-.jtoggle{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2);border-radius:var(--radius-md);cursor:pointer}
-.jtoggle:hover{background:var(--muted)}
-.jtoggle:focus-visible{outline:2px solid var(--ring);outline-offset:0}
-.jchev{width:16px;height:16px;color:var(--muted-foreground);transform:rotate(-90deg);transition:transform var(--duration-base) var(--ease-out)}
-.jtoggle[aria-expanded="true"] .jchev{transform:none}
-.jt{flex:1;min-width:0;display:flex;flex-direction:column}
-.jt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jt span{font-size:var(--text-sm);color:var(--muted-foreground);display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
-.jt .jsub{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:var(--space-1)}
-.jt .jsub>span{display:block;flex:none}
-.jt .jsub>.jf,.jt .jsub>.jd{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.jt .jsub>.jd{flex-shrink:2}
-.jtoggle:not(.static):hover .jsub>.jm{color:var(--foreground);text-decoration:underline;text-underline-offset:3px}
-.jt{container-type:inline-size}
-@container (max-width:440px){.jt .jsub>.jd{display:none}}
-.jsum{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:var(--text-sm);color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-.jsum b{color:var(--foreground);font-weight:600}
-.jsum .gain{color:var(--success-text);font-weight:600}
-.jsum .bad{color:var(--destructive-text);font-weight:600}
-.jact{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-1);flex:none;width:176px}
-.jact .jx{color:var(--muted-foreground);opacity:0;transition:opacity var(--duration-fast) var(--ease-out)}
-.job:hover .jx,.job:focus-within .jx{opacity:1}
-@media (hover:none){.jact .jx{opacity:1}}
-.jact .jx:hover{color:var(--foreground)}
-.jprog{display:block;margin:0 var(--space-4) var(--space-3) var(--j-indent)}
-.jbody{padding:0 var(--space-4) var(--space-4) var(--j-indent)}
-.jbody[hidden]{display:none}
-.st.ok{background:color-mix(in srgb,var(--success) 14%,transparent);color:var(--success-text)}
-.st.warn{background:color-mix(in srgb,var(--warning) 14%,transparent);color:var(--warning-text)}
-.st.err{background:color-mix(in srgb,var(--destructive) 12%,transparent);color:var(--destructive-text)}
-.jfiles{display:flex;flex-direction:column;border-top:1px solid var(--border)}
-.jfile{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(72px,auto);gap:var(--space-4);align-items:center;min-height:36px;padding:var(--space-2) 0;border-bottom:1px solid var(--border);font-size:var(--text-sm)}
-.jfile:last-child{border-bottom:0}
-.jfile .n{display:flex;align-items:center;gap:var(--space-2);min-width:0}
-.jfile .n .icon{width:14px;height:14px;flex:none;color:var(--muted-foreground)}
-.jfile .n>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jfile .n small{display:block;font-size:var(--text-sm);color:var(--destructive-text);white-space:normal}
-.jfile .sz{color:var(--muted-foreground);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.jfile .sz b{color:var(--foreground);font-weight:500}
-.jfile .d{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground)}
-.jfile .d.wait{color:var(--muted-foreground);font-weight:500}
-.jfile .d.run{color:var(--foreground)}
-.jfile.bad .n{color:var(--foreground)}
-.jfile .mini{display:inline-block;width:72px;height:4px;vertical-align:middle;margin-right:var(--space-2)}
-.jtoggle.static{cursor:default}
-.jtoggle.static:hover{background:transparent}
-.jtoggle .jgap{width:16px;flex:none}
-.jsum .ok{color:var(--foreground);font-weight:600}
-.jsum .skip{color:var(--warning-text)}
-.jfile .d.fail{color:var(--destructive-text)}
-.jsum .warn{color:var(--warning-text);font-weight:600}
-.jfile .d.skip{color:var(--warning-text)}
-.jfile.rest .n{color:var(--muted-foreground)}
+.job>.qtile{grid-column:2}
+.job>.qtitle{grid-column:3}
+.job>.qstate{grid-column:4}
+.job>.qacts{grid-column:5}
+.job>.qbody{grid-column:3/6;display:flex;flex-direction:column;gap:10px;min-width:0}
+.qtile{width:36px;height:36px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;background:var(--surface-sunken);color:var(--muted-foreground)}
+.qtile.run{background:var(--primary-soft);color:var(--primary-soft-foreground)}
+.qtitle{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.qttl{display:flex;align-items:center;gap:8px;min-width:0}
+.qtitle b{font-size:var(--text-md);font-weight:600;line-height:1.3;color:var(--foreground)}
+.qchev{width:15px;height:15px;color:var(--muted-foreground);transform:rotate(-90deg);transition:transform var(--duration-base) var(--ease-out)}
+.jtoggle[aria-expanded="true"] .qchev{transform:none}
+button.qtitle{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button.qtitle:hover b{text-decoration:underline;text-underline-offset:3px}
+button.qtitle:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius-xs)}
+.qsub{display:flex;align-items:center;gap:var(--space-1);min-width:0;font-size:var(--text-sm);color:var(--muted-foreground);white-space:nowrap;overflow:hidden}
+.qsub>.qsrc{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.qsub>.qmore,.qsub>.badge{flex:none}
+.qstate{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:var(--text-sm);text-align:right;white-space:nowrap}
+.qstate .s{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.qstate .s .icon{width:15px;height:15px}
+.qstate .s.ok{color:var(--foreground)}
+.qstate .s.ok .icon{color:var(--success)}
+.qstate .s.err{color:var(--destructive-text)}
+.qstate .s.off{color:var(--muted-foreground);font-weight:500}
+.qstate .pct{font-size:var(--text-md);font-weight:700;font-variant-numeric:tabular-nums}
+.qstate .qmute{color:var(--muted-foreground);font-weight:400}
+.qstate .qnum{font-variant-numeric:tabular-nums}
+.qstate .qgain{color:var(--success-text);font-weight:700}
+.qstate .qskip{color:var(--warning-text)}
+.qacts{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.qacts .qx{color:var(--muted-foreground);opacity:0;transition:opacity var(--duration-fast) var(--ease-out)}
+.job:hover .qx,.job:focus-within .qx{opacity:1}
+@media (hover:none){.qacts .qx{opacity:1}}
+.qacts .qx:hover{color:var(--foreground)}
+.qouts{display:flex;flex-direction:column}
+.qout{display:flex;align-items:center;gap:10px;min-height:30px;font-size:var(--text-sm)}
+.qout .icon{color:var(--muted-foreground)}
+.qout .qn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.qout.more .qn{font-weight:500;color:var(--muted-foreground)}
+.qsz{color:var(--muted-foreground);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.qins-t{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:500 var(--text-sm) var(--font-sans);color:var(--muted-foreground);background:none;border:0;padding:2px 0;cursor:pointer}
+.qins-t:hover{color:var(--foreground)}
+.qins-t .icon{transform:rotate(-90deg);transition:transform var(--duration-base) var(--ease-out)}
+.qins-t[aria-expanded="true"] .icon{transform:none}
+.qins{display:flex;flex-direction:column;gap:4px;padding-left:22px;font-size:var(--text-sm);color:var(--muted-foreground)}
+.qins[hidden],.qdetails[hidden]{display:none}
+.qins>.qin{display:flex;align-items:center;gap:12px}
+.qins .qsrc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qins .qsz{margin-left:auto}
+.qalert{border-radius:var(--radius-md);background:color-mix(in srgb,var(--destructive) 6%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--destructive) 24%,transparent);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.qalert p{margin:0;line-height:1.5;color:var(--foreground)}
+.qalert .qarow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qlink{font:500 var(--text-sm) var(--font-sans);color:var(--muted-foreground);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.qlink:hover{color:var(--foreground)}
+.qdetails{display:flex;flex-direction:column;border-top:1px solid var(--border)}
+.qdrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;align-items:center;min-height:34px;padding:4px 0;border-bottom:1px solid var(--border);font-size:var(--text-sm)}
+.qdrow:last-child{border-bottom:0}
+.qdrow .n{display:flex;align-items:center;gap:var(--space-2);min-width:0}
+.qdrow .n .icon{width:14px;height:14px;flex:none;color:var(--muted-foreground)}
+.qdrow .n>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qdrow .sz{color:var(--muted-foreground);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.qdrow .d{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground);white-space:nowrap}
+.qdrow .d.wait{color:var(--muted-foreground);font-weight:500}
+.qdrow .d.run{color:var(--foreground)}
+.qdrow .d.fail{color:var(--destructive-text)}
+.qdrow .d.skip{color:var(--warning-text)}
+.qdrow.rest .n{color:var(--muted-foreground)}
+.qskiprow{display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--muted-foreground)}
+.qskiprow .icon{width:15px;height:15px;color:var(--warning-text)}
+.qfoot{display:flex;align-items:center;gap:12px}
 .jdest .kmenu{min-width:260px}
 .jdest .kmenu .item .right{font-variant-numeric:tabular-nums}
 .jdest .jdchev{width:14px;height:14px;margin-left:-2px}
-.jfoot{display:flex;justify-content:flex-end;padding-top:var(--space-3)}
-.jnote{margin:var(--space-3) 0 0;font-size:var(--text-sm);color:var(--muted-foreground)}
-.jmore{all:unset;cursor:pointer;font-size:var(--text-sm);font-weight:600;color:var(--foreground);text-decoration:underline;text-underline-offset:3px;padding:var(--space-2) 0}
-@media (max-width:900px){.jhead{flex-wrap:wrap}.jact{margin-left:var(--j-indent);width:auto;justify-content:flex-start}.jsum{align-items:flex-start;text-align:left}}
 
 /* overlays inside the window */
 .win .overlay{position:absolute;inset:38px 0 0 0;border-radius:0}
@@ -766,6 +781,8 @@ details.panel>.inner{padding:4px 20px 20px;display:flex;flex-direction:column;ga
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
@@ -1083,47 +1100,68 @@ S['download-runtime-failed']={nav:'cat-video',label:'Download media · extra par
  ${downloadHeader('https://www.youtube.com/watch?v=8hP9D6kZseM')}
  <div class="alert err">${ic('alert')}<div><span>This site needs a small extra part to download its videos.</span></div></div>
  <button class="btn btn-primary">Download the extra part</button></div>`,layer:()=>`<div class="overlay open"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rtf-t">${dclose('download')}<div class="d-body"><h3 id="rtf-t">Some sites need a small extra download the first time</h3><div class="alert err">${ic('alert')}<div><span>The extra part could not be downloaded. Check your connection, then try again.</span></div></div></div><div class="d-foot"><button class="btn btn-outline" data-go="download">Not now</button><button class="btn btn-primary">Try again</button></div></div></div>`};
-/* Queue helpers. One row per job, the same for every tool: the tool's name, the files, the state, one action.
-   A job with several files opens to list them, each with its kind (photo, video, PDF, audio).
-   Problem and running files come first; the rest is summed up by state, so a job of 500 files stays short.
-   Finished: failed first, then done with skipped files, then done. */
-const jfile=(kind,name,size,delta,dcls='')=>`<div class="jfile"><span class="n">${ic(kind)}<span>${name}</span></span><span class="sz">${size}</span><span class="d ${dcls}">${delta}</span></div>`;
-const jrest=(text,delta,dcls='wait')=>`<div class="jfile rest"><span class="n"><span>${text}</span></span><span class="sz"></span><span class="d ${dcls}">${delta}</span></div>`;
+/* Queue helpers. One row per job, the same for every tool: tile, tool and source file, state, actions.
+   One list per section, columns shared by subgrid and sized by their content.
+   Results are listed under the tool (at most 3, then "and N more"); sources of a combining job fold under a toggle.
+   A job with several files opens to list them; finished jobs can be removed one by one. */
+const jfile=(kind,name,size,delta,dcls='')=>`<div class="qdrow"><span class="n">${ic(kind)}<span title="${name}">${mid(name)}</span></span><span class="sz">${size}</span><span class="d ${dcls}">${delta}</span></div>`;
+const jrest=(text,delta,dcls='wait')=>`<div class="qdrow rest"><span class="n"><span>${text}</span></span><span class="sz"></span><span class="d ${dcls}">${delta}</span></div>`;
 const mid=(n,max=36)=>{if(n.length<=max)return n;const d=n.lastIndexOf('.'),ext=d>0?n.slice(d):'',base=d>0?n.slice(0,d):n,k=max-ext.length-1,a=Math.ceil(k*.7);return base.slice(0,a)+'…'+base.slice(base.length-(k-a))+ext};
-const job=({id,icon,title,sub,src,sum,act='',open=false,prog='',files,fin=false,dest})=>{if(src){const [f,n=1]=src;sub=`<span class="jsub"><span class="jf" title="${f}">${mid(f)}</span>${n>1?`<span class="jm">and ${(n-1).toLocaleString('en')} more</span>`:''}</span>`}if(dest&&act===show)act=`<button class="btn btn-ghost btn-sm" title="${dest}">${ic('folder')}Show in folder</button>`;if(fin)act+=`<button class="btn btn-ghost btn-sm btn-icon jx" data-dismiss aria-label="Remove ${title} from the list" title="Remove from the list">${ic('x')}</button>`;const head=`<span class="st">${ic(icon)}</span><span class="jt"><b>${title}</b><span>${sub}</span></span><span class="jsum">${sum}</span>`;
- return `<div class="job"><div class="jhead">${files?`<button class="jtoggle" aria-expanded="${open}" aria-controls="${id}">${ic('chev','jchev')}${head}</button>`:`<div class="jtoggle static"><span class="jgap"></span>${head}</div>`}<div class="jact">${act}</div></div>${prog}${files?`<div class="jbody" id="${id}"${open?'':' hidden'}><div class="jfiles">${files}</div></div>`:''}</div>`};
-const bar=(label,pct,id='')=>`<div class="progress jprog" role="progressbar" aria-label="${label}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i${id?` id="${id}"`:''} style="width:${pct}%"></i></div>`;
+const qout=(kind,name,size)=>`<div class="qout">${ic(kind)}<span class="qn" title="${name}">${mid(name)}</span><span class="qsz">${size}</span></div>`;
+const qmoreOut=(kind,text)=>`<div class="qout more">${ic(kind)}<span class="qn">${text}</span></div>`;
+const qalert=(msg,actions)=>`<div class="qalert"><p>${msg}</p><div class="qarow">${actions}</div></div>`;
+const qdone=`<span class="s ok">${ic('check-circle')}Done</span>`;
+const qfail=`<span class="s err">${ic('alert')}Failed</span>`;
+const job=({id,icon,tile='',title,src,sub,badge='',state,act='',open=false,body='',fin=false,toggle=false})=>{
+ let line='';
+ if(src){const [f,n=1]=src;line=`<span class="qsub"><span class="qsrc" title="${f}">${mid(f)}</span>${n>1?`<span class="qmore">and ${(n-1).toLocaleString('en')} more</span>`:''}</span>`}
+ else if(sub){line=`<span class="qsub"><span class="qsrc" title="${sub}">${sub}</span></span>`}
+ const inner=`<span class="qttl"><b>${title}</b>${badge}${toggle?ic('chev','qchev'):''}</span>${line}`;
+ const titleEl=toggle?`<button class="qtitle jtoggle" type="button" aria-expanded="${open}" aria-controls="${id}">${inner}</button>`:`<span class="qtitle">${inner}</span>`;
+ const acts=`<span class="qacts">${act}${fin?`<button class="btn btn-ghost btn-sm btn-icon qx" data-dismiss aria-label="Remove ${title} from the list" title="Remove from the list">${ic('x')}</button>`:''}</span>`;
+ return `<div class="job"><span class="qtile ${tile}">${ic(icon,'lg')}</span>${titleEl}<span class="qstate">${state}</span>${acts}${body?`<div class="qbody">${body}</div>`:''}</div>`;
+};
+const bar=(label,pct,id='')=>`<div class="progress" role="progressbar" aria-label="${label}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i${id?` id="${id}"`:''} style="width:${pct}%"></i></div>`;
+const qins=(id,label,rows)=>`<button class="qins-t jtoggle" type="button" aria-expanded="false" aria-controls="${id}">${ic('chev')}${label}</button><div class="qins" id="${id}" hidden>${rows.map(([name,size])=>`<div class="qin"><span class="qsrc" title="${name}">${mid(name)}</span><span class="qsz">${size}</span></div>`).join('')}</div>`;
 const folders=(id,list)=>`<div class="kebab jdest"><button class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}">${ic('folder')}Show folders${ic('chev','jdchev')}</button><div class="menu kmenu" role="menu" id="${id}">${list.map(([f,n])=>`<div class="item" role="menuitem" tabindex="-1">${ic('folder')}<span>${f}</span><span class="right">${n}</span></div>`).join('')}</div></div>`;
-const cancel='<button class="btn btn-outline btn-sm">Cancel</button>',show=`<button class="btn btn-ghost btn-sm">${ic('folder')}Show in folder</button>`;
-S.queue={nav:'queue',label:'Queue',note:'<b>Queue.</b> Every job from every tool, in one list. In progress first; then finished, with failed jobs and jobs with skipped files on top. Each row says which tool, on which files, where it stands, and offers one action: Cancel, Show in folder or Retry. Done is plain text; only problems are coloured. Under the state, a second line only for a problem, the progress or a size gain. A finished job can be removed from the list one by one (its remove button shows on hover or focus), or all at once with Clear finished; its result stays in its folder. Show in folder opens where the results were saved (the folder shows on hover); when they are in several folders (saved next to originals from different places), Show folders lists them. Under the tool, one line only: the first file and "and N more" (full names on hover). Long names are cut in the middle, the extension stays. A format chosen in the tool goes in the title (Convert images to JPG); two formats are two jobs. Clicking the row or "and N more" opens the job: up to 5 files are all listed; beyond that, problem and running files come first and the rest is summed up by state. A job done with skipped files offers to retry only those files, as a new job (JOB-01 to JOB-06, MCP-04).',html:()=>`<div class="page">
+const cancel='<button class="btn btn-outline btn-sm">Cancel</button>';
+const show=dest=>`<button class="btn btn-ghost btn-sm"${dest?` title="${dest}"`:''}>${ic('folder')}Show in folder</button>`;
+const retry=`<button class="btn btn-outline btn-sm">${ic('retry')}Retry</button>`;
+S.queue={nav:'queue',label:'Queue',note:'<b>Queue.</b> Every job from every tool, in one list: In progress first, then Finished, with failed jobs and jobs with skipped files on top. Every row shares the same columns — tile, tool, state, actions — sized by their content and aligned by a subgrid, never a fixed width, so longer languages (French, German) never overlap. Done is normal text with only a green check; Failed is red with an alert icon and the tile stays neutral; Waiting (not "Queued") is grey with a clock; Cancelled is grey with a crossed circle and keeps its title in normal colour; running is Pine and shows a bold percentage with the time left. Green appears only on the check and on the size gained (151 MB → 81 MB, only −46% green). Results sit under the title without a box — file icon, name, size on the right — at most 3, then "and N more"; a combining job folds its sources under "N files merged". A failed job shows a short alert under the row: soft red background, thin red outline, message in normal text, left-aligned, then Retry (outline) and links together. Details always appears; "Report this problem" only for an unexpected error (no known error code, a crash, a missing part of the app); a known error shows its fix and Retry, without Report. Under the tool, one line only: the first file and "and N more" (full names on hover). Long names are cut in the middle, the extension stays. A format chosen in the tool goes in the title (Convert images to JPG); two formats are two jobs. A finished job can be removed one by one (its remove button shows on hover or focus), or all at once with Clear finished; its result stays in its folder. Show in folder opens where the results were saved (the folder shows on hover); when results are in several folders, Show folders lists them. Clicking the title or "and N more" opens a job with many files: up to 5 files are all listed; beyond that, problem and running files come first and the rest is summed up by state. A job done with skipped files offers to retry only those files, as a new job (JOB-01 to JOB-06, MCP-04).',html:()=>`<div class="page">
  <div class="ph"><h1>Queue</h1></div>
  <div>
- <section class="qsec" aria-labelledby="qs-run"><div class="qsec-h"><h2 id="qs-run">In progress</h2></div><div class="jobs">
-  ${job({icon:'film',title:'Compress video',src:['Family holiday in Portugal - full edit with music FINAL v3 (2).mov'],
-    sum:'<b><span id="qpt">42%</span></b><span>about 3 minutes left</span>',act:cancel,prog:bar('Compress video',42,'qp')})}
-  ${job({id:'j-conv',icon:'convert',title:'Convert images to JPG',src:['IMG_20260714_183522_HDR_PORTRAIT_edited.HEIC',120],
-    sum:'<b>64 of 120</b><span>about 2 minutes left</span>',act:cancel,prog:bar('Convert images to JPG',53),
-    files:jfile('image','IMG_4076.HEIC','','Converting','run')+jrest('64 photos','Done','')+jrest('55 photos','Waiting')})}
-  ${job({icon:'download',title:'Download media',sub:`How to build a stone wall that lasts <span class="badge ai">${ic('bot')}Assistant</span>`,
-    sum:'<b>Waiting</b><span>Starts after the others</span>',act:cancel})}
+ <section class="qsec" aria-labelledby="qs-run"><div class="qsec-h"><h2 id="qs-run">In progress</h2><span class="count">3</span></div><div class="qjobs">
+  ${job({icon:'film',tile:'run',title:'Compress video',src:['Family holiday in Portugal - full edit with music FINAL v3 (2).mov'],
+    state:`<span class="pct" id="qpt">42%</span><span class="qmute">about 3 minutes left</span>`,act:cancel,body:bar('Compress video',42,'qp')})}
+  ${job({id:'j-conv',toggle:true,icon:'convert',tile:'run',title:'Convert images to JPG',src:['IMG_20260714_183522_HDR_PORTRAIT_edited.HEIC',120],
+    state:`<span class="pct">53%</span><span class="qmute">about 2 minutes left</span>`,act:cancel,
+    body:`${bar('Convert images to JPG',53)}<div class="qdetails" id="j-conv" hidden>${jfile('image','IMG_4076.HEIC','','Converting','run')}${jrest('64 photos','Done','')}${jrest('55 photos','Waiting')}</div>`})}
+  ${job({icon:'download',title:'Download media',sub:'How to build a stone wall that lasts',badge:`<span class="badge ai">${ic('bot')}Assistant</span>`,
+    state:`<span class="s off">${ic('clock')}Waiting</span><span class="qmute">Starts after the others</span>`,act:cancel})}
  </div></section>
 
- <section class="qsec" id="qs-fin" aria-labelledby="qs-done"><div class="qsec-h"><h2 id="qs-done">Finished</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-clear>Clear finished</button></div><div class="jobs">
-  ${job({id:'j-merge',icon:'layers',title:'Merge PDF',src:['Contrat de location appartement Lyon 2026 signé.pdf',3],
-    sum:'<span class="bad">Failed</span><span>1 file has a password</span>',
-    act:`<button class="btn btn-outline btn-sm">${ic('retry')}Retry</button>`,fin:true,
-    files:jfile('file','Contrat de location appartement Lyon 2026 signé.pdf','Has a password','Failed','fail')+jfile('file','annex-a.pdf','','Not started','wait')+jfile('file','annex-b.pdf','','Not started','wait')})}
-  ${job({id:'j-meta',icon:'eye-off',title:'Remove personal details',src:['IMG_5101.jpg',2418],dest:'Pictures › Family › 2026 › Summer holidays in Portugal',
-    sum:'<span class="ok">Done</span><span class="skip">1 of 2,418 skipped</span>',act:show,fin:true,
-    files:jfile('film','VID_0231.MP4','Open in another app','Skipped','skip')+jfile('image','IMG_5101.jpg','','Done')+jfile('film','VID_0232.MOV','','Done')+jfile('image','IMG_5102.HEIC','','Done')+jrest('2,414 more files','Done','')+`<div class="jfoot"><button class="btn btn-outline btn-sm">${ic('retry')}Retry 1 skipped file</button></div>`})}
-  ${job({id:'j-img',icon:'image-pdf',title:'Images to PDF',src:['Scan_receipt_restaurant_team_offsite_june.jpg',3],dest:'Documents › Accounting › Expenses 2026 › Receipts',
-    sum:'<span class="ok">Done</span>',act:show,fin:true,
-    files:jfile('image','Scan_receipt_restaurant_team_offsite_june.jpg','','Page 1','wait')+jfile('image','receipt.png','','Page 2','wait')+jfile('image','page-3.HEIC','','Page 3','wait')})}
-  ${job({id:'j-pdf',icon:'shrink',title:'Compress PDF',src:['scan-contract.pdf',3],
-    sum:'<span class="ok">Done</span><span>24.6 MB → 9.5 MB</span>',act:folders('jd-pdf',[['Documents › Contracts','2 files'],['Downloads','1 file']]),fin:true,
-    files:jfile('file','scan-contract.pdf','18.4 MB → <b>6.0 MB</b>','−67%')+jfile('file','report-2026.pdf','4.9 MB → <b>2.4 MB</b>','−51%')+jfile('file','invoice-0921.pdf','1.3 MB → <b>1.1 MB</b>','−15%')})}
-  ${job({icon:'audio',title:'Extract audio',src:['interview.mp4'],dest:'Videos',sum:'<span class="ok">Done</span>',act:show,fin:true})}
-  ${job({icon:'scissors',title:'Split PDF',src:['report-2026.pdf'],dest:'Documents › Reports',sum:'<span class="ok">Done</span>',act:show,fin:true})}
+ <section class="qsec" id="qs-fin" aria-labelledby="qs-done"><div class="qsec-h"><h2 id="qs-done">Finished</h2><span class="count" id="qs-fin-count">9</span><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-clear>Clear finished</button></div><div class="qjobs">
+  ${job({icon:'layers',title:'Merge PDF',src:['Contrat de location appartement Lyon 2026 signé.pdf',3],state:qfail,fin:true,
+    body:`${qalert('Contrat de location appartement Lyon 2026 signé.pdf is protected by a password. Remove the password first, then try again.',`${retry}<button class="qlink jtoggle" type="button" aria-expanded="false" aria-controls="j-merge-details">Details</button>`)}<div class="qdetails" id="j-merge-details" hidden>${jfile('file','Contrat de location appartement Lyon 2026 signé.pdf','Has a password','Failed','fail')}${jfile('file','annex-a.pdf','','Not started','wait')}${jfile('file','annex-b.pdf','','Not started','wait')}</div>`})}
+  ${job({icon:'film',title:'Compress video',src:['Coding is Hard Until You Learn This.mp4'],state:qfail,fin:true,
+    body:qalert('This video is too long to reach this size at watchable quality. Trim it first, or choose Smaller.',`${retry}<button class="qlink">Details</button>`)})}
+  ${job({icon:'convert',title:'Convert video to MP4',src:['interview-raw-camera-2.mkv'],state:qfail,fin:true,
+    body:qalert('Something went wrong while converting this video. Try again; if it fails again, tell us.',`${retry}<button class="qlink">Report this problem</button><button class="qlink">Details</button>`)})}
+  ${job({icon:'eye-off',title:'Remove personal details',src:['IMG_5101.jpg',2418],state:`${qdone}<span class="qskip">1 of 2,418 skipped</span>`,
+    act:show('Pictures › Family › 2026 › Summer holidays in Portugal'),fin:true,
+    body:`<div class="qouts">${qout('image','IMG_5101-cleaned.jpg','1.8 MB')}${qout('film','VID_0232-cleaned.MOV','184 MB')}${qout('image','IMG_5102-cleaned.HEIC','2.1 MB')}${qmoreOut('file','and 2,414 more')}</div><div class="qskiprow">${ic('alert')}<span>VID_0231.MP4 skipped — it opens in another app.</span></div><div class="qfoot"><button class="btn btn-outline btn-sm">${ic('retry')}Retry 1 skipped file</button></div>`})}
+  ${job({icon:'image-pdf',title:'Images to PDF',src:['Scan_receipt_restaurant_team_offsite_june.jpg',3],state:qdone,
+    act:show('Documents › Accounting › Expenses 2026 › Receipts'),fin:true,
+    body:`<div class="qouts">${qout('file','Scan_receipt_restaurant_team_offsite_june.pdf','2.4 MB')}</div>${qins('j-img-ins','3 files merged',[['Scan_receipt_restaurant_team_offsite_june.jpg','1.1 MB'],['receipt.png','640 kB'],['page-3.HEIC','720 kB']])}`})}
+  ${job({icon:'shrink',title:'Compress PDF',src:['scan-contract.pdf',3],
+    state:`${qdone}<span class="qnum"><span class="qmute">24.6 MB → 9.5 MB</span> <span class="qgain">−61%</span></span>`,
+    act:folders('jd-pdf',[['Documents › Contracts','2 files'],['Downloads','1 file']]),fin:true,
+    body:`<div class="qouts">${qout('file','scan-contract-compressed.pdf','6.0 MB')}${qout('file','report-2026-compressed.pdf','2.4 MB')}${qout('file','invoice-0921-compressed.pdf','1.1 MB')}</div>`})}
+  ${job({icon:'audio',title:'Extract audio',src:['interview.mp4'],state:qdone,act:show('Videos'),fin:true,
+    body:`<div class="qouts">${qout('audio','interview.mp3','2.1 MB')}</div>`})}
+  ${job({icon:'scissors',title:'Split PDF',src:['report-2026.pdf'],state:qdone,act:show('Documents › Reports'),fin:true,
+    body:`<div class="qouts">${qout('file','report-2026-pages.pdf','1.2 MB')}</div>`})}
+  ${job({icon:'convert',title:'Convert video to MOV',src:['Coding is Hard Until You Learn This.mp4'],state:`<span class="s off">${ic('ban')}Cancelled</span>`,fin:true})}
  </div></section>
  </div></div>`};
 S['queue-empty']={nav:'queue',label:'Queue · empty',note:'<b>Empty queue.</b> What the queue says when nothing is running.',html:()=>`<div class="page"><div class="ph"><h1>Queue</h1></div><div class="qlist"><div class="empty"><div class="d-ico">${ic('list','lg')}</div><b>Nothing running</b><span>Jobs you start, and jobs your AI assistant starts, appear here.</span><button class="btn btn-outline" data-go="browse">Browse all tools</button></div></div></div>`};
@@ -1260,7 +1298,7 @@ function wire(root){
  $$('.check-box',root).forEach(c=>c.addEventListener('click',()=>{const on=c.classList.toggle('on');c.setAttribute('aria-checked',String(on));c.innerHTML=on?ic('check'):''}));
  $$('.radio-cards',root).forEach(g=>roving($$('.radio-card',g)));
  $$('.jdest',root).forEach(k=>{const b=$('button',k),close=()=>{k.classList.remove('open');b.setAttribute('aria-expanded','false')};b.addEventListener('click',e=>{e.stopPropagation();const o=!k.classList.contains('open');$$('.jdest.open',root).forEach(x=>{x.classList.remove('open');$('button',x).setAttribute('aria-expanded','false')});if(o){k.classList.add('open');b.setAttribute('aria-expanded','true');$('.item',k).focus()}});$$('.item',k).forEach(i=>i.addEventListener('click',close));k.addEventListener('keydown',e=>{const it=$$('.item',k),i=it.indexOf(document.activeElement);if(e.key==='Escape'){close();b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();it[(i+(e.key==='ArrowDown'?1:it.length-1))%it.length].focus()}else if(e.key==='Enter'&&i>-1){close();b.focus()}});document.addEventListener('click',e=>{if(!k.contains(e.target))close()})});
- const fin=$('#qs-fin',root);if(fin){const sync=()=>{if(!$$('.job',fin).length)fin.hidden=true};$$('[data-dismiss]',fin).forEach(b=>b.addEventListener('click',()=>{b.closest('.job').remove();sync()}));$('[data-clear]',fin).addEventListener('click',()=>{$$('.job',fin).forEach(j=>j.remove());sync()})}
+ const fin=$('#qs-fin',root);if(fin){const sync=()=>{const left=$$('.job',fin).length,c=$('#qs-fin-count',fin);if(c)c.textContent=left;if(!left)fin.hidden=true};$$('[data-dismiss]',fin).forEach(b=>b.addEventListener('click',()=>{b.closest('.job').remove();sync()}));$('[data-clear]',fin).addEventListener('click',()=>{$$('.job',fin).forEach(j=>j.remove());sync()})}
  $$('button.jtoggle',root).forEach(b=>b.addEventListener('click',()=>{const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(o));const body=document.getElementById(b.getAttribute('aria-controls'));if(body)body.hidden=!o}));
  $$('[data-go]',root).forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();go(b.dataset.go)}));
  $$('[data-theme-toggle]',root).forEach(b=>b.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('socle-screens-theme',next)}catch(e){}const g=$('#theme');$$('button',g).forEach(x=>{const on=x.dataset.v===next;x.classList.toggle('on',on);x.setAttribute('aria-checked',String(on))});go(current)}));

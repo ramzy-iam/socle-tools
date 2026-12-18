@@ -35,7 +35,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Foundations](00-foundations.md) | maintainer | FND-01 … FND-15 (15) |  |  |  |  |  |
 | [Get started](01-get-started.md) | everyone | START-01 … START-06, START-11 … START-15 (11) | START-07, START-10 |  |  |  | START-08, START-09 |
-| [Run and follow jobs](02-run-and-follow-jobs.md) | everyone | JOB-01 … JOB-06, JOB-09 … JOB-13 (11) | JOB-07, JOB-08 |  |  |  |  |
+| [Run and follow jobs](02-run-and-follow-jobs.md) | everyone | JOB-01 … JOB-06, JOB-09 … JOB-14 (12) | JOB-07, JOB-08 |  |  |  |  |
 | [Work with PDF and documents](03-pdf-and-documents.md) | everyone | PDF-01 … PDF-05 (5) | PDF-06 … PDF-09 (4) |  |  | PDF-10, PDF-11 |  |
 | [Work with images](04-images.md) | everyone | IMG-01, IMG-02, IMG-03 | IMG-04 |  | IMG-05 |  |  |
 | [Work with video and audio](05-video-and-audio.md) | everyone | MEDIA-01, MEDIA-02, MEDIA-03 | MEDIA-04, MEDIA-05, MEDIA-06 |  |  |  |  |

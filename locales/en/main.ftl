@@ -564,7 +564,7 @@ queue-details = Details
 queue-error-code = Code: { $code }
 queue-waiting = Waiting to start
 queue-working = Working
-queue-state-queued = Queued
+queue-state-queued = Waiting
 queue-state-done = Done
 queue-state-failed = Failed
 queue-state-skipped = Skipped
@@ -575,10 +575,7 @@ queue-time-left = { $count ->
   }
 queue-progress = { $percent }%
 queue-progress-label = { $tool } progress
-queue-outputs = { $count ->
-    [one] 1 result
-   *[other] { $count } results
-  }
+queue-size-gain = −{ $percent }%
 error-file-unreadable = Socle Tools could not read { $name }. Check that the file still opens, then try again.
 error-path-not-local = { $name } points to a device, not to a file in a folder. Choose a file from a folder, then try again.
 error-file-not-regular = { $name } is not a file Socle Tools can work on. Choose a file rather than a folder or a device.

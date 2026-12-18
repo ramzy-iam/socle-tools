@@ -1,7 +1,12 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import {
   AudioWaveform,
+  Ban,
   ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock,
   FileText,
   Film,
   FolderOpen,
@@ -11,13 +16,13 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import type { EngineError, FileKind, Job, JobItem, JobState } from '@/lib/api/api'
 import { findTool, isCompressingTool } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
 import { downloadDetail } from '@/lib/download-progress'
-import { errorArgs, errorMessageKey } from '@/lib/errors'
+import { errorArgs, errorMessageKey, isUnexpectedError } from '@/lib/errors'
 import { kindOfPath } from '@/lib/file-kind'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
@@ -36,7 +41,7 @@ interface JobRowProps {
   onRemove(job: Job): void
 }
 
-const VISIBLE_OUTPUTS = 5
+const VISIBLE_OUTPUTS = 3
 const VISIBLE_FILES = 5
 
 const KIND_ICONS: Record<FileKind, LucideIcon> = {
@@ -64,6 +69,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
   const toolName = tool ? t(tool.tool.nameKey) : job.toolId
   const ToolIcon = tool?.tool.icon ?? FileText
   const failedItems = job.items.filter((item) => item.state === 'failed')
+  const failure = job.state === 'failed' ? (job.error ?? failedItems[0]?.error ?? null) : null
   const doneWithSkipped = job.state === 'done' && job.skipped > 0
   const notices = job.items.filter((item): item is JobItem & { notice: EngineError } => item.notice !== null)
   const outputs = job.items.filter((item): item is JobItem & { output: string } => item.output !== null)
@@ -74,99 +80,91 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
   const downloadItem = job.toolId === 'download-video' ? first : undefined
   const finishing = downloadItem?.finishing === true
   const progress = job.items.find((item) => item.progress !== null)?.progress ?? null
-  const detail = detailOf(job, progress, downloadItem, failedItems, savedSizes(job), translator)
+  const detail = detailOf(job, progress, downloadItem, savedSizes(job), translator)
   const summary = summaryState(job, progress, finishing, t)
+  const SummaryIcon = summary.icon
   const expandable = job.items.length > 1
   const title = rowTitle(job, toolName, t)
   const downloadTitle = job.toolId === 'download-video' ? job.title : undefined
   const fullName = downloadTitle ?? (first ? fileName(first.path) : '')
   const shownName = downloadTitle ?? middleName(fullName)
 
-  const identity = (
+  const heading = (
     <>
-      <span
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-md',
-          tileTone(job, failedItems.length),
-        )}
-      >
-        <ToolIcon className="size-4" aria-hidden />
+      <span className="flex max-w-full min-w-0 items-center gap-1.5">
+        <b className="truncate text-[length:var(--text-md)] leading-snug font-semibold">{title}</b>
+        {expandable ? (
+          <ChevronRight
+            className={cn(
+              'size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out',
+              open && 'rotate-90',
+            )}
+            aria-hidden
+          />
+        ) : null}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <b className="block truncate font-semibold">{title}</b>
-        <span className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
-          <span className="min-w-0 truncate" title={fullName || undefined}>
-            {shownName}
-          </span>
-          {expandable ? (
-            <span className="shrink-0 font-medium group-hover:underline">
-              {t('queue-and-more', { count: job.items.length - 1 })}
-            </span>
-          ) : null}
+      <span className="flex max-w-full min-w-0 items-center gap-1 text-sm whitespace-nowrap text-muted-foreground">
+        <span className="min-w-0 truncate" title={fullName || undefined}>
+          {shownName}
         </span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5 text-sm tabular-nums">
-        <b className={cn('whitespace-nowrap', summary.tone)}>{summary.label}</b>
-        {detail ? <span className={cn('max-w-[34ch] text-right', detail.tone)}>{detail.text}</span> : null}
+        {expandable ? (
+          <span className="shrink-0 group-hover:underline">
+            {t('queue-and-more', { count: job.items.length - 1 })}
+          </span>
+        ) : null}
       </span>
     </>
   )
 
   return (
-    <li className="group/row border-t border-border first:border-t-0">
-      <div className="flex items-center gap-3 px-4 py-2">
-        {expandable ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={open ? bodyId : undefined}
-            onClick={() => setOpen((current) => !current)}
-            className="group flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    <li className="group/row col-span-full grid grid-cols-subgrid items-center gap-y-3 border-t border-border py-4 first:border-t-0">
+      <span className={cn('col-start-2 flex size-9 items-center justify-center rounded-md', tileTone(job))}>
+        <ToolIcon className="size-[18px]" aria-hidden />
+      </span>
+      {expandable ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+          onClick={() => setOpen((current) => !current)}
+          className="group col-start-3 -mx-1.5 flex min-w-0 flex-col items-start gap-0.5 rounded-md px-1.5 py-1 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {heading}
+        </button>
+      ) : (
+        <div className="col-start-3 flex min-w-0 flex-col items-start gap-0.5">{heading}</div>
+      )}
+      <span className="col-start-4 flex flex-col items-end gap-0.5 text-right text-sm whitespace-nowrap tabular-nums">
+        <span className={cn('inline-flex items-center gap-2', summary.tone)}>
+          {SummaryIcon ? (
+            <SummaryIcon className={cn('size-[15px] shrink-0', summary.iconTone)} aria-hidden />
+          ) : null}
+          {summary.label}
+        </span>
+        {detail}
+      </span>
+      <div className="col-start-5 flex items-center justify-end gap-0.5">
+        {active ? (
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => onCancel(job)}>
+            {t('queue-cancel')}
+          </Button>
+        ) : null}
+        {!active && job.state === 'done' && folders.length > 0 ? (
+          <RevealAction job={job} folders={folders} onReveal={onReveal} />
+        ) : null}
+        {!active ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('queue-remove', { title })}
+            title={t('queue-remove-hint')}
+            disabled={busy}
+            onClick={() => onRemove(job)}
+            className="shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 ease-out group-hover/row:opacity-100 group-focus-within/row:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
           >
-            <ChevronDown
-              className={cn(
-                'size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out',
-                !open && '-rotate-90',
-              )}
-              aria-hidden
-            />
-            {identity}
-          </button>
-        ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-3 p-2">
-            <span className="size-4 shrink-0" aria-hidden />
-            {identity}
-          </div>
-        )}
-        <div className="flex w-44 shrink-0 items-center justify-end gap-1">
-          {active ? (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => onCancel(job)}>
-              {t('queue-cancel')}
-            </Button>
-          ) : null}
-          {!active && job.state === 'failed' && failedItems.length > 0 ? (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => onRetry(job)}>
-              <RotateCcw className="size-4" aria-hidden />
-              {t('queue-retry')}
-            </Button>
-          ) : null}
-          {!active && job.state === 'done' && folders.length > 0 ? (
-            <RevealAction job={job} folders={folders} onReveal={onReveal} />
-          ) : null}
-          {!active ? (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('queue-remove', { title })}
-              title={t('queue-remove-hint')}
-              disabled={busy}
-              onClick={() => onRemove(job)}
-              className="shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 ease-out group-hover/row:opacity-100 group-focus-within/row:opacity-100 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
-            >
-              <X className="size-4" aria-hidden />
-            </Button>
-          ) : null}
-        </div>
+            <X className="size-4" aria-hidden />
+          </Button>
+        ) : null}
       </div>
 
       {active ? (
@@ -177,7 +175,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
           aria-valuemax={100}
           aria-valuenow={waiting || progress === null ? undefined : progress}
           aria-valuetext={progressText(waiting, progress, finishing, t)}
-          className="ms-22 me-4 mb-3 h-1.5 overflow-hidden rounded-full bg-secondary"
+          className="col-span-3 col-start-3 h-1.5 overflow-hidden rounded-full bg-secondary"
         >
           {waiting ? null : progress === null ? (
             <div className="queue-progress-indeterminate h-full w-1/3 rounded-full bg-primary" />
@@ -191,7 +189,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
       ) : null}
 
       {expandable && open ? (
-        <div id={bodyId} className="ms-22 pb-4 pe-4">
+        <div id={bodyId} className="col-span-3 col-start-3 min-w-0">
           <FileList items={job.items} skippedJob={doneWithSkipped} />
           {doneWithSkipped ? (
             <div className="flex justify-end pt-3">
@@ -204,21 +202,30 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
         </div>
       ) : null}
 
-      <div role="status" className="ms-22 pb-2 pe-4 text-sm">
-        {rowError ? (
-          <ul className="flex flex-col gap-1.5">
-            <li className="flex items-center gap-2 text-destructive-text">
-              <X className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 truncate">{describeError(rowError, t)}</span>
-            </li>
-          </ul>
-        ) : null}
-      </div>
+      {rowError ? (
+        <div
+          role="status"
+          className="col-span-3 col-start-3 flex items-center gap-2 text-sm text-destructive-text"
+        >
+          <X className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{describeError(rowError, t)}</span>
+        </div>
+      ) : null}
+
+      {failure ? (
+        <FailureAlert
+          error={failure}
+          name={firstItemName(job)}
+          canRetry={failedItems.length > 0}
+          busy={busy}
+          onRetry={() => onRetry(job)}
+        />
+      ) : null}
 
       {job.state === 'done' && outputs.length > 0 ? <OutputList items={outputs} /> : null}
 
       {notices.length > 0 ? (
-        <ul className="ms-22 flex flex-col gap-1.5 pb-3 pe-4 text-sm text-muted-foreground">
+        <ul className="col-span-3 col-start-3 flex flex-col gap-1.5 text-sm text-muted-foreground">
           {notices.map((item) => (
             <li key={item.path} className="flex items-start gap-2">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -227,32 +234,62 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
           ))}
         </ul>
       ) : null}
-
-      {job.state === 'failed' && job.error ? (
-        <div className="ms-22 pb-3 pe-4 text-sm">
-          <details>
-            <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-              {t('queue-details')}
-            </summary>
-            <pre className="mt-1.5 whitespace-pre-wrap font-mono text-xs text-muted-foreground">
-              {details(job.error, t)}
-            </pre>
-          </details>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-1"
-            onClick={() => {
-              void openReport(job.error?.code)
-            }}
-          >
-            {t('queue-report')}
-          </Button>
-        </div>
-      ) : null}
     </li>
   )
 }
+
+// A failed job: its message in normal text, then what the user can do. Report only for an
+// unexpected error; a known one already says how to fix it (JOB-05).
+function FailureAlert({
+  error,
+  name,
+  canRetry,
+  busy,
+  onRetry,
+}: {
+  error: EngineError
+  name: string | undefined
+  canRetry: boolean
+  busy: boolean
+  onRetry(): void
+}) {
+  const { t } = useFluent()
+  return (
+    <div className="col-span-3 col-start-3 flex flex-col gap-3 rounded-md bg-destructive/6 px-4 py-3.5 ring-1 ring-destructive/25 ring-inset">
+      <p className="text-base leading-normal text-foreground">{describeError(error, t, name)}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {canRetry ? (
+          <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>
+            <RotateCcw className="size-4" aria-hidden />
+            {t('queue-retry')}
+          </Button>
+        ) : null}
+        {isUnexpectedError(error.code) ? (
+          <button
+            type="button"
+            className={LINK}
+            onClick={() => {
+              void openReport(error.code)
+            }}
+          >
+            {t('queue-report')}
+          </button>
+        ) : null}
+        <details className="text-sm open:basis-full">
+          <summary className={cn(LINK, 'w-fit cursor-pointer list-none select-none')}>
+            {t('queue-details')}
+          </summary>
+          <pre className="mt-1.5 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
+            {details(error, t)}
+          </pre>
+        </details>
+      </div>
+    </div>
+  )
+}
+
+const LINK =
+  'rounded-sm text-sm font-medium text-muted-foreground underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 function RevealAction({
   job,
@@ -380,41 +417,45 @@ function FileList({ items, skippedJob }: { items: readonly JobItem[]; skippedJob
 function OutputList({ items }: { items: (JobItem & { output: string })[] }) {
   const translator = useFluent()
   const { t } = translator
+  const [showAll, setShowAll] = useState(false)
   const rows = items.flatMap((item) => item.outputs.map((output) => ({ item, output })))
-  const list = (
-    <ul className="flex flex-col gap-1.5">
-      {rows.map(({ item, output }) => (
-        <li key={output.path} className="flex flex-col gap-0.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate">{fileName(output.path)}</span>
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {output.size === null ? '' : formatBytes(output.size, translator)}
-            </span>
-          </div>
-          {output.keptOriginal ? (
-            <span className="text-xs text-muted-foreground">{t('queue-item-kept-original')}</span>
-          ) : null}
-          {item.largerThanOriginal ? (
-            <span className="text-xs text-muted-foreground">{t('queue-item-larger-than-original')}</span>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  )
+  const shown = showAll ? rows : rows.slice(0, VISIBLE_OUTPUTS)
+  const hidden = rows.length - shown.length
 
   return (
-    <div className="ms-22 pb-3 pe-4 text-sm">
-      {rows.length > VISIBLE_OUTPUTS ? (
-        <details>
-          <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-            {t('queue-outputs', { count: rows.length })}
-          </summary>
-          <div className="mt-1.5">{list}</div>
-        </details>
-      ) : (
-        list
-      )}
-    </div>
+    <ul className="col-span-3 col-start-3 flex min-w-0 flex-col text-sm">
+      {shown.map(({ item, output }) => {
+        const KindIcon = KIND_ICONS[kindOfPath(output.path)]
+        return (
+          <li key={output.path} className="flex flex-col gap-0.5 py-1">
+            <div className="flex items-center gap-2.5">
+              <KindIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate font-medium" title={fileName(output.path)}>
+                {fileName(output.path)}
+              </span>
+              <span className="shrink-0 text-muted-foreground tabular-nums">
+                {output.size === null ? '' : formatBytes(output.size, translator)}
+              </span>
+            </div>
+            {output.keptOriginal ? (
+              <span className="ps-6.5 text-xs text-muted-foreground">{t('queue-item-kept-original')}</span>
+            ) : null}
+            {item.largerThanOriginal ? (
+              <span className="ps-6.5 text-xs text-muted-foreground">
+                {t('queue-item-larger-than-original')}
+              </span>
+            ) : null}
+          </li>
+        )
+      })}
+      {hidden > 0 ? (
+        <li className="py-1 ps-6.5">
+          <button type="button" className={LINK} onClick={() => setShowAll(true)}>
+            {t('queue-and-more', { count: hidden })}
+          </button>
+        </li>
+      ) : null}
+    </ul>
   )
 }
 
@@ -451,82 +492,95 @@ function grouped(items: readonly JobItem[]): { state: JobState; count: number }[
   })).filter((group) => group.count > 0)
 }
 
-function summaryState(
-  job: Job,
-  progress: number | null,
-  finishing: boolean,
-  t: Translator['t'],
-): { label: string; tone: string } {
-  if (job.state === 'queued') {
-    return { label: t('queue-state-queued'), tone: 'font-semibold text-foreground' }
-  }
-  if (job.state === 'running') {
-    if (finishing) {
-      return { label: t('download-finishing'), tone: 'font-semibold text-foreground' }
-    }
-    const label = progress === null ? t('queue-working') : t('queue-progress', { percent: progress })
-    return { label, tone: 'font-semibold text-foreground' }
-  }
-  if (job.state === 'failed') {
-    return { label: t('queue-state-failed'), tone: 'font-semibold text-destructive-text' }
-  }
-  if (job.state === 'cancelled') {
-    return { label: t('queue-state-cancelled'), tone: 'font-medium text-muted-foreground' }
-  }
-  return { label: t('queue-state-done'), tone: 'font-semibold text-foreground' }
+interface Summary {
+  label: string
+  tone: string
+  icon: LucideIcon | null
+  iconTone?: string
 }
 
+function summaryState(job: Job, progress: number | null, finishing: boolean, t: Translator['t']): Summary {
+  if (job.state === 'queued') {
+    return { label: t('queue-state-queued'), tone: 'font-medium text-muted-foreground', icon: Clock }
+  }
+  if (job.state === 'running') {
+    const tone = 'text-[length:var(--text-md)] font-bold text-foreground'
+    if (finishing) {
+      return { label: t('download-finishing'), tone, icon: null }
+    }
+    const label = progress === null ? t('queue-working') : t('queue-progress', { percent: progress })
+    return { label, tone, icon: null }
+  }
+  if (job.state === 'failed') {
+    return { label: t('queue-state-failed'), tone: 'font-semibold text-destructive-text', icon: CircleAlert }
+  }
+  if (job.state === 'cancelled') {
+    return { label: t('queue-state-cancelled'), tone: 'font-medium text-muted-foreground', icon: Ban }
+  }
+  return {
+    label: t('queue-state-done'),
+    tone: 'font-semibold text-foreground',
+    icon: CircleCheck,
+    iconTone: 'text-success',
+  }
+}
+
+// The second line under the state: the time left, the files skipped or the size gained.
+// A failure has none: its message sits in the alert under the row.
 function detailOf(
   job: Job,
   progress: number | null,
   downloadItem: JobItem | undefined,
-  failedItems: readonly JobItem[],
   gain: { before: number; after: number } | null,
   translator: Translator,
-): { text: string; tone: string } | null {
+): ReactNode {
   const { t } = translator
   if (job.state === 'running') {
-    if (job.toolId === 'download-video') {
-      const detail = downloadDetail(downloadItem, translator)
-      return detail ? { text: detail, tone: 'text-muted-foreground' } : null
-    }
-    if (progress !== null) {
-      const minutes = remainingMinutes(job)
-      if (minutes === null) {
-        return null
-      }
-      return { text: t('queue-time-left', { count: minutes }), tone: 'text-muted-foreground' }
-    }
-    return null
-  }
-  if (job.state === 'failed') {
-    const error = job.error ?? failedItems[0]?.error ?? null
-    if (!error) {
-      return null
-    }
-    return { text: describeError(error, t, firstItemName(job)), tone: 'text-destructive-text' }
+    const text = runningDetail(job, progress, downloadItem, translator)
+    return text ? <span className="text-muted-foreground">{text}</span> : null
   }
   if (job.state === 'done' && job.skipped > 0) {
-    return {
-      text: t('queue-files-skipped', { skipped: job.skipped, total: job.items.length }),
-      tone: 'text-warning-text',
-    }
+    return (
+      <span className="text-warning-text">
+        {t('queue-files-skipped', { skipped: job.skipped, total: job.items.length })}
+      </span>
+    )
   }
   if (job.state === 'done' && gain) {
-    return {
-      text: `${formatBytes(gain.before, translator)} → ${formatBytes(gain.after, translator)}`,
-      tone: 'font-medium text-success-text',
-    }
+    const percent = Math.round((1 - gain.after / gain.before) * 100)
+    return (
+      <span className="flex items-center gap-1.5">
+        <span className="text-muted-foreground">
+          {formatBytes(gain.before, translator)} → {formatBytes(gain.after, translator)}
+        </span>
+        {percent > 0 ? (
+          <span className="font-bold text-success-text">{t('queue-size-gain', { percent })}</span>
+        ) : null}
+      </span>
+    )
   }
   return null
 }
 
-function tileTone(job: Job, failed: number): string {
-  if (job.state === 'failed') {
-    return 'bg-destructive/12 text-destructive-text'
+function runningDetail(
+  job: Job,
+  progress: number | null,
+  downloadItem: JobItem | undefined,
+  translator: Translator,
+): string | null {
+  if (job.toolId === 'download-video') {
+    return downloadDetail(downloadItem, translator)
   }
-  if (failed > 0) {
-    return 'bg-warning/15 text-warning-text'
+  if (progress === null) {
+    return null
+  }
+  const minutes = remainingMinutes(job)
+  return minutes === null ? null : translator.t('queue-time-left', { count: minutes })
+}
+
+function tileTone(job: Job): string {
+  if (job.state === 'running') {
+    return 'bg-primary-soft text-primary-soft-foreground'
   }
   return 'bg-surface-sunken text-muted-foreground'
 }
