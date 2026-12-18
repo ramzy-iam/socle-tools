@@ -1,21 +1,21 @@
 import { create } from 'zustand'
 
-// Decided once per run, after the settings are read: the first launch goes to the welcome instead.
+// Plays once per run, after the settings are read, the first launch included: the welcome follows it.
 type SplashPhase = 'pending' | 'playing' | 'done'
 
 interface SplashState {
   phase: SplashPhase
-  begin(welcomeSeen: boolean): void
+  begin(): void
   finish(): void
 }
 
 export const useSplashStore = create<SplashState>((set, get) => ({
   phase: 'pending',
-  begin(welcomeSeen) {
+  begin() {
     if (get().phase !== 'pending') {
       return
     }
-    set({ phase: welcomeSeen ? 'playing' : 'done' })
+    set({ phase: 'playing' })
   },
   finish() {
     set({ phase: 'done' })

@@ -422,7 +422,6 @@ welcome-promise-originals = Les originaux ne sont jamais modifiés
 welcome-promise-offline = Fonctionne hors ligne, sans compte
 welcome-get-started = Commencer
 welcome-drop-hint = ou déposez des fichiers n'importe où
-welcome-replay = Rejouer
 welcome-animation-alt = La marque Socle : le bloc tombe et la pierre angulaire rose monte pour le soutenir
 language-trigger = Langue : { $language }
 language-menu = Langue
