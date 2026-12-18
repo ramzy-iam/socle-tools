@@ -29,6 +29,7 @@ import { TOOLS, operationOf } from '@/lib/catalog'
 const { commands, events } = vi.hoisted(() => ({
   commands: {
     app_version: vi.fn(),
+    open_project_page: vi.fn(),
     list_tools: vi.fn(),
     classify_files: vi.fn(),
     count_pdf_pages: vi.fn(),
@@ -102,6 +103,7 @@ const USED_COMMANDS = [
   'get_storage_usage',
   'clear_storage',
   'free_up_space',
+  'open_project_page',
 ] as const
 
 beforeEach(() => {
@@ -1226,12 +1228,14 @@ describe('JOB-09: the storage commands go through Rust', () => {
 })
 
 describe('the mock keeps answering everything the backend does not do yet', () => {
-  it('reaches the mock for a command the backend does not have', async () => {
+  it('opens a project page through the backend, which accepts only the project addresses', async () => {
     const api = createTauriApi(createMockApi())
-    commands.list_tools.mockClear()
+    commands.open_project_page.mockResolvedValue(null)
 
-    await expect(api.open_external('https://example.com')).resolves.toBeUndefined()
-    expect(commands.list_tools).not.toHaveBeenCalled()
+    await api.open_external('https://github.com/ramzy-iam/socle-tools/releases/latest')
+    expect(commands.open_project_page).toHaveBeenCalledWith(
+      'https://github.com/ramzy-iam/socle-tools/releases/latest',
+    )
   })
 
   it('is the api in the browser and the Tauri api inside the app', () => {
