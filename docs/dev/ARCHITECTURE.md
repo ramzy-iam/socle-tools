@@ -653,7 +653,7 @@ The portable `.zip` version keeps all of these next to the executable.
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | On every pull request, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check, build. Runs in two stages (below) and keeps each system's installers as artifacts for 7 days, to try a pull request by hand |
+| `ci.yml` | On pull requests, on Windows, macOS and Linux: `cargo fmt`, `clippy`, engine tests on fixtures, interface type check and tests, licence check (`pnpm check-licenses`: `cargo-deny` and the npm packages), locale check. Runs in two stages (below). On `dev`, and when run by hand on any branch, it also builds each system's installers and keeps them as artifacts for 7 days, to try by hand |
 | `deps.yml` | Run by hand. Builds FFmpeg (configuration from section 8) and qpdf per target, publishes them to a `deps-<date>` release with SHA-256 sums, together with their source archives and build scripts (section 8), and opens a pull request pinning them in `deps/sidecars.json`. PDFium is not built here: it is downloaded prebuilt and pinned in `deps/libraries.json` (section 8) |
 | `yt-dlp-watch.yml` | Watches yt-dlp releases, verifies and tests them, publishes a new signed manifest |
 | `release.yml` | On a version tag `v<version>` matching `package.json`: on Windows x64, macOS Apple Silicon, macOS Intel and Linux x64 (Ubuntu 22.04, the oldest supported), sets up like `ci.yml`, fetches the verified sidecars and PDFium, builds with `pnpm build` (`tauri.build.conf.json`: notices and `externalBin`), checks that the sidecars run from the build and that each installer stays under 100 MB (PLAN §9), then publishes a GitHub release with the installers, `SHA256SUMS`, `THIRD_PARTY_LICENSES.txt` and the notes in `.github/release-notes.md` (how to open an unsigned build, link to the sidecars' sources). The build adds `tauri.updater.conf.json`, so it also makes the update packages (the NSIS installer, the AppImage and the macOS app as `.app.tar.gz`), each signed with the updater key (`docs/dev/UPDATER-KEY.md`, secrets `TAURI_SIGNING_PRIVATE_KEY` and its password); `scripts/updater-manifest.js` then writes `latest.json` (version, and for each target the package address, signature and size) and replaces it on the fixed `updates` release, the address the app checks. Started by hand (`workflow_dispatch`), it builds and checks the same installers and keeps them as artifacts of the run, without a tag or a release, to try them on each system first. Later: signing (SignPath, Apple notarisation, DIST-03), lean update packages (UPD-02), mirrors |
@@ -666,6 +666,8 @@ The repository is public, so GitHub's standard runners cost nothing; the aim is 
 
 - **Two stages.** A quick job on Linux runs `cargo fmt --check`, `clippy`, the TypeScript type check, lint and the locale check (one to two minutes). The tests and builds on Windows, macOS and Linux start only if it passes.
 - **Caches.** `Swatinem/rust-cache` for Cargo builds and the pnpm store cache through `actions/setup-node`, keyed on the lock files; verified sidecars are cached by their SHA-256.
+- **Drafts run the quick job only.** Pull requests are opened as drafts; each push to a draft runs the quick job. Marking it ready for review runs the three systems; GitHub never merges a draft, so that check always runs before a merge.
+- **Installers only where they are tried.** Pull requests run `pnpm check` without building installers. Pushes to `dev` build them, and `ci` can be run by hand on any branch (Run workflow) to get them before a merge.
 - **Documentation-only changes skip the builds.** A pull request that changes only Markdown files (`**/*.md`, `docs/dev/backlog/**`) runs the quick job alone. A last job, `ci`, passes when the quick job passed and the builds passed or were skipped; it is the only check branch protection requires, so such a pull request can still merge.
 - **Superseded runs are cancelled.** A new push to the same pull request cancels the run in progress (`concurrency` with `cancel-in-progress`).
 - **One setup for every job.** `.github/actions/setup` installs the Linux packages, Node.js, pnpm and Rust, and builds libheif through vcpkg at the commit pinned in `deps/sources.sh` (static, libde265 and dav1d, no x265), as on a Windows development computer; vcpkg's built packages are cached by that commit and the triplet.
@@ -688,11 +690,12 @@ The repository is public, so GitHub's standard runners cost nothing; the aim is 
 
 ### Checking the three systems
 
-Development happens mostly on one system (the maintainer's is Windows). CI builds and tests the same code on Windows, macOS and Linux for every pull request, but it does not see how the interface looks, and `tauri-driver` has no macOS support, so end-to-end tests run on Windows and Linux only.
+Development happens mostly on one system (the maintainer's is Windows). CI tests the same code on Windows, macOS and Linux for every pull request ready for review, but it does not see how the interface looks, and `tauri-driver` has no macOS support, so end-to-end tests run on Windows and Linux only.
 
 | When | Check | How |
 | --- | --- | --- |
-| Every pull request | Build, Rust and interface tests on the three systems | CI |
+| Every pull request ready for review | Rust and interface tests on the three systems | CI |
+| Every merge into `dev`, or by hand on a branch | Installers of the three systems | CI (artifacts, 7 days) |
 | Interface changes, from time to time | The Linux build looks and behaves like the Windows one | The AppImage built by CI, opened in WSL2 (WSLg) on Windows 11, or on a Linux computer |
 | Before every release | The macOS build: Welcome, Home, one tool of each family, Queue, Settings, AI assistants, light and dark, drag and drop, Cmd shortcuts | A real Mac (borrowed, rented in the cloud, or a tester), from the release candidate built by CI |
 | Before every release | The Windows and Linux installers install, start, update and uninstall cleanly | The installers built by CI |

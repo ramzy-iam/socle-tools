@@ -191,6 +191,7 @@ The principles are in `AGENTS.md` (Writing code); this section holds the concret
 
 ### Pull requests
 
+- **Open it as a draft** (`gh pr create --draft`): while it is a draft, each push runs only the quick checks. Mark it ready for review when the work is finished; that runs `pnpm check` on Windows, macOS and Linux, and GitHub does not merge a draft. Pull requests carry no installers; to try a branch by hand, run `ci` on it from the Actions tab (Run workflow).
 - **One story = one pull request** (backlog rule). Title in Conventional Commits form with the story id, since it becomes the squash commit: `<type>(<area>): <ID> <story title>`, for example `feat(pdf): PDF-03 Compress a PDF`.
 - The description is written as `AGENTS.md` asks (Pull requests). It also links the story, says how each acceptance criterion is checked (test name or manual step), shows light and dark screenshots for interface changes, and names the documents updated.
 - When work starts, the story's `Status:` line changes to `in progress` in the same branch; the pull request sets it to `done`.

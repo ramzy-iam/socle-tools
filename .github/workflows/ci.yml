@@ -1,15 +1,20 @@
-# Checks every pull request on Windows, macOS and Linux (docs/dev/ARCHITECTURE.md §14). A quick
-# job on Linux runs the fast checks first; the full `pnpm check` and an installer build on the
-# three systems start only if it passes, and are skipped when a pull request changes only Markdown.
+# Checks pull requests on Windows, macOS and Linux (docs/dev/ARCHITECTURE.md §14). A quick job on
+# Linux runs the fast checks on every push. The full `pnpm check` on the three systems starts only
+# when it passes and the pull request is ready for review (not a draft), and is skipped when a pull
+# request changes only Markdown. Installers are built on dev, or by hand for any branch (Run workflow).
 # The `ci` job sums them up: it is the one check branch protection requires.
 
 name: ci
 
 on:
   pull_request:
-  # Runs on dev too, so that pull requests start from its caches.
+    # ready_for_review: a draft turned ready runs the full check.
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Runs on dev too, so that pull requests start from its caches, and builds the installers there.
   push:
     branches: [dev]
+  # Builds the installers of any branch, to try it by hand before it merges.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,7 +64,9 @@ jobs:
 
   build:
     needs: quick
-    if: needs.quick.outputs.docs-only != 'true'
+    # A draft runs the quick job only; GitHub does not merge a draft, so the full check always runs
+    # before a merge.
+    if: needs.quick.outputs.docs-only != 'true' && !github.event.pull_request.draft
     strategy:
       fail-fast: false
       matrix:
@@ -79,10 +86,13 @@ jobs:
           key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deps/sidecars.json', 'deps/libraries.json') }}
       - run: pnpm fetch-deps
       - run: pnpm check
-      - run: pnpm build
+      - name: Build the installers
+        if: github.event_name != 'pull_request'
+        run: pnpm build
       # The installers of each system, for trying a pull request by hand (ARCHITECTURE §15): the
       # AppImage or .deb in WSLg or on a Linux computer, the disk image on a Mac, the installers on Windows.
       - name: Keep the installers
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: socle-tools-${{ runner.os }}
