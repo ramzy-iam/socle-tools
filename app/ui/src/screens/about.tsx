@@ -1,15 +1,21 @@
-import { CircleAlert, FolderOpen } from 'lucide-react'
+import { CircleAlert, CircleArrowDown, CircleCheck, FolderOpen, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
 import { EmailReportLink } from '@/components/email-report-link'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/cn'
 import { api } from '@/lib/api/api'
 import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
 import { openReport, REPOSITORY_URL } from '@/lib/report'
 import { useAppUpdateStore } from '@/lib/stores/app-update'
 import { useResolvedTheme } from '@/lib/theme'
+
+type UpdateResult = { kind: 'latest' } | { kind: 'found'; version: string } | { kind: 'error'; code: string }
+
+const LINK =
+  'rounded-sm underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 export function AboutScreen() {
   const { t } = useFluent()
@@ -19,9 +25,7 @@ export function AboutScreen() {
   const [downloadSupport, setDownloadSupport] = useState<string | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [checkingUpdate, setCheckingUpdate] = useState(false)
-  const [updateResult, setUpdateResult] = useState<
-    { kind: 'latest' } | { kind: 'found'; version: string } | { kind: 'error'; code: string } | null
-  >(null)
+  const [updateResult, setUpdateResult] = useState<UpdateResult | null>(null)
   const openUpdateDialog = useAppUpdateStore((state) => state.openDialog)
 
   useEffect(() => {
@@ -95,63 +99,50 @@ export function AboutScreen() {
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
-        <div className="flex flex-wrap items-center gap-3.5">
-          <img src={lockup} alt={t('app-name')} className="h-[26px] w-auto" />
-          {version !== null ? (
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-              {t('about-version', { version })}
-            </span>
-          ) : null}
-        </div>
-        {downloadSupport !== null ? (
-          <p className="text-sm text-muted-foreground">
-            {t('about-download-support', { version: downloadSupport })}
-          </p>
-        ) : null}
-        <p className="text-muted-foreground">{t('about-licence')}</p>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" size="sm" onClick={() => void openLicences()}>
-            {t('about-third-party-licences')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              void api.open_external(REPOSITORY_URL)
-            }}
-          >
-            {t('about-source-code')}
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <img src={lockup} alt={t('app-name')} className="h-[26px] w-fit" />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            {version !== null ? (
+              <b className="text-[length:var(--text-md)] font-semibold">{t('about-version', { version })}</b>
+            ) : null}
+            <UpdateStatus result={updateResult} onSee={openUpdateDialog} />
+          </div>
           <Button
             variant="outline"
             size="sm"
             disabled={checkingUpdate}
             onClick={() => void checkForUpdates()}
           >
-            {t('update-check')}
+            {checkingUpdate ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <RefreshCw className="size-4" aria-hidden />
+            )}
+            {checkingUpdate ? t('update-checking') : t('update-check')}
           </Button>
         </div>
-        {updateResult?.kind === 'latest' ? (
-          <p role="status" className="text-sm text-success-text">
-            {t('update-latest')}
+        <div className="-mx-5 h-px bg-border" />
+        {downloadSupport !== null ? (
+          <p className="text-sm text-muted-foreground">
+            {t('about-download-support', { version: downloadSupport })}
           </p>
         ) : null}
-        {updateResult?.kind === 'found' ? (
+        <p className="text-muted-foreground">{t('about-licence')}</p>
+        <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
+          <button type="button" className={LINK} onClick={() => void openLicences()}>
+            {t('about-third-party-licences')}
+          </button>
+          <span aria-hidden>·</span>
           <button
             type="button"
-            onClick={openUpdateDialog}
-            className="text-start text-sm text-primary underline-offset-4 hover:underline"
+            className={LINK}
+            onClick={() => {
+              void api.open_external(REPOSITORY_URL)
+            }}
           >
-            {t('update-found', { version: updateResult.version })}
+            {t('about-source-code')}
           </button>
-        ) : null}
-        {updateResult?.kind === 'error' ? (
-          <p role="alert" className="text-sm text-destructive-text">
-            {t(errorMessageKey(updateResult.code))}
-          </p>
-        ) : null}
+        </div>
         {licenceError ? (
           <p role="alert" className="text-sm text-destructive-text">
             {t(errorMessageKey(licenceError))}
@@ -205,5 +196,38 @@ export function AboutScreen() {
         ) : null}
       </section>
     </div>
+  )
+}
+
+// The line under the version: what the last check found, nothing before a check.
+function UpdateStatus({ result, onSee }: { result: UpdateResult | null; onSee(): void }) {
+  const { t } = useFluent()
+  if (result === null) {
+    return null
+  }
+  if (result.kind === 'latest') {
+    return (
+      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />
+        {t('update-latest')}
+      </p>
+    )
+  }
+  if (result.kind === 'found') {
+    return (
+      <p role="status" className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <CircleArrowDown className="size-4 shrink-0 text-primary" aria-hidden />
+        {t('update-found', { version: result.version })}
+        <button type="button" className={cn(LINK, 'font-normal text-muted-foreground')} onClick={onSee}>
+          {t('update-see')}
+        </button>
+      </p>
+    )
+  }
+  return (
+    <p role="alert" className="flex items-center gap-2 text-sm text-destructive-text">
+      <CircleAlert className="size-4 shrink-0" aria-hidden />
+      {t(errorMessageKey(result.code))}
+    </p>
   )
 }

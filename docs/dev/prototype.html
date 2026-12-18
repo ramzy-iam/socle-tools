@@ -578,6 +578,10 @@ details.panel>.inner{padding:4px 20px 20px;display:flex;flex-direction:column;ga
 .about-head{display:flex;align-items:center;gap:14px}
 .about-mail{margin:-6px 0 0;font-size:var(--text-sm);color:var(--muted-foreground)}.about-mail .qlink,.qmail .qlink{padding:0}
 .qmail{flex-basis:100%;font-size:var(--text-sm);color:var(--muted-foreground)}
+.about-ver{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.about-ver>div{display:flex;flex-direction:column;gap:2px}.about-ver b{font-size:var(--text-md);font-weight:600}
+.about-st{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--muted-foreground)}.about-st .icon{color:var(--success)}.about-st[hidden]{display:none}
+.about-sep{height:1px;background:var(--border);margin:0 -20px}
+.about-links{display:flex;align-items:center;gap:10px;font-size:var(--text-sm);color:var(--muted-foreground)}
 .about-head svg{height:26px}.about-head .block,.about-head .word{fill:var(--logo-block)}.about-head .corner{fill:var(--highlight-brand)}
 
 /* Settings */
@@ -1235,11 +1239,15 @@ S.storage={nav:'settings',label:'Storage',note:'<b>Storage.</b> What the app kee
   <div class="panel"><h2>Essential</h2><div class="store" style="border-top:0"><span class="sw" style="background:var(--pine-700)"></span><div class="t"><b>Socle Tools, its tools and your settings</b><span>Everything the app needs to work. Removed only when you uninstall it.</span></div><span class="size">169 MB</span><span class="lockd">${ic('lock')}Kept</span></div></div>
  </div></div></div>`};
 S['storage-confirm']={nav:'settings',label:'Storage · free up',note:'<b>Free up, confirmed.</b> Clearing all that can be freed asks first; your files and results are never touched (JOB-09).',base:'storage',layer:()=>`<div class="overlay open"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="st-t">${dclose('storage')}<div class="d-body"><h3 id="st-t">Free up 143 MB?</h3><p>Temporary files, logs, job history, assistant activity and downloaded components will be deleted. Your files and results are never touched. Components download again only if a tool needs them.</p></div><div class="d-foot"><button class="btn btn-outline" data-go="storage">Cancel</button><button class="btn btn-primary">Free up</button></div></div></div>`};
-S.about={nav:'settings',label:'About',note:'<b>About.</b> Under Report a problem, “No GitHub account? Send by email” opens the email app with the same prefilled fields (FEED-05). Version, licences, and “Report a problem”: a prefilled GitHub issue, nothing sent without you. The technical logs open from here (FEED-04).',html:()=>`<div class="page"><div class="ph"><h1>Settings</h1></div><div class="settings">
+S.about={nav:'settings',label:'About',note:'<b>About.</b> The version line carries the one button of the card, Check for updates; its result shows under the version (latest, a new version with See, or the error). Licences and source code are links. Under Report a problem, “No GitHub account? Send by email” opens the email app with the same prefilled fields (FEED-05). Version, licences, and “Report a problem”: a prefilled GitHub issue, nothing sent without you. The technical logs open from here (FEED-04).',html:()=>`<div class="page"><div class="ph"><h1>Settings</h1></div><div class="settings">
  <div class="snav"><button data-go="settings">General</button><button data-go="assistants">AI assistants</button><button data-go="storage">Storage</button><button class="on" data-go="about">About</button></div>
  <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-  <div class="panel"><div class="about-head"><span>${LOCK}</span><span class="badge">Version 0.1.0</span></div><p style="margin:0;color:var(--muted-foreground)">Free and open source software under the GPL-3.0. Made by Socle.</p>
-   <div class="row"><button class="btn btn-outline btn-sm">Third-party licences</button><button class="btn btn-ghost btn-sm">Source code</button></div></div>
+  <div class="panel"><div class="about-head"><span>${LOCK}</span></div>
+   <div class="about-ver"><div><b>Version 0.1.0</b><span class="about-st" id="about-st" hidden>${ic('check-circle')}You have the latest version.</span></div><button class="btn btn-outline btn-sm" id="about-check">${ic('retry')}Check for updates</button></div>
+   <div class="about-sep"></div>
+   <p style="margin:0;color:var(--muted-foreground);font-size:var(--text-sm)">Download support: version 2026.12.01</p>
+   <p style="margin:0;color:var(--muted-foreground)">Free and open source software under the GPL-3.0. Made by Socle.</p>
+   <div class="about-links"><button class="qlink">Third-party licences</button><span aria-hidden="true">·</span><button class="qlink">Source code</button></div></div>
   <div class="panel"><h2>Something not working?</h2><p style="margin:0;color:var(--muted-foreground)">Your report becomes a ticket on GitHub, so it can be fixed in a next version. It opens in your browser with the app version and your system already filled in. File names and contents are never included, and nothing is sent until you submit it.</p>
    <div class="row"><button class="btn btn-primary">${ic('alert')}Report a problem</button></div>
    <p class="about-mail">No GitHub account? <button class="qlink">Send by email</button></p></div>
@@ -1303,6 +1311,7 @@ function wire(root){
  $$('.check-box',root).forEach(c=>c.addEventListener('click',()=>{const on=c.classList.toggle('on');c.setAttribute('aria-checked',String(on));c.innerHTML=on?ic('check'):''}));
  $$('.radio-cards',root).forEach(g=>roving($$('.radio-card',g)));
  $$('.jdest',root).forEach(k=>{const b=$('button',k),close=()=>{k.classList.remove('open');b.setAttribute('aria-expanded','false')};b.addEventListener('click',e=>{e.stopPropagation();const o=!k.classList.contains('open');$$('.jdest.open',root).forEach(x=>{x.classList.remove('open');$('button',x).setAttribute('aria-expanded','false')});if(o){k.classList.add('open');b.setAttribute('aria-expanded','true');$('.item',k).focus()}});$$('.item',k).forEach(i=>i.addEventListener('click',close));k.addEventListener('keydown',e=>{const it=$$('.item',k),i=it.indexOf(document.activeElement);if(e.key==='Escape'){close();b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();it[(i+(e.key==='ArrowDown'?1:it.length-1))%it.length].focus()}else if(e.key==='Enter'&&i>-1){close();b.focus()}});document.addEventListener('click',e=>{if(!k.contains(e.target))close()})});
+ const chk=$('#about-check',root);if(chk)chk.addEventListener('click',()=>{const st=$('#about-st',root);chk.disabled=true;setTimeout(()=>{chk.disabled=false;st.hidden=false},900)});
  const fin=$('#qs-fin',root);if(fin){const sync=()=>{const left=$$('.job',fin).length,c=$('#qs-fin-count',fin);if(c)c.textContent=left;if(!left)fin.hidden=true};$$('[data-dismiss]',fin).forEach(b=>b.addEventListener('click',()=>{b.closest('.job').remove();sync()}));$('[data-clear]',fin).addEventListener('click',()=>{$$('.job',fin).forEach(j=>j.remove());sync()})}
  $$('button.jtoggle',root).forEach(b=>b.addEventListener('click',()=>{const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(o));const body=document.getElementById(b.getAttribute('aria-controls'));if(body)body.hidden=!o}));
  $$('[data-go]',root).forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();go(b.dataset.go)}));

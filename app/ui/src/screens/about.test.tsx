@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api/api'
 import { renderApp, resetStores } from '@/test/render-app'
@@ -115,6 +115,20 @@ describe('About', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
 
     expect(await screen.findByText('You have the latest version.')).toBeTruthy()
+  })
+
+  it('UPD-01: the update check sits on the version line, and is the only button of that card', async () => {
+    resetStores()
+    renderApp('/settings/about')
+
+    const version = await screen.findByText('Version 0.1.0')
+    const line = version.parentElement?.parentElement as HTMLElement
+    expect(within(line).getByRole('button', { name: 'Check for updates' })).toBeTruthy()
+
+    const card = line.closest('section') as HTMLElement
+    const buttons = within(card).getAllByRole('button')
+    const outlined = buttons.filter((button) => button.className.includes('border'))
+    expect(outlined.map((button) => button.textContent)).toEqual(['Check for updates'])
   })
 
   it('FEED-05 criteria 1 and 2: Send by email opens a message with the version and the system', async () => {
