@@ -17,7 +17,6 @@ interface FileListProps {
   onAdd(): void
   onRemove(path: string): void
   onMove?(from: number, to: number): void
-  addDisabled?: boolean
   /** Why a file cannot be used yet; shown instead of its details. */
   unsupportedMessage?(file: ToolFile): string | null
 }
@@ -29,7 +28,6 @@ export function FileList({
   onAdd,
   onRemove,
   onMove,
-  addDisabled,
   unsupportedMessage,
 }: FileListProps) {
   const translator = useFluent()
@@ -157,7 +155,6 @@ export function FileList({
       <button
         type="button"
         onClick={onAdd}
-        disabled={addDisabled}
         className={cn(
           'flex items-center justify-center gap-2 rounded-lg border-[1.5px] border-dashed border-input p-3 font-medium text-muted-foreground',
           'transition-colors hover:border-ring hover:text-foreground',

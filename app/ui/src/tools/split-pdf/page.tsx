@@ -56,7 +56,7 @@ export function SplitPdfPage() {
       ? t('pages-error-missing', { pages: pageCount, page: parsed.error.page })
       : t('pages-error-format')
     : null
-  const blocked = tool.files.length === 0 || tool.running || (mode === 'pages' && parsed.error !== null)
+  const blocked = tool.files.length === 0 || tool.submitting || (mode === 'pages' && parsed.error !== null)
   const options: SplitOptions =
     mode === 'every' ? { mode: 'every-page' } : { mode: 'pages', pages: parsed.pages }
 
@@ -72,7 +72,6 @@ export function SplitPdfPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('split-mode')}>
@@ -90,7 +89,6 @@ export function SplitPdfPage() {
               onChange={setRange}
               hint={t('pages-hint')}
               error={rangeError}
-              disabled={tool.running}
             />
           ) : null}
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />

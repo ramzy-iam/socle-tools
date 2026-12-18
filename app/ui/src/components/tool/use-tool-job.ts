@@ -35,6 +35,7 @@ export function useToolJob(
 ) {
   const [files, setFiles] = useState<ToolFile[]>([])
   const [jobId, setJobId] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
   const [outputFolder, setOutputFolder] = useState<string | null>(null)
   const entry = findTool(toolId)
   const single = entry !== undefined && 'single' in entry.tool && entry.tool.single === true
@@ -89,14 +90,20 @@ export function useToolJob(
       if (supported.length === 0) {
         return
       }
-      const started = await api.start_job({
-        toolId,
-        files: supported.map((file) => file.path),
-        options,
-        outputFolder,
-      })
-      useJobsStore.getState().addJob(withFormat(started, options))
-      setJobId(started.id)
+      setSubmitting(true)
+      try {
+        const started = await api.start_job({
+          toolId,
+          files: supported.map((file) => file.path),
+          options,
+          outputFolder,
+        })
+        useJobsStore.getState().addJob(withFormat(started, options))
+        setJobId(started.id)
+        setFiles([])
+      } finally {
+        setSubmitting(false)
+      }
     },
     [outputFolder, supported, toolId],
   )
@@ -117,7 +124,7 @@ export function useToolJob(
     files,
     supported,
     job,
-    running: job?.state === 'queued' || job?.state === 'running',
+    submitting,
     outputFolder,
     chooseOutputFolder: setOutputFolder,
     addFiles,

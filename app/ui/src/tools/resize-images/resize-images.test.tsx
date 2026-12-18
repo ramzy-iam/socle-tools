@@ -46,11 +46,16 @@ describe('IMG-03 resize images', () => {
     openTool('images', 'resize-images')
     await addImages()
 
-    for (const [label, engineMode] of [
-      ['Width', 'width'],
-      ['Height', 'height'],
-      ['Percent', 'percentage'],
-    ] as const) {
+    for (const [index, [label, engineMode]] of (
+      [
+        ['Width', 'width'],
+        ['Height', 'height'],
+        ['Percent', 'percentage'],
+      ] as const
+    ).entries()) {
+      if (index > 0) {
+        await addImages()
+      }
       fireEvent.click(screen.getByRole('radio', { name: label }))
       const start = mockStartJob('done')
       fireEvent.click(resizeButton())

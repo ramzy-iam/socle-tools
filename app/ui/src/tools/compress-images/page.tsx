@@ -42,7 +42,6 @@ export function CompressImagesPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('compress-level')}>
@@ -58,13 +57,12 @@ export function CompressImagesPage() {
             hint={t('allow-lossy-png-hint')}
             checked={lossyPng}
             onChange={setLossyPng}
-            disabled={tool.running}
           />
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={supported === 0 || tool.running}
+            disabled={supported === 0 || tool.submitting}
             onClick={() => {
               void tool.start(options)
             }}

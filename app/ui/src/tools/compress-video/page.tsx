@@ -42,7 +42,6 @@ export function CompressVideoPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('compress-video-preset')}>
@@ -60,14 +59,13 @@ export function CompressVideoPage() {
               value={sizeMb}
               onChange={setSizeMb}
               inputMode="numeric"
-              disabled={tool.running}
             />
           ) : null}
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running || (preset === 'size' && !sizeValid)}
+            disabled={tool.files.length === 0 || tool.submitting || (preset === 'size' && !sizeValid)}
             onClick={() => {
               void tool.start(options)
             }}

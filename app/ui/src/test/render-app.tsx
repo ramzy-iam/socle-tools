@@ -9,7 +9,6 @@ import { useJobsStore } from '@/lib/stores/jobs'
 import { useNavigationStore } from '@/lib/stores/navigation'
 import { useSplashStore } from '@/lib/stores/splash'
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/lib/stores/settings'
-import { useDownloadSession } from '@/tools/download-video/session'
 
 // Existing screens assume the app has already been welcomed and the splash has played; a first-launch
 // or splash test opts out.
@@ -21,7 +20,6 @@ export function resetStores(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): v
   useDroppedFilesStore.getState().clear()
   useNavigationStore.getState().reset()
   useSplashStore.setState({ phase: 'done' })
-  useDownloadSession.getState().reset()
   void api.set_settings(settings)
 }
 

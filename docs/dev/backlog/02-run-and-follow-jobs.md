@@ -19,6 +19,7 @@ Goal: every task runs in a visible queue, can be cancelled, never touches origin
 | JOB-12 | Remove finished jobs from the queue | 0.1 |
 | JOB-13 | Open results saved in several folders | 0.1 |
 | JOB-14 | Read the queue at a glance | 0.1 |
+| JOB-15 | Start more work while a job runs | 0.1 |
 
 ---
 
@@ -186,3 +187,15 @@ As a user, I see at once what runs, what is done and what needs me, in any langu
 - Given a finished job that produced files, when it is shown, then at most 3 are listed under it, then "and N more".
 
 Refs: PLAN §5 · prototype: Queue
+
+### JOB-15 Start more work while a job runs
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-10, DL-08
+
+As a user, I start another job in the same tool while the first one runs, and every tool page starts empty when I come back, so that the queue is the one place that follows running work.
+
+- Given a job running, when I look at its tool, then the file picker, the options and the main button are usable; the main button is disabled only while the job is being handed to the queue.
+- Given I start a job, when it is queued, then the files (or the link on Download media) are cleared, the options stay as I chose them, and the job's progress shows under the button with Cancel.
+- Given a job running, when I start another one in the same tool, then the page shows the new job and the first one keeps running in the queue.
+- Given I leave any tool, when I come back, then the page is empty, even while its job runs; the job is in the queue.
+
+Refs: PLAN §5 · prototype: tool screens, Download media

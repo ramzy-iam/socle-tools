@@ -67,6 +67,8 @@ describe('PDF-05 turn images into a PDF', () => {
       expect(startInput(start).options).toEqual({ page_size: 'a4', margin_mm: 10 })
     })
 
+    // A start clears the list, so the images are added again for the next sizes.
+    await addImages()
     fireEvent.click(screen.getByRole('radio', { name: 'Letter' }))
     fireEvent.change(screen.getByLabelText('Margins'), { target: { value: '5' } })
     fireEvent.click(create())
@@ -74,6 +76,7 @@ describe('PDF-05 turn images into a PDF', () => {
       expect(startInput(start).options).toEqual({ page_size: 'letter', margin_mm: 5 })
     })
 
+    await addImages()
     fireEvent.change(screen.getByLabelText('Margins'), { target: { value: '5.5' } })
     expect(screen.getByText('Enter a margin between 0 and 50 mm.')).toBeTruthy()
     expect(create().disabled).toBe(true)

@@ -51,6 +51,10 @@ describe('criterion MEDIA-06: convert audio between MP3, WAV, FLAC, AAC, OGG and
     ]
 
     for (const [index, [label, value]] of formats.entries()) {
+      if (index > 0) {
+        fireEvent.click(screen.getByRole('button', { name: 'Add audio files' }))
+        await screen.findByText('episode.mp3')
+      }
       fireEvent.click(screen.getByRole('radio', { name: label }))
       fireEvent.click(screen.getByRole('button', { name: 'Convert audio' }))
 

@@ -103,7 +103,7 @@ As a user, I paste a link to a video or a sound in one tool, Download media, and
 - Given the tool lists, Home and search, when I look for it, then it is named "Download media", described "From a video or audio link", and words such as audio, music, mp3 or podcast find it.
 - Given a link with a picture, when it is analysed, then a Video / Audio choice sits above the quality list: Video lists the heights with the recommended one selected, Audio lists MP3 audio; switching back to Video selects the recommended height again.
 - Given a link without a picture, when it is analysed, then there is no Video choice and MP3 audio is selected.
-- Given I leave Download media with no download running, when I come back, then the screen is empty; while a download runs, it shows the link and its progress.
+- Given I leave Download media, when I come back, then the screen is empty, even while a download runs; the download is in the queue (JOB-15).
 
 Refs: PLAN §4 · prototype: Download media
 

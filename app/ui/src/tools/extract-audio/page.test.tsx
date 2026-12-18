@@ -48,6 +48,10 @@ describe('criterion MEDIA-03: extract the audio of a video', () => {
     ]
 
     for (const [index, [label, value]] of formats.entries()) {
+      if (index > 0) {
+        fireEvent.click(screen.getByRole('button', { name: 'Add videos' }))
+        await screen.findByText('interview.mp4')
+      }
       fireEvent.click(screen.getByRole('radio', { name: label }))
       fireEvent.click(screen.getByRole('button', { name: 'Extract audio' }))
 

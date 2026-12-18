@@ -241,34 +241,29 @@ describe('criterion DL-04: download the audio only', () => {
     expect(input.options).toEqual({ quality: 'audio-only' })
   })
 
-  it('DL-04: an audio download is in the Queue and the screen finds it again after leaving', async () => {
-    mockStartJob()
+  it('DL-04: after Download the field is empty and a second link can be downloaded while the first runs', async () => {
+    const startJob = mockStartJob()
     mockAnalysis([
       { id: '1080', height: 1080, format: 'mp4', sizeBytes: 310_000_000 },
       { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
     ])
-    const { router } = await openDownload()
+    await openDownload()
     submitLink(LINK)
     await screen.findByText('How to build a stone wall that lasts')
     chooseAudio()
     fireEvent.click(screen.getByRole('button', { name: 'Download audio · 5 MB' }))
     await screen.findByRole('progressbar', { name: 'Download media progress' })
 
-    await act(async () => {
-      await router.navigate({ to: '/queue' })
-    })
-    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+    // The field is empty and ready while the first download keeps running.
+    expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe('')
 
-    await act(async () => {
-      await router.navigate({
-        to: '/tools/$categoryId/$toolId',
-        params: { categoryId: 'video', toolId: 'download-video' },
-      })
+    submitLink('https://vimeo.com/123456')
+    await screen.findByText('How to build a stone wall that lasts')
+    fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
+
+    await waitFor(() => {
+      expect(startJob).toHaveBeenCalledTimes(2)
     })
-    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
-    expect(screen.getByRole('progressbar', { name: 'Download media progress' })).toBeTruthy()
-    expect((screen.getByRole('radio', { name: /^MP3 audio/ }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe(LINK)
   })
 
   it('DL-04 criterion 2: a link without video offers only Audio only, selected', async () => {
@@ -318,24 +313,31 @@ describe('criterion DL-08: one tool for a video or a sound', () => {
     expect(radio('audio-only').checked).toBe(true)
   })
 
-  it('DL-08 criterion: leaving with no download running empties the screen, a running download keeps it', async () => {
+  it('DL-08 criterion: leaving Download media empties the screen, even while a download runs', async () => {
+    mockStartJob()
     mockAnalysis(ALL_QUALITIES)
     const { router } = await openDownload()
     submitLink(LINK)
     await screen.findByText('How to build a stone wall that lasts')
+    fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
+    await screen.findByRole('progressbar', { name: 'Download media progress' })
 
     await act(async () => {
       await router.navigate({ to: '/queue' })
     })
+    // The download is in the queue.
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+
     await act(async () => {
       await router.navigate({
         to: '/tools/$categoryId/$toolId',
         params: { categoryId: 'video', toolId: 'download-video' },
       })
     })
-
+    // The page is empty, even though the download keeps running.
     expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe('')
     expect(screen.queryByText('How to build a stone wall that lasts')).toBeNull()
+    expect(screen.queryByRole('progressbar', { name: 'Download media progress' })).toBeNull()
   })
 })
 
