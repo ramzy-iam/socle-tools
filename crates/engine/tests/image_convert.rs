@@ -19,6 +19,7 @@ use pictures::{camera_jpeg, exif_tags};
 use serde_json::json;
 use socle_engine::image_convert::ImageConvert;
 use socle_engine::job::{ItemState, Job, JobOrigin};
+use socle_engine::operation::SAME_FORMAT;
 use socle_engine::queue::Queue;
 use socle_engine::registry::Registry;
 
@@ -155,7 +156,7 @@ async fn date_taken_is_kept_and_gps_removed_unless_metadata_is_kept() {
     camera_jpeg(&photo, 32, 32, 1);
     assert!(exif_tags(&photo).contains(&Tag::GPSLatitude));
 
-    let cleaned = convert(vec![photo.clone()], json!({ "format": "jpg" })).await;
+    let cleaned = convert(vec![photo.clone()], json!({ "format": "webp" })).await;
     let kept = convert(
         vec![photo],
         json!({ "format": "png", "keep_metadata": true }),
@@ -188,4 +189,22 @@ async fn avif_picture_is_read() {
 
     let png = image::open(output(&job, 0)).unwrap();
     assert_eq!((png.width(), png.height()), (48, 24));
+}
+
+#[tokio::test]
+async fn a_file_already_in_the_chosen_format_is_refused_as_same_format() {
+    let folder = tempfile::tempdir().unwrap();
+    let jpg = folder.path().join("photo.jpg");
+    camera_jpeg(&jpg, 32, 32, 1);
+    let original = fs::read(&jpg).unwrap();
+
+    let job = convert(vec![jpg.clone()], json!({ "format": "jpg" })).await;
+
+    let ItemState::Failed { error } = &job.items[0].state else {
+        panic!("item is {:?}", job.items[0].state);
+    };
+    assert_eq!(error.code, SAME_FORMAT);
+    assert_eq!(error.args["name"], "photo.jpg");
+    // Refused before any work: the original is untouched and nothing was written.
+    assert_eq!(fs::read(&jpg).unwrap(), original);
 }

@@ -79,6 +79,26 @@ describe('IMG-01 convert images', () => {
     expect(startInput(start).options).toMatchObject({ keep_metadata: true })
   })
 
+  it('IMG-01 criterion 4: a file already in the chosen format is marked and not converted', async () => {
+    openTool('images', 'convert-images')
+    await addImages()
+
+    // JPG is the default target; the JPG samples are already in that format and marked.
+    expect(screen.getAllByText('Already in this format').length).toBeGreaterThan(0)
+
+    const start = mockStartJob('done')
+    fireEvent.click(screen.getByRole('button', { name: /^Convert \d+ images$/ }))
+
+    await waitFor(() => {
+      expect(start).toHaveBeenCalled()
+    })
+    const files = startInput(start).files
+    expect(files).not.toContain('/home/you/Pictures/beach.jpg')
+    expect(files).not.toContain('/home/you/Pictures/page-1.jpg')
+    expect(files).toContain('/home/you/Pictures/IMG_4012.HEIC')
+    expect(files).toContain('/home/you/Pictures/logo.png')
+  })
+
   it('notes that WEBP is lossless instead of offering a quality for it', async () => {
     openTool('images', 'convert-images')
     await addImages()

@@ -114,21 +114,35 @@ async fn a_phone_mov_converted_to_mp4_plays_with_sound_in_sync() {
 async fn each_target_uses_its_codecs() {
     let folder = tempfile::tempdir().unwrap();
     let mov = phone_mov(folder.path(), WIDTH, HEIGHT, FPS, 1);
+    // A second source in another container, so the MOV target is a real conversion: the MOV
+    // source would otherwise be refused as already in its format.
+    let mp4 = folder.path().join("source.mp4");
+    let stderr = ffmpeg(&[
+        "-i",
+        mov.to_str().unwrap(),
+        "-c",
+        "copy",
+        "-f",
+        "mp4",
+        mp4.to_str().unwrap(),
+    ]);
+    assert!(mp4.exists(), "the test source was not made: {stderr}");
 
     let targets = [
-        ("webm", "vp9", "opus"),
-        ("mp4", "h264", "aac"),
-        ("mov", "h264", "aac"),
-        ("mkv", "h264", "aac"),
-        ("avi", "mpeg4", "mp3"),
+        (&mov, "webm", "vp9", "opus"),
+        (&mov, "mp4", "h264", "aac"),
+        (&mp4, "mov", "h264", "aac"),
+        (&mov, "mkv", "h264", "aac"),
+        (&mov, "avi", "mpeg4", "mp3"),
     ];
-    for (format, video, audio) in targets {
-        let job = convert(&mov, format).await;
+    for (source, format, video, audio) in targets {
+        let job = convert(source, format).await;
 
         let output = output_path(&job);
+        let stem = source.file_stem().unwrap().to_string_lossy();
         assert_eq!(
             output,
-            folder.path().join(format!("IMG_0001-converted.{format}"))
+            folder.path().join(format!("{stem}-converted.{format}"))
         );
         let converted = probe(output);
         assert_eq!(converted.video, [video], "{format}");

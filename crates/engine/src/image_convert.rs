@@ -6,7 +6,7 @@ use ts_rs::TS;
 use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
 use crate::operation::{
-    Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, parse_options,
+    Item, OPTIONS_INVALID, OpError, Operation, Resource, RunFuture, SAME_FORMAT, parse_options,
 };
 pub use crate::picture::Format;
 use crate::picture::{self, Encoding};
@@ -103,6 +103,10 @@ impl Operation for ImageConvert {
     ) -> RunFuture<'a> {
         Box::pin(async move {
             let encoding = encoding(&options)?;
+            // A source already in the chosen format has nothing to gain: refused before the decode.
+            if item.kind == encoding.format.file_kind() {
+                return Err(OpError::new(SAME_FORMAT).named(&item.path));
+            }
             let mut output = ctx.create_output("converted", encoding.format.extension())?;
             ctx.check_cancelled()?;
             let decoded =
@@ -168,5 +172,21 @@ mod tests {
             Some(OpError::new(OPTIONS_INVALID))
         );
         assert_eq!(parse_colour("#ff8000"), Some(Rgb([255, 128, 0])));
+    }
+
+    #[test]
+    fn each_target_maps_to_the_file_kind_it_refuses_as_the_same_format() {
+        let cases = [
+            (Format::Jpg, FileKind::Jpeg),
+            (Format::Png, FileKind::Png),
+            (Format::Webp, FileKind::Webp),
+            (Format::Avif, FileKind::Avif),
+            (Format::Tiff, FileKind::Tiff),
+            (Format::Bmp, FileKind::Bmp),
+        ];
+
+        for (format, kind) in cases {
+            assert_eq!(format.file_kind(), kind, "{format:?}");
+        }
     }
 }

@@ -21,6 +21,7 @@ As a user, I convert images between HEIC, WEBP, AVIF, PNG, JPG, TIFF and BMP, so
 - Given 30 HEIC photos from a phone, when I convert them to JPG, then 30 JPGs are written, upright, with the chosen quality.
 - Given a PNG with transparency converted to JPG, when it is converted, then the transparent area becomes white (or the colour chosen).
 - Given the option "Keep metadata" off by default, when I convert, then date taken is kept and GPS position is removed unless I turn it on.
+- Given a file already in the chosen format, when I look at the list, then it is marked as already in that format and is not converted.
 
 Refs: PLAN §4 · ARCHITECTURE §5.4
 

@@ -51,11 +51,16 @@ export const optionDefaults = {
   PdfToImagesOptions: {"format":"png","dpi":150,"quality":85},
   MediaConvertOptions: {"format":"mp4"},
   ExtractAudioOptions: {"format":"mp3"},
+  AudioConvertOptions: {"format":"mp3"},
   VideoCompressOptions: {"preset":"message","size_mb":10},
   MediaDownloadOptions: {"quality":"best-1080"},
 } as const;
 
+export type AudioConvertOptions = { format?: AudioTarget, };
+
 export type AudioFormat = "mp3" | "m4a" | "wav";
+
+export type AudioTarget = "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a";
 
 /**
  * One entry per path: its kind, or the error code that explains why it was not classified.
@@ -130,7 +135,7 @@ size_bytes: number | null, };
 
 export type ExtractAudioOptions = { format?: AudioFormat, };
 
-export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "heic" | "avif" | "gif" | "tiff" | "bmp" | "mp4" | "mov" | "mkv" | "webm" | "mp3" | "m4a" | "wav" | "zip" | "unknown";
+export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "heic" | "avif" | "gif" | "tiff" | "bmp" | "mp4" | "mov" | "mkv" | "webm" | "mp3" | "m4a" | "wav" | "flac" | "aac" | "ogg" | "zip" | "unknown";
 
 /**
  * The formats a picture can be written in. HEIC is read only: writing it needs an HEVC encoder.

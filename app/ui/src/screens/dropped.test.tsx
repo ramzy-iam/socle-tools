@@ -170,6 +170,19 @@ describe('START-04: a classification failure is reported, never swallowed', () =
   })
 })
 
+describe('MEDIA-06: an audio file dropped on Home offers Convert audio', () => {
+  it('suggests Convert audio for an audio file', async () => {
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('heading', { name: HOME_HEADING })
+
+    dropFiles('episode.mp3')
+
+    expect(await screen.findByRole('heading', { name: 'For the 1 audio file' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Convert audio/ })).toBeTruthy()
+  })
+})
+
 describe('START-04: dropped files are delivered to a tool once', () => {
   it('a remounted tool screen does not add the dropped files twice', async () => {
     resetStores()

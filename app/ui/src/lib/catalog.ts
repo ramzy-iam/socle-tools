@@ -7,6 +7,7 @@ import {
   Film,
   Image,
   Layers,
+  Music,
   Scaling,
   Scissors,
   Shrink,
@@ -144,6 +145,14 @@ export const CATEGORIES = [
         icon: AudioWaveform,
         accepts: ['video'],
         operation: 'media_extract_audio',
+      },
+      {
+        id: 'convert-audio',
+        nameKey: 'tool-convert-audio-name',
+        descriptionKey: 'tool-convert-audio-description',
+        icon: Music,
+        accepts: ['audio'],
+        operation: 'audio_convert',
       },
       {
         id: 'download-video',

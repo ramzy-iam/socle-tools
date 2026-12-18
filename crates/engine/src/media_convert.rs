@@ -9,7 +9,7 @@ use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
 use crate::media;
 use crate::operation::{
-    FILE_DAMAGED, Item, OpError, Operation, Resource, RunFuture, parse_options,
+    FILE_DAMAGED, Item, OpError, Operation, Resource, RunFuture, SAME_FORMAT, parse_options,
 };
 use crate::sidecar;
 
@@ -110,6 +110,18 @@ impl VideoFormat {
             Self::Mkv | Self::Avi | Self::Webm => &[],
         }
     }
+
+    /// The file kind a source already in this container has; AVI has no input kind, so it is never
+    /// refused as the same format.
+    fn file_kind(self) -> Option<FileKind> {
+        match self {
+            Self::Mp4 => Some(FileKind::Mp4),
+            Self::Mov => Some(FileKind::Mov),
+            Self::Mkv => Some(FileKind::Mkv),
+            Self::Avi => None,
+            Self::Webm => Some(FileKind::Webm),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
@@ -151,6 +163,12 @@ impl Operation for MediaConvert {
     ) -> RunFuture<'a> {
         Box::pin(async move {
             let options: MediaConvertOptions = parse_options(&options)?;
+            // One probe reads the codecs: a file whose container and codecs already match the
+            // target is refused, so a phone's HEVC MOV still converts to a smaller H.264 MOV.
+            let description = sidecar::describe(ID, &item.path, ctx).await?;
+            if is_same_format(item.kind, options.format, &description) {
+                return Err(OpError::new(SAME_FORMAT).named(&item.path));
+            }
             let converted = ctx.reserve_output("converted", options.format.extension())?;
             let invocation = invocation(&item.path, converted.path(), options.format);
             // FFmpeg does the work in its own process; this task only reads its progress.
@@ -182,6 +200,22 @@ fn invocation(input: &Path, output: &Path, format: VideoFormat) -> Invocation {
             |invocation, arg| invocation.arg(*arg),
         )
         .output(output)
+}
+
+/// Whether the input is already in the target's container with the target's codecs: re-encoding
+/// would not change anything useful. Decided from the container (`kind`) and FFmpeg's description,
+/// never from the extension alone, so a phone's HEVC MOV is still converted to a smaller H.264 MOV.
+fn is_same_format(kind: FileKind, format: VideoFormat, description: &str) -> bool {
+    let (video, audio) = match format {
+        VideoFormat::Mp4 | VideoFormat::Mov | VideoFormat::Mkv => ("h264", "aac"),
+        VideoFormat::Webm => ("vp9", "opus"),
+        // There is no AVI input kind, so an AVI target can never be refused here.
+        VideoFormat::Avi => return false,
+    };
+    let streams = media::streams(description);
+    format.file_kind() == Some(kind)
+        && streams.video.as_deref() == Some(video)
+        && streams.audio.as_deref() == Some(audio)
 }
 
 #[cfg(test)]
@@ -216,5 +250,61 @@ mod tests {
             Some(OpError::new(OPTIONS_INVALID))
         );
         assert_eq!(check(json!({})), None);
+    }
+
+    fn mov_description(video: &str, audio: &str) -> String {
+        format!(
+            "Input #0, mov, from 'clip.mov':\n  Stream #0:0(und): Video: {video}, yuv420p, 640x360\n  Stream #0:1(und): Audio: {audio} (LC), 48000 Hz, stereo\n"
+        )
+    }
+
+    #[test]
+    fn a_mov_already_in_h264_and_aac_is_the_same_format_but_hevc_is_not() {
+        // A MOV already carrying the target's H.264 and AAC is refused.
+        assert!(is_same_format(
+            FileKind::Mov,
+            VideoFormat::Mov,
+            &mov_description("h264", "aac")
+        ));
+        // A phone's HEVC MOV still converts to a smaller H.264 MOV.
+        assert!(!is_same_format(
+            FileKind::Mov,
+            VideoFormat::Mov,
+            &mov_description("hevc", "aac")
+        ));
+        // The same H.264 MOV converted to another container is a real conversion.
+        assert!(!is_same_format(
+            FileKind::Mov,
+            VideoFormat::Mp4,
+            &mov_description("h264", "aac")
+        ));
+    }
+
+    #[test]
+    fn a_webm_with_vp9_and_opus_is_the_same_format_only_for_webm() {
+        let description = "\
+Input #0, matroska,webm, from 'clip.webm':
+  Stream #0:0: Video: vp9, yuv420p, 640x360
+  Stream #0:1: Audio: opus, 48000 Hz, stereo
+";
+        assert!(is_same_format(
+            FileKind::Webm,
+            VideoFormat::Webm,
+            description
+        ));
+        assert!(!is_same_format(
+            FileKind::Webm,
+            VideoFormat::Mp4,
+            description
+        ));
+    }
+
+    #[test]
+    fn an_avi_target_is_never_refused_as_the_same_format() {
+        assert!(!is_same_format(
+            FileKind::Mp4,
+            VideoFormat::Avi,
+            &mov_description("h264", "aac")
+        ));
     }
 }

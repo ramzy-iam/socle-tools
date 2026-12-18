@@ -18,6 +18,9 @@ const FORMAT_NAME_KEYS: Record<string, string> = {
   mp3: 'format-mp3',
   m4a: 'format-m4a',
   wav: 'format-wav',
+  flac: 'format-flac',
+  aac: 'format-aac',
+  ogg: 'format-ogg',
 }
 
 type Translate = (id: string) => string

@@ -65,6 +65,18 @@ impl Format {
         }
     }
 
+    /// The file kind a source already in this format has, to be refused before the decode.
+    pub fn file_kind(self) -> FileKind {
+        match self {
+            Self::Jpg => FileKind::Jpeg,
+            Self::Png => FileKind::Png,
+            Self::Webp => FileKind::Webp,
+            Self::Avif => FileKind::Avif,
+            Self::Tiff => FileKind::Tiff,
+            Self::Bmp => FileKind::Bmp,
+        }
+    }
+
     fn has_alpha(self) -> bool {
         !matches!(self, Self::Jpg | Self::Bmp)
     }

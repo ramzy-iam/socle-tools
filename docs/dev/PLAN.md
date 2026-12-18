@@ -86,8 +86,8 @@ All features work by drag and drop and in batches. The **Version** column says w
 | Video | Convert (MP4, MOV, MKV, AVI, WEBM) | FFmpeg (sidecar) | 0.1 |
 | Video | Compress (for a message, an email, a target size, or lighter) | FFmpeg | 0.1 |
 | Video | Extract the audio | FFmpeg | 0.1 |
+| Video and audio | Convert audio (MP3, WAV, FLAC, AAC, OGG, M4A) | FFmpeg | 0.1 |
 | Video and audio | Trim a clip | FFmpeg | 0.2 |
-| Audio | Convert (MP3, WAV, FLAC, AAC, OGG, M4A) | FFmpeg | 0.2 |
 | Download | Video or its sound from YouTube, TikTok, Facebook, Instagram, X, Vimeo…, in one tool (Download media) | yt-dlp (sidecar) | 0.1 |
 | Download | Audio only (MP3) | yt-dlp + FFmpeg | 0.1 |
 | Download | Choice of quality (4K to 480p, with estimated sizes) and format | yt-dlp | 0.1 |
@@ -146,7 +146,7 @@ The app contains an MCP server (Model Context Protocol), built with `rmcp`, the 
 | `pdf_merge`, `pdf_split`, `pdf_compress` | PDF operations | 0.1 |
 | `pdf_to_images`, `images_to_pdf` | PDF ↔ images | 0.1 |
 | `image_convert`, `image_compress`, `image_resize` | Images | 0.1 |
-| `media_convert`, `video_compress`, `media_extract_audio` | Video and audio | 0.1 |
+| `media_convert`, `video_compress`, `media_extract_audio`, `audio_convert` | Video and audio | 0.1 |
 | `media_download` | Video or audio from a URL | 0.1 |
 | `pdf_rotate`, `pdf_protect`, `media_trim` | More PDF and media | 0.2 |
 | `archive_create`, `archive_extract`, `metadata_read`, `metadata_strip`, `password_generate` | Archives and privacy | 0.3 |
@@ -275,8 +275,8 @@ New features follow what people actually use and ask for.
 
 | Version | Name | Content |
 | --- | --- | --- |
-| **0.1** | First base | App shell (drop, queue, never overwrite, light/dark, EN/FR). PDF: merge, split, compress, ↔ images. Images: convert, compress, resize. Video: convert, compress presets, extract audio. Video download, with the choice of quality (4K to 480p) or audio only. Builds for Windows, macOS, Linux on GitHub Releases. |
-| **0.2** | Complete everyday | PDF: rotate, reorder, delete pages, password, sign. Images: crop, rotate. Audio convert, trim. Download several links. Update by parts. Signed builds. |
+| **0.1** | First base | App shell (drop, queue, never overwrite, light/dark, EN/FR). PDF: merge, split, compress, ↔ images. Images: convert, compress, resize. Video: convert, compress presets, extract audio, convert audio. Video download, with the choice of quality (4K to 480p) or audio only. Builds for Windows, macOS, Linux on GitHub Releases. |
+| **0.2** | Complete everyday | PDF: rotate, reorder, delete pages, password, sign. Images: crop, rotate. Trim audio and video. Download several links. Update by parts. Signed builds. |
 | **0.3** | Privacy and archives | See and remove personal metadata from photos and videos (location, identity, hidden previews, or everything; date kept), in a new Privacy category, metadata removal for PDF and Office, password generator. Archives: create and extract ZIP, 7z, TAR; extract RAR, ISO. |
 | **0.4** | On-device AI | Background removal (U²-Net-p). OCR, Latin script (ocrs). |
 | **0.5** | Modules | Module system with signed catalogue and fingerprint checks. Modules: Transcription, Office documents, OCR all scripts. |

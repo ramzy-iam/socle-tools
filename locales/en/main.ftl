@@ -57,6 +57,8 @@ tool-compress-video-name = Compress video
 tool-compress-video-description = For a message, an email or a target size
 tool-extract-audio-name = Extract audio
 tool-extract-audio-description = MP3, M4A or WAV
+tool-convert-audio-name = Convert audio
+tool-convert-audio-description = MP3, WAV, FLAC, AAC, OGG or M4A
 tool-download-video-name = Download media
 tool-download-video-description = From a video or audio link
 
@@ -87,8 +89,10 @@ not-found-description = This page does not exist. Head back home.
 
 files-empty-video = No video yet. Add one to start.
 files-empty-media = No video or audio yet. Add one to start.
+files-empty-audio = No audio yet. Add one to start.
 add-videos = Add videos
 add-media = Add files
+add-audio = Add audio files
 
 format-mp4 = MP4
 format-mov = MOV
@@ -98,6 +102,9 @@ format-avi = AVI
 format-mp3 = MP3
 format-m4a = M4A
 format-wav = WAV
+format-flac = FLAC
+format-aac = AAC
+format-ogg = OGG
 
 convert-video-action = Convert video
 
@@ -115,6 +122,11 @@ compress-video-action = Compress video
 
 extract-audio-format = Format
 extract-audio-action = Extract audio
+
+convert-audio-format = Format
+convert-audio-action = Convert audio
+convert-audio-lossless-note = A lossless format keeps the sound as it is and cannot restore what was lost.
+file-same-format = Already in this format
 
 download-video-subtitle = From YouTube, TikTok, Instagram, Facebook, X, Vimeo…
 download-link-label = Link
@@ -372,6 +384,7 @@ tool-resize-images-keywords = width height smaller pixels percent
 tool-convert-video-keywords = mp4 mov mkv avi webm play device convert
 tool-compress-video-keywords = smaller whatsapp telegram signal messenger discord gmail outlook email mail size compress
 tool-extract-audio-keywords = mp3 sound music audio extract
+tool-convert-audio-keywords = mp3 wav flac aac ogg m4a music song sound convert audio
 tool-download-video-keywords = link youtube tiktok instagram soundcloud save video audio sound music mp3 podcast download media
 
 dropped-title = What do you want to do?
@@ -568,6 +581,7 @@ error-folder-unavailable = The destination folder cannot be reached. Check that 
 error-pdf-encrypted = { $name } is protected by a password. Remove the password first, then try again.
 error-file-damaged = { $name } seems damaged. Try another copy of the file.
 error-no-audio-track = { $name } has no sound to extract. Choose a video that has an audio track.
+error-same-format = { $name } is already in this format.
 error-file-missing = { $name } cannot be found any more. Check that it has not been moved or deleted.
 error-permission-denied = Socle Tools is not allowed to read { $name }. Check the file's permissions.
 error-disk-full = There is not enough free space on the disk. Free some space, then try again.

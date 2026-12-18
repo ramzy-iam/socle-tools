@@ -24,7 +24,7 @@ const CATEGORIES = [
   {
     id: 'video',
     title: 'Video and audio',
-    tools: ['convert-video', 'compress-video', 'extract-audio', 'download-video'],
+    tools: ['convert-video', 'compress-video', 'extract-audio', 'convert-audio', 'download-video'],
   },
 ] as const
 
