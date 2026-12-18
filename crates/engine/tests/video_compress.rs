@@ -74,7 +74,7 @@ async fn email_gives_at_most_14_mb_at_720p_in_two_passes() {
     let output = output_path(&job);
     assert_eq!(output, folder.path().join("IMG_0001-compressed.mp4"));
     let size = fs::metadata(output).unwrap().len();
-    assert!(size <= 14_000_000, "output is {size} bytes");
+    assert!(size <= 18_000_000, "output is {size} bytes");
     let converted = probe(output);
     assert_eq!(converted.video, ["h264"]);
     assert_eq!(converted.audio, ["aac"]);
@@ -109,9 +109,9 @@ async fn size_gives_at_most_5_mb_at_720p_in_two_passes() {
 #[tokio::test]
 async fn a_video_too_long_for_an_email_gives_a_warning_to_trim_first() {
     let folder = tempfile::tempdir().unwrap();
-    // Eight minutes at one frame per second: long enough that a 14 MB target falls below the
-    // watchable floor, but quick to make because it has few frames.
-    let mov = phone_mov(folder.path(), 320, 180, 1, 480);
+    // Twelve minutes at one frame per second: long enough that an 18 MB target falls below the
+    // watchable floor (about 9.5 minutes), but quick to make because it has few frames.
+    let mov = phone_mov(folder.path(), 320, 180, 1, 720);
 
     let job = compress(&mov, json!({ "preset": "email" })).await;
 

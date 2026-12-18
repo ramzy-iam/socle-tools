@@ -11,7 +11,7 @@ pub enum VideoPreset {
     /// For a message: quality-based, up to 720p.
     #[default]
     Message,
-    /// For an email: two passes aiming at 14 MB.
+    /// For an email: two passes aiming at 18 MB.
     Email,
     /// A size the user types: two passes aiming at it, best effort.
     Size,
@@ -25,8 +25,9 @@ pub enum VideoPreset {
 pub const FLOOR_BITRATE: u32 = 150_000;
 
 /// Decimal megabytes, as messaging and mail services count file sizes: once an email encodes a
-/// 14 MB file (about +37 %) it stays under Gmail's 25 MB and Outlook.com's 20 MB.
-const EMAIL_TARGET_BYTES: u64 = 14_000_000;
+/// 18 MB file (about +37 %) it stays under Gmail's 25 MB, the lowest common limit (Outlook takes
+/// 34 MB).
+const EMAIL_TARGET_BYTES: u64 = 18_000_000;
 
 /// Two passes target the video at 97 % of the size, leaving the rest for the sound and the
 /// container's own overhead.
@@ -154,8 +155,8 @@ mod tests {
     }
 
     #[test]
-    fn email_targets_14_mb_in_two_passes_with_aac_96k() {
-        assert_eq!(VideoPreset::Email.target_bytes(10), Some(14_000_000));
+    fn email_targets_18_mb_in_two_passes_with_aac_96k() {
+        assert_eq!(VideoPreset::Email.target_bytes(10), Some(18_000_000));
         assert!(VideoPreset::Email.caps_720p());
         assert_eq!(VideoPreset::Email.audio_bps(), 96_000);
         assert_eq!(
@@ -222,6 +223,6 @@ mod tests {
             size_bitrate(VideoPreset::Size, 10_000_000, 600.0),
             Some(FLOOR_BITRATE)
         );
-        assert_eq!(size_bitrate(VideoPreset::Email, 14_000_000, 600.0), None);
+        assert_eq!(size_bitrate(VideoPreset::Email, 18_000_000, 600.0), None);
     }
 }

@@ -31,9 +31,9 @@ Release: 0.1 · Persona: everyone · Status: done · Depends on: MEDIA-01
 As a user, I compress a video for a message, an email or a target size, so that it fits where I want to send it without settings.
 
 - Given the compress screen, when I open it, then four presets are named by intention — For a message, For an email, Target size and Lighter, same resolution — with platform names only as examples and search words; For a message is the default, from the engine.
-- Given a 3-minute 1080p video, when I choose For an email, then the result is at most 14 MB, 720p at most, made in two passes.
+- Given a 3-minute 1080p video, when I choose For an email, then the result is at most 18 MB (under Gmail's 25 MB once sent), 720p at most, made in two passes.
 - Given Target size, when I type a size in MB (1 to 4000, default 10), then the result aims at it in two passes; a video too long for it is still made, at the lowest watchable quality, and may be larger.
-- Given For an email, when a video is too long for 14 MB at watchable quality, then it is refused with a message suggesting trimming or Lighter, same resolution.
+- Given For an email, when a video is too long for 18 MB at watchable quality (about 9.5 minutes), then it is refused with a message suggesting trimming or Lighter, same resolution.
 - Given Lighter, same resolution, when I choose it, then the result keeps the picture size.
 - Given each preset, when tests run, then its arguments match ARCHITECTURE §8 and produce a valid file.
 

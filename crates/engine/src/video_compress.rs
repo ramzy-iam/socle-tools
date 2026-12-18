@@ -43,7 +43,7 @@ pub struct VideoCompressOptions {
 impl Default for VideoCompressOptions {
     fn default() -> Self {
         Self {
-            preset: VideoPreset::Message,
+            preset: VideoPreset::default(),
             size_mb: DEFAULT_SIZE_MB,
         }
     }
