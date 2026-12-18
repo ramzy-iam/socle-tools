@@ -77,6 +77,7 @@ macro_rules! commands {
 commands! {
     app_version::app_version() -> String;
     app_version::system_info() -> String;
+    app_version::download_support_version() -> String;
     clipboard::read_clipboard_text() -> String;
     dialogs::pick_files() -> Vec<PathBuf>;
     dialogs::pick_folder() -> Option<PathBuf>;

@@ -1,7 +1,7 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use anyhow::Context;
@@ -13,6 +13,7 @@ use socle_store::{cache, database};
 use tauri::{App, Manager, State};
 use ts_rs::TS;
 
+use crate::components::ComponentUpdates;
 use crate::settings::{self, SettingsState};
 
 /// Clearing a category that can never be removed (the app itself).
@@ -270,10 +271,18 @@ fn clear_logs(folder: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Clears one category and maps any failure to the code the interface reads.
-fn clear_category(paths: &StoragePaths, category: StorageCategoryId) -> Result<(), String> {
+/// Clears one category and maps any failure to the code the interface reads. `forget_components`
+/// runs after the downloaded components are gone, so the download part goes back to the bundled
+/// version and is fetched again at the watcher's next wake (DL-10).
+fn clear_category(
+    paths: &StoragePaths,
+    forget_components: &dyn Fn(),
+    category: StorageCategoryId,
+) -> Result<(), String> {
     let cleared = match category {
-        StorageCategoryId::Components => clear_folder(&paths.components),
+        StorageCategoryId::Components => {
+            clear_folder(&paths.components).map(|()| forget_components())
+        }
         StorageCategoryId::Temporary => clear_folder(&paths.temporary)
             .and_then(|()| clear_working_folder(&paths.working, &media_download::claimed_stems())),
         StorageCategoryId::Logs => clear_logs(&paths.logs),
@@ -301,9 +310,9 @@ const REMOVABLE: [StorageCategoryId; 5] = [
 ];
 
 /// Clears every removable category; the first failure stops and is reported.
-fn clear_all(paths: &StoragePaths) -> Result<(), String> {
+fn clear_all(paths: &StoragePaths, forget_components: &dyn Fn()) -> Result<(), String> {
     for category in REMOVABLE {
-        clear_category(paths, category)?;
+        clear_category(paths, forget_components, category)?;
     }
     Ok(())
 }
@@ -322,11 +331,13 @@ pub async fn get_storage_usage(state: State<'_, StoragePaths>) -> Result<Storage
 #[tauri::command]
 pub async fn clear_storage(
     state: State<'_, StoragePaths>,
+    updates: State<'_, Arc<ComponentUpdates>>,
     category: StorageCategoryId,
 ) -> Result<StorageUsage, String> {
     let paths = state.inner().clone();
+    let updates = Arc::clone(&updates);
     tauri::async_runtime::spawn_blocking(move || {
-        clear_category(&paths, category)?;
+        clear_category(&paths, &|| updates.forget(), category)?;
         Ok(measure(&paths))
     })
     .await
@@ -337,10 +348,14 @@ pub async fn clear_storage(
 }
 
 #[tauri::command]
-pub async fn free_up_space(state: State<'_, StoragePaths>) -> Result<StorageUsage, String> {
+pub async fn free_up_space(
+    state: State<'_, StoragePaths>,
+    updates: State<'_, Arc<ComponentUpdates>>,
+) -> Result<StorageUsage, String> {
     let paths = state.inner().clone();
+    let updates = Arc::clone(&updates);
     tauri::async_runtime::spawn_blocking(move || {
-        clear_all(&paths)?;
+        clear_all(&paths, &|| updates.forget())?;
         Ok(measure(&paths))
     })
     .await
@@ -453,7 +468,7 @@ mod tests {
         write_file(&paths.logs.join("old.log"), 7);
         write_file(&paths.logs.join("socle-tools.today.log"), 11);
 
-        clear_category(&paths, StorageCategoryId::Temporary).unwrap();
+        clear_category(&paths, &|| {}, StorageCategoryId::Temporary).unwrap();
 
         assert!(!paths.temporary.join("temp.bin").exists());
         assert!(!paths.working.join("unfinished.part").exists());
@@ -465,9 +480,27 @@ mod tests {
         assert_eq!(bytes(&usage, StorageCategoryId::Components), 3);
 
         assert_eq!(
-            clear_category(&paths, StorageCategoryId::Essential).unwrap_err(),
+            clear_category(&paths, &|| {}, StorageCategoryId::Essential).unwrap_err(),
             STORAGE_NOT_REMOVABLE
         );
+    }
+
+    #[test]
+    fn clearing_components_forgets_the_download_part_check() {
+        let folder = tempfile::tempdir().unwrap();
+        let paths = test_paths(folder.path());
+        write_file(&paths.components.join("comp.bin"), 3);
+        let forgotten = std::cell::Cell::new(false);
+
+        clear_category(
+            &paths,
+            &|| forgotten.set(true),
+            StorageCategoryId::Components,
+        )
+        .unwrap();
+
+        assert!(!paths.components.join("comp.bin").exists());
+        assert!(forgotten.get());
     }
 
     #[test]
@@ -492,7 +525,7 @@ mod tests {
             .sum();
         assert_eq!(reclaimable, 26);
 
-        clear_all(&paths).unwrap();
+        clear_all(&paths, &|| {}).unwrap();
 
         assert!(!paths.components.join("comp.bin").exists());
         assert!(!paths.temporary.join("temp.bin").exists());

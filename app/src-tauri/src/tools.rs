@@ -6,7 +6,7 @@ use serde::Serialize;
 use socle_engine::files::FileKind;
 use socle_engine::operation::{Operation, Resource};
 use socle_engine::registry::Registry;
-use socle_engine::{pdfium, sidecar};
+use socle_engine::{media_download, pdfium, sidecar};
 use socle_sidecar::{Pins, Runner, Tool};
 use tauri::{App, Manager, State};
 use ts_rs::TS;
@@ -44,7 +44,12 @@ pub fn start(app: &App) -> anyhow::Result<()> {
     let pins = Pins::bundled().context("cannot read the sidecar pins")?;
     let bundled_yt_dlp = pins.version(Tool::YtDlp).map(str::to_owned);
     let runner = runner(pins)?;
-    components::start(app, runner.clone(), bundled_yt_dlp.as_deref());
+    if let Some(updates) = components::start(app, runner.clone(), bundled_yt_dlp.as_deref()) {
+        // The engine knows nothing about the network, so it is given this callback: a download
+        // that failed for an unknown reason asks whether a newer download part is now in use,
+        // then tries the same download once more in the same job (DL-10).
+        media_download::set_update_check(Box::new(move || updates.check_now()));
+    }
     js_runtime::start(app, runner.clone());
     sidecar::set_runner(runner);
     let registry = Registry::builtin().context("cannot list the operations")?;

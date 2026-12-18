@@ -205,6 +205,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
       return commands.system_info()
     },
 
+    async download_support_version(): Promise<string> {
+      return commands.download_support_version()
+    },
+
     async read_clipboard_text(): Promise<string> {
       return commands.read_clipboard_text()
     },

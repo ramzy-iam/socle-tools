@@ -57,6 +57,18 @@ impl SettingsState {
             tracing::warn!(error = %error, "component check time not saved");
         }
     }
+
+    /// Forget when the component manifest was last fetched, so the watcher fetches it again at
+    /// its next wake after Settings → Storage cleared the components (DL-10).
+    pub fn forget_components_check(&self) {
+        let Ok(mut file) = self.file.lock() else {
+            tracing::warn!("component check time not forgotten: settings lock poisoned");
+            return;
+        };
+        if let Err(error) = file.forget_components_check() {
+            tracing::warn!(error = %error, "component check time not forgotten");
+        }
+    }
 }
 
 /// `system_language` stays apart from the saved `language`, so the interface never sends the

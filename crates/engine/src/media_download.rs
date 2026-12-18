@@ -200,6 +200,17 @@ fn working_folder() -> Result<&'static Path, OpError> {
     })
 }
 
+/// Tells the engine whether a newer download part is now in use. The app sets it once at start
+/// (DL-10): the engine knows nothing about the network, so a download that failed for an unknown
+/// reason asks this callback and is tried once more in the same job.
+static UPDATE_CHECK: OnceLock<Box<dyn Fn() -> bool + Send + Sync>> = OnceLock::new();
+
+pub fn set_update_check(check: Box<dyn Fn() -> bool + Send + Sync>) {
+    if UPDATE_CHECK.set(check).is_err() {
+        tracing::debug!("download update check already set");
+    }
+}
+
 impl Operation for MediaDownload {
     fn id(&self) -> &'static str {
         ID
@@ -239,20 +250,21 @@ impl Operation for MediaDownload {
             let claim = PartsClaim::new(parts_stem(link, quality));
             let invocation = download_invocation(link, destination, working, claim.stem(), quality);
             ctx.report(Progress::Percent(0));
-            let printed = match sidecar::capture(ID, invocation, ctx.cancellation(), |step| {
-                ctx.report(download_progress(step));
-            })
-            .await
-            {
+            let first = capture_download(&invocation, working, claim.stem(), ctx).await;
+            let printed = match first {
                 Ok(printed) => printed,
-                // A failed download keeps its partial files, so that retrying it resumes
-                // where it stopped; a cancelled one leaves nothing behind.
-                Err(error) => {
-                    if error.code == CANCELLED {
-                        remove_parts(working, claim.stem(), None);
+                // A download that failed for a reason the part did not name is tried once more
+                // after a newer download part is installed (DL-10): the callback checks the
+                // manifest and returns true when the version in use changed. The same stem
+                // resumes the pieces already downloaded.
+                Err(error) if retry_after_update(error.code) => {
+                    if update_check().await {
+                        capture_download(&invocation, working, claim.stem(), ctx).await?
+                    } else {
+                        return Err(error);
                     }
-                    return Err(error);
                 }
+                Err(error) => return Err(error),
             };
             let extension = quality.extension();
             let downloaded = destination.join(format!("{}.{extension}", claim.stem()));
@@ -267,6 +279,51 @@ impl Operation for MediaDownload {
             Ok(vec![output])
         })
     }
+}
+
+/// Runs one download invocation, turning the runner's steps into the item's progress. A
+/// cancelled run leaves nothing behind; a failed one keeps its partial files so a retry resumes
+/// them.
+async fn capture_download(
+    invocation: &Invocation,
+    working: &Path,
+    stem: &str,
+    ctx: &JobContext,
+) -> Result<String, OpError> {
+    match sidecar::capture(ID, invocation.clone(), ctx.cancellation(), |step| {
+        ctx.report(download_progress(step));
+    })
+    .await
+    {
+        Ok(printed) => Ok(printed),
+        Err(error) => {
+            if error.code == CANCELLED {
+                remove_parts(working, stem, None);
+            }
+            Err(error)
+        }
+    }
+}
+
+/// Whether a download that failed with `code` is worth trying once more after an update check
+/// (DL-10): only an unknown failure, never a cancelled, unsupported, private, network,
+/// js-runtime-needed or refused one.
+fn retry_after_update(code: &str) -> bool {
+    code == DOWNLOAD_FAILED
+}
+
+/// Asks the app whether a newer download part is now in use, off the async runtime (the check
+/// fetches the manifest). No callback set, or a check that could not run, means no retry.
+async fn update_check() -> bool {
+    let Some(check) = UPDATE_CHECK.get() else {
+        return false;
+    };
+    tokio::task::spawn_blocking(check)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(error = %error, "download update check did not run");
+            false
+        })
 }
 
 /// An `http` or `https` address with a host, without spaces or control characters. The guard
@@ -1151,5 +1208,34 @@ mod tests {
         assert!(!folder.path().join(format!("{stem}.part")).exists());
         assert!(finished.exists(), "the finished file is kept");
         assert!(other.exists(), "another download's pieces are kept");
+    }
+
+    #[test]
+    fn only_an_unknown_failure_is_retried_after_an_update_check() {
+        assert!(retry_after_update(DOWNLOAD_FAILED));
+        for code in [
+            CANCELLED,
+            LINK_UNSUPPORTED,
+            LINK_PRIVATE,
+            NETWORK_ERROR,
+            JS_RUNTIME_NEEDED,
+            DOWNLOAD_REFUSED,
+            JOB_FAILED,
+        ] {
+            assert!(!retry_after_update(code), "{code}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_update_check_runs_the_callback_once_and_reports_a_newer_part() {
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let counted = std::sync::Arc::clone(&calls);
+        set_update_check(Box::new(move || {
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            true
+        }));
+
+        assert!(update_check().await);
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 }

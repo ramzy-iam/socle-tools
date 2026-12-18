@@ -20,6 +20,13 @@ describe('About', () => {
     open.mockRestore()
   })
 
+  it('DL-10: About shows the version of the download part in use', async () => {
+    resetStores()
+    renderApp('/settings/about')
+
+    expect(await screen.findByText('Download support: version 2026.12.01')).toBeTruthy()
+  })
+
   it('FEED-04: the Report a problem button opens a prefilled issue', async () => {
     const open = vi.spyOn(api, 'open_external').mockResolvedValue(undefined)
     resetStores()

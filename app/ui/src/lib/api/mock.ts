@@ -131,6 +131,8 @@ const MEGABYTE = 1_000_000
 
 const MOCK_APP_VERSION = '0.1.0'
 
+const MOCK_DOWNLOAD_SUPPORT_VERSION = '2026.12.01'
+
 const MOCK_SYSTEM = 'windows x86_64'
 
 const MOCK_RECENT_LOGS = 'line 1\nline 2\nline 3'
@@ -494,6 +496,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 
     system_info(): Promise<string> {
       return Promise.resolve(MOCK_SYSTEM)
+    },
+
+    download_support_version(): Promise<string> {
+      return Promise.resolve(MOCK_DOWNLOAD_SUPPORT_VERSION)
     },
 
     // The browser preview reads the clipboard itself; the app reads it in Rust.

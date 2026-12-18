@@ -456,6 +456,7 @@ theme-dark = Dark
 theme-menu = Theme
 theme-trigger = Theme: { $theme }
 about-version = Version { $version }
+about-download-support = Download support: version { $version }
 about-licence = Free and open source software under the GPL-3.0. Made by Socle.
 about-third-party-licences = Third-party licences
 about-source-code = Source code
