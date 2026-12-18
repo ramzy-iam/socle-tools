@@ -221,9 +221,33 @@ export function DownloadVideoPage() {
       </form>
 
       {checking ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t('download-checking')}
-        </p>
+        <Panel aria-busy="true">
+          <p role="status" className="sr-only">
+            {t('download-checking')}
+          </p>
+          <div data-testid="download-skeleton" aria-hidden className="flex flex-col gap-4">
+            <div className="grid grid-cols-[200px_minmax(0,1fr)] items-center gap-4">
+              <div className="aspect-video rounded-md bg-surface-sunken shadow-[inset_0_0_0_1px_var(--border)] motion-safe:animate-pulse" />
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="h-4 w-3/5 rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
+                <div className="h-3 w-2/5 rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
+              </div>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <div className="h-4 w-24 rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
+              {[0, 1, 2].map((row) => (
+                <div
+                  key={row}
+                  className="flex items-center gap-3 border-t border-border py-[11px] first:border-t-0"
+                >
+                  <span className="size-[18px] flex-none rounded-full bg-surface-sunken motion-safe:animate-pulse" />
+                  <span className="h-3.5 min-w-0 flex-1 rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
+                  <span className="h-3.5 w-16 flex-none rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </Panel>
       ) : null}
 
       {analysis && !analysis.ok ? <Alert tone="error">{messageFor(analysis.error, translator)}</Alert> : null}

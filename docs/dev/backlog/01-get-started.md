@@ -20,6 +20,7 @@ Goal: someone who has never used Socle Tools installs it and finishes a first ta
 | START-13 | Back goes up one level | 0.1 |
 | START-14 | Choose the theme from a menu | 0.1 |
 | START-15 | Keyboard and readability fixes from the audit | 0.1 |
+| START-16 | Small fixes from the Mac review | 0.1 |
 
 ---
 
@@ -205,3 +206,14 @@ As a user, I choose options with the keyboard and read figures and selections ea
 - Given reduced motion, when something loads, then its indicator pulses gently instead of freezing.
 
 Refs: PLAN §12 · ARCHITECTURE §7.2 · prototype: tool screens, Home, Queue, Download video, Storage
+
+### START-16 Small fixes from the Mac review
+Release: 0.1 · Persona: everyone · Status: done · Depends on: START-15
+
+As a user, I get the same calm, clear feedback on every system, so that the small touches stay consistent after the Mac review.
+
+- Given the sidebar toggle, when I hover it, then its tooltip names the action and shows the shortcut as keys, one key per box: "⌘ B" on a Mac, "Ctrl B" elsewhere.
+- Given a link on Download video, when its details are being read, then a loading skeleton with the shape of the details panel (thumbnail, title and meta lines, a few quality rows) stands in for them, instead of the "Checking the link" line alone.
+- Given Storage, when I clear something, then "<size> freed. Your files and results were not touched." shows as a toast that closes by itself after a few seconds or with its close button, instead of a line in the page.
+
+Refs: PLAN §5 · ARCHITECTURE §7

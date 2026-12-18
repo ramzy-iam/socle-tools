@@ -14,8 +14,6 @@ nav-queue-running = { $count ->
 sidebar-label = Sidebar
 sidebar-collapse = Collapse sidebar
 sidebar-expand = Expand sidebar
-sidebar-collapse-hint = Collapse sidebar (Ctrl/Cmd+B)
-sidebar-expand-hint = Expand sidebar (Ctrl/Cmd+B)
 back-to = Back to { $destination }
 skip-to-content = Skip to content
 main-label = Main content
@@ -27,6 +25,7 @@ palette-key-enter = ↵
 shortcut-key-queue = J
 shortcut-key-settings = ,
 shortcut-key-search = K
+shortcut-key-sidebar = B
 
 ## Categories
 

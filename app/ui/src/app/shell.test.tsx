@@ -95,7 +95,8 @@ describe('the sidebar toggle shows its shortcut hint in a tooltip', () => {
 
     fireEvent.focus(toggle)
     const tooltip = await screen.findByRole('tooltip')
-    expect(tooltip.textContent).toBe(english.t('sidebar-collapse-hint'))
+    expect(within(tooltip).getByText(english.t('sidebar-collapse'))).toBeTruthy()
+    expect(tooltip.querySelectorAll('kbd')).toHaveLength(2)
   })
 
   it('has no title attribute and names the expand shortcut on focus when collapsed', async () => {
@@ -108,7 +109,32 @@ describe('the sidebar toggle shows its shortcut hint in a tooltip', () => {
 
     fireEvent.focus(toggle)
     const tooltip = await screen.findByRole('tooltip')
-    expect(tooltip.textContent).toBe(english.t('sidebar-expand-hint'))
+    expect(within(tooltip).getByText(english.t('sidebar-expand'))).toBeTruthy()
+    expect(tooltip.querySelectorAll('kbd')).toHaveLength(2)
+  })
+})
+
+describe('START-16 criterion 1: the sidebar toggle tooltip shows the shortcut as key boxes', () => {
+  it('shows Ctrl and B in separate boxes off the Mac', async () => {
+    Object.defineProperty(window.navigator, 'platform', { configurable: true, value: 'Win32' })
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('link', { name: 'Home' })
+
+    fireEvent.focus(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    const tooltip = await screen.findByRole('tooltip')
+    expect([...tooltip.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual(['Ctrl', 'B'])
+  })
+
+  it('shows the command key and B in separate boxes on a Mac', async () => {
+    Object.defineProperty(window.navigator, 'platform', { configurable: true, value: 'MacIntel' })
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('link', { name: 'Home' })
+
+    fireEvent.focus(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    const tooltip = await screen.findByRole('tooltip')
+    expect([...tooltip.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual(['⌘', 'B'])
   })
 })
 
