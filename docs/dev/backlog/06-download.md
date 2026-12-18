@@ -13,6 +13,7 @@ Goal: save a video or its sound from a link, with downloads that keep working wh
 | DL-06 | Download several links at once | 0.2 |
 | DL-07 | Clear the link field | 0.1 |
 | DL-08 | One tool for a video or a sound | 0.1 |
+| DL-09 | Keep Downloads clean and show honest progress | 0.1 |
 
 ---
 
@@ -105,3 +106,18 @@ As a user, I paste a link to a video or a sound in one tool, Download media, and
 - Given I leave Download media with no download running, when I come back, then the screen is empty; while a download runs, it shows the link and its progress.
 
 Refs: PLAN §4 · prototype: Download media
+
+### DL-09 Keep Downloads clean and show honest progress
+Release: 0.1 · Persona: everyone · Status: todo · Depends on: DL-08, JOB-09
+
+As a user, I see only the finished video in my folder and a progress bar that tells the truth, so that I am not left with strange files or a download that seems stuck at 99%.
+
+- Given a download running, when I open the destination folder, then no unfinished piece is there: the pieces are kept in the app's own working folder and only the finished file appears, under its title.
+- Given a download that failed or was cut when the app closed, when I retry it, then it resumes from the pieces already downloaded.
+- Given unfinished pieces older than 7 days, when the app starts, then they are deleted; pieces of a download still in the queue are kept.
+- Given Settings → Storage, when it opens, then unfinished downloads are counted in temporary files and can be cleared, except those of a download that is running.
+- Given a video whose picture and sound come separately, when it downloads, then one bar covers both, from 0 to 100, and never moves back.
+- Given a download running, when I look at its progress, then it shows the speed and the time left.
+- Given picture and sound downloaded, when they are being put together, then the progress says "Finishing…" with a moving bar instead of a fixed percentage.
+
+Refs: PLAN §4 · ARCHITECTURE §5.2, §5.4, §6.3 · prototype: Download media
