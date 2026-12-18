@@ -206,6 +206,7 @@ job-done = { $count ->
     [one] Terminé. { $count } fichier enregistré
    *[other] Terminé. { $count } fichiers enregistrés
   }
+job-status-dismiss = Fermer
 job-cancelled = Annulé. Rien n'a été écrit.
 job-failed-title = Cette tâche s'est arrêtée
 job-announce-progress = { $tool } : { $progress }%

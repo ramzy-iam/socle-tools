@@ -867,7 +867,7 @@ const fileRow=(n,meta,i='file',extra='',grip=false)=>`<div class="file">${grip?`
 const outRow=(dest='Saved next to the originals, never overwritten',go='')=>`<div class="out">${ic('folder')}<span>${dest}</span><span class="spacer"></span><button class="btn btn-ghost btn-sm"${go?` data-go="${go}"`:''}>Change</button></div>`;
 const dclose=(go)=>`<button class="d-close" type="button" aria-label="Close dialog" data-go="${go}">${ic('x')}</button>`;
 const jobLive=(percent)=>`<div class="job-live"><div class="progress"><i style="width:${percent}%"></i></div><div class="job-meta"><span class="hint">${percent} %</span><button class="btn btn-outline btn-sm" style="margin-left:auto">Cancel</button></div></div>`;
-const jobDone=(count)=>`<div class="alert ok">${ic('check')}<b>Done. ${count} files saved</b></div>`;
+const jobDone=(count)=>`<div class="alert ok">${ic('check')}<b style="flex:1">Done. ${count} files saved</b><button class="btn btn-ghost btn-sm btn-icon" aria-label="Close" onclick="this.parentElement.remove()" style="margin:-4px -4px 0 0">${ic('x')}</button></div>`;
 
 
 /* ---------- Language dropdown ---------- */

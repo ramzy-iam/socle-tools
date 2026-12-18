@@ -1,17 +1,21 @@
-import { CircleAlert, CircleCheck, CircleX } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleX, X, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Job } from '@/lib/api/api'
 import { findTool } from '@/lib/catalog'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/cn'
 import { fileName } from './file-meta'
 
 interface JobStatusProps {
   job: Job | null
   onCancel(): void
+  /** Hides the message of a finished job from this screen; the job stays in the queue. */
+  onDismiss(): void
 }
 
-export function JobStatus({ job, onCancel }: JobStatusProps) {
+export function JobStatus({ job, onCancel, onDismiss }: JobStatusProps) {
   const translator = useFluent()
   const { t } = translator
 
@@ -58,19 +62,17 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
   if (job.state === 'done') {
     const saved = job.items.filter((item) => item.state === 'done').length
     return (
-      <div className="flex items-start gap-3 rounded-lg bg-success/10 p-3 text-sm text-success-text">
-        <CircleCheck className="mt-0.5 size-4 flex-none" aria-hidden />
+      <Finished icon={CircleCheck} className="bg-success/10 text-success-text" onDismiss={onDismiss}>
         <b className="font-semibold">{t('job-done', { count: saved })}</b>
-      </div>
+      </Finished>
     )
   }
 
   if (job.state === 'cancelled') {
     return (
-      <div className="flex items-start gap-3 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-        <CircleX className="mt-0.5 size-4 flex-none" aria-hidden />
+      <Finished icon={CircleX} className="bg-muted text-muted-foreground" onDismiss={onDismiss}>
         <span>{t('job-cancelled')}</span>
-      </div>
+      </Finished>
     )
   }
 
@@ -78,8 +80,7 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
   const error = job.error ?? failedItem?.error ?? null
 
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive-text">
-      <CircleAlert className="mt-0.5 size-4 flex-none" aria-hidden />
+    <Finished icon={CircleAlert} className="bg-destructive/10 text-destructive-text" onDismiss={onDismiss}>
       <div>
         <b className="block font-semibold">{t('job-failed-title')}</b>
         <span>
@@ -89,6 +90,33 @@ export function JobStatus({ job, onCancel }: JobStatusProps) {
           )}
         </span>
       </div>
+    </Finished>
+  )
+}
+
+interface FinishedProps {
+  icon: LucideIcon
+  className: string
+  onDismiss(): void
+  children: ReactNode
+}
+
+/** The message of a finished job, with a button that closes it. */
+function Finished({ icon: Icon, className, onDismiss, children }: FinishedProps) {
+  const { t } = useFluent()
+  return (
+    <div className={cn('flex items-start gap-3 rounded-lg p-3 text-sm', className)}>
+      <Icon className="mt-0.5 size-4 flex-none" aria-hidden />
+      <div className="min-w-0 flex-1">{children}</div>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('job-status-dismiss')}
+        onClick={onDismiss}
+        className="-my-1 -me-1 text-current"
+      >
+        <X className="size-4" aria-hidden />
+      </Button>
     </div>
   )
 }

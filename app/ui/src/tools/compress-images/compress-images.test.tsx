@@ -102,3 +102,28 @@ describe('IMG-02 compress images', () => {
     ).toBeTruthy()
   })
 })
+
+describe('a finished job message can be closed', () => {
+  it('closes the done and the failed messages with their Close button, and the job stays in the queue', async () => {
+    const { router } = openTool('images', 'compress-images')
+    await addImages()
+
+    mockStartJob('done')
+    fireEvent.click(screen.getByRole('button', { name: /^Compress \d+ images$/ }))
+    expect(await screen.findByText(/^Done\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText(/^Done\./)).toBeNull()
+
+    mockStartJob('failed', { code: 'file-damaged', args: {} })
+    fireEvent.click(screen.getByRole('button', { name: /^Compress \d+ images$/ }))
+    expect(await screen.findByText('This job stopped')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('This job stopped')).toBeNull()
+
+    await act(async () => {
+      await router.navigate({ to: '/queue' })
+    })
+    await screen.findByRole('heading', { name: 'Queue' })
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0)
+  })
+})

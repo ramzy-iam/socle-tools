@@ -693,3 +693,21 @@ describe('pasting a link reads it, and a new link replaces the last error', () =
     ).toBeNull()
   })
 })
+
+describe('a new link starts over', () => {
+  it('removes the last download message when a new link is pasted', async () => {
+    mockStartJob('done')
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+    submitLink(LINK)
+    await screen.findByText('How to build a stone wall that lasts')
+    fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
+    expect(await screen.findByText(/^Done\./)).toBeTruthy()
+
+    const input = screen.getByRole('textbox', { name: 'Link' })
+    fireEvent.paste(input, { clipboardData: { getData: () => 'https://vimeo.com/123456' } })
+
+    await screen.findByText('How to build a stone wall that lasts')
+    expect(screen.queryByText(/^Done\./)).toBeNull()
+  })
+})
