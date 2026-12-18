@@ -424,6 +424,15 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve(MOCK_SYSTEM)
     },
 
+    // The browser preview reads the clipboard itself; the app reads it in Rust.
+    async read_clipboard_text(): Promise<string> {
+      try {
+        return await navigator.clipboard.readText()
+      } catch {
+        throw 'clipboard-unreadable'
+      }
+    },
+
     classify_files(paths: string[]): Promise<ClassifiedFile[]> {
       return Promise.resolve(
         paths.map((path) => {

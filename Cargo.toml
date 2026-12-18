@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 tauri = { version = "2.13.0", features = [] }
 tauri-build = { version = "2.8.0", features = [] }
+tauri-plugin-clipboard-manager = "2.5.0"
 tauri-plugin-opener = "2.7.3"
 anyhow = "1.0.105"
 base64 = "0.23.1"

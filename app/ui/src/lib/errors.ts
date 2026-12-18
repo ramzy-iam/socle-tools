@@ -53,6 +53,7 @@ export const ERROR_CODES = [
   'nothing-to-retry',
   'too-many-paths',
   'classify-failed',
+  'clipboard-unreadable',
   'test-wait-failed',
 ] as const
 
