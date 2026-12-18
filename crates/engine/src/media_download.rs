@@ -58,6 +58,12 @@ const UNTITLED: &str = "video";
 /// gets its lowest quality, as the screen recommends.
 const BEST_UP_TO_1080: &str = "bv*[height<=?1080][ext=mp4]+ba[ext=m4a]/b[height<=?1080][ext=mp4]/bv*[height<=?1080]+ba/b[height<=?1080]/wv*+ba/w";
 
+/// Among the formats a selector allows, H.264 picture and AAC sound first: every player opens
+/// them, QuickTime included, which refuses the AV1, VP9 and Opus that yt-dlp prefers by default,
+/// even inside MP4. A site that offers no H.264 at that height (YouTube above 1080p) still gives
+/// its best format.
+const PLAYS_EVERYWHERE_FIRST: &str = "vcodec:h264,acodec:aac";
+
 /// The best sound, whatever container the site gives, made MP3 afterwards.
 const BEST_AUDIO: &str = "ba/b";
 
@@ -352,6 +358,8 @@ fn download_invocation(link: &str, destination: &Path, stem: &str, quality: Qual
         .arg(quality.format_selector());
     let invocation = match quality {
         Quality::Best1080 | Quality::Height(_) => invocation
+            .arg("--format-sort")
+            .arg(PLAYS_EVERYWHERE_FIRST)
             .arg("--merge-output-format")
             .arg("mp4")
             .arg("--remux-video")
@@ -546,6 +554,20 @@ impl Format {
         self.acodec.as_deref() != Some("none")
     }
 
+    /// H.264 for a picture, AAC for a sound alone: what `PLAYS_EVERYWHERE_FIRST` prefers.
+    fn plays_everywhere(&self) -> bool {
+        let codec = if self.has_video() {
+            self.vcodec.as_deref()
+        } else {
+            self.acodec.as_deref()
+        };
+        codec.is_some_and(|codec| {
+            ["avc1", "h264", "mp4a", "aac"]
+                .iter()
+                .any(|prefix| codec.starts_with(prefix))
+        })
+    }
+
     fn is_mp4(&self) -> bool {
         matches!(self.ext.as_deref(), Some("mp4" | "m4a"))
     }
@@ -651,12 +673,21 @@ fn qualities(formats: &[Format], duration: Option<f64>) -> Vec<DownloadQuality> 
     qualities
 }
 
-/// MP4 or M4A first, as the download prefers them, then the highest bit rate.
+/// H.264 or AAC first, then MP4 or M4A, as the download prefers them, then the highest bit rate.
 fn best<'a>(formats: impl Iterator<Item = &'a Format>) -> Option<&'a Format> {
     formats.max_by(|left, right| {
-        let rank = |format: &Format| (format.is_mp4(), format.tbr.unwrap_or(0.0));
+        let rank = |format: &Format| {
+            (
+                format.plays_everywhere(),
+                format.is_mp4(),
+                format.tbr.unwrap_or(0.0),
+            )
+        };
         let (left, right) = (rank(left), rank(right));
-        left.0.cmp(&right.0).then(left.1.total_cmp(&right.1))
+        left.0
+            .cmp(&right.0)
+            .then(left.1.cmp(&right.1))
+            .then(left.2.total_cmp(&right.2))
     })
 }
 
@@ -834,6 +865,49 @@ mod tests {
         assert_eq!(file_name(&"a".repeat(200)).chars().count(), 80);
         assert_eq!(printed_title("socle-title \"\\u00c9t\\u00e9\"\n"), "Été");
         assert_eq!(printed_title(""), "");
+    }
+
+    #[test]
+    fn a_video_download_prefers_h264_and_aac_so_quicktime_plays_it() {
+        let folder = std::env::temp_dir();
+        for quality in [Quality::Best1080, Quality::Height(720)] {
+            let stem = parts_stem("https://example.org/v", quality);
+            let invocation = format!(
+                "{:?}",
+                download_invocation("https://example.org/v", &folder, &stem, quality)
+            );
+            assert!(
+                invocation.contains(r#"Text("--format-sort"), Text("vcodec:h264,acodec:aac")"#)
+            );
+        }
+        let stem = parts_stem("https://example.org/v", Quality::AudioOnly);
+        let audio = format!(
+            "{:?}",
+            download_invocation("https://example.org/v", &folder, &stem, Quality::AudioOnly)
+        );
+        assert!(!audio.contains("--format-sort"));
+    }
+
+    #[test]
+    fn a_height_is_sized_like_its_h264_format_not_a_larger_av1_one() {
+        let described = json!({
+            "_type": "video",
+            "duration": 10.0,
+            "formats": [
+                { "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "filesize": 100_000 },
+                { "ext": "mp4", "height": 1080, "vcodec": "av01.0.08M.08", "acodec": "none", "filesize": 3_000_000, "tbr": 3000 },
+                { "ext": "mp4", "height": 1080, "vcodec": "avc1.640028", "acodec": "none", "filesize": 2_000_000, "tbr": 2000 }
+            ]
+        });
+
+        let info = download_info(
+            "https://youtu.be/x".to_owned(),
+            &described.to_string(),
+            None,
+        )
+        .unwrap();
+
+        assert_eq!(info.qualities[0].size_bytes, Some(2_100_000));
     }
 
     #[test]
