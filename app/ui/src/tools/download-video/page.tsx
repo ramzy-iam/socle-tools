@@ -1,5 +1,5 @@
 import { CircleAlert, Download, Link2, Play, X } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '@/components/tool/alert'
 import { JobStatus } from '@/components/tool/job-status'
 import { OutputRow, Panel } from '@/components/tool/tool-page'
@@ -14,6 +14,7 @@ import { useFluent } from '@/lib/i18n/context'
 import type { Translator } from '@/lib/i18n/messages'
 import { useSettingsStore } from '@/lib/stores/settings'
 import { cn } from '@/lib/cn'
+import { isMac } from '@/lib/shortcuts'
 import { formatDuration, formatTimestamp } from './format'
 import { qualityLabelKey, recommendedQualityId, sortQualities } from './qualities'
 import { useDownloadSession } from './session'
@@ -83,6 +84,8 @@ export function DownloadVideoPage() {
   const [showReminder, setShowReminder] = useState(false)
   const [runtime, setRuntime] = useState<RuntimeState | null>(null)
   const [runtimeDismissed, setRuntimeDismissed] = useState(false)
+  // What the offer came from, so a successful install resumes the right step.
+  const runtimeSource = useRef<'analysis' | 'download' | null>(null)
 
   const info = analysis?.ok ? analysis.info : null
   const qualities = info ? sortQualities(info.qualities) : []
@@ -98,13 +101,28 @@ export function DownloadVideoPage() {
   const kind = selected?.height === null ? 'audio' : 'video'
   const shown = qualities.filter((quality) => (quality.height === null) === (kind === 'audio'))
   const audioId = qualities.find((quality) => quality.height === null)?.id ?? null
+  // The failed download carries its reason on the first failed item, like the engine does.
+  const downloadError = download.job?.error ?? download.job?.items.find((item) => item.error)?.error ?? null
+  const downloadNeedsRuntime = download.job?.state === 'failed' && downloadError?.code === 'js-runtime-needed'
+  // QuickTime cannot open resolutions above 1080p; only the Mac ships it.
+  const showQuicktimeNote = isMac() && selected !== null && selected.height !== null && selected.height > 1080
+
+  // Leaving with no download running resets the screen; a running one keeps its link and progress.
+  const runningRef = useRef(download.running)
+  useEffect(() => {
+    runningRef.current = download.running
+  })
+  useEffect(() => {
+    return () => {
+      if (!runningRef.current) {
+        useDownloadSession.getState().reset()
+      }
+    }
+  }, [])
 
   function chooseKind(next: 'video' | 'audio'): void {
     updateSession({ selectedId: next === 'audio' ? audioId : recommendedId })
   }
-
-  // The normal Download button waits while the extra part is being offered or installed.
-  const runtimeBlocking = info !== null && info.needsJsRuntime && !runtimeDismissed
 
   async function analyse(value: string): Promise<void> {
     const link = value.trim()
@@ -132,9 +150,6 @@ export function DownloadVideoPage() {
         setShowReminder(true)
         useSettingsStore.getState().update({ downloadReminderSeen: true })
       }
-      if (result.ok && result.info.needsJsRuntime) {
-        await offerRuntime()
-      }
     } catch {
       if (isLatest()) {
         updateSession({ analysis: { ok: false, error: { code: 'unknown', args: {} } }, selectedId: null })
@@ -146,7 +161,9 @@ export function DownloadVideoPage() {
     }
   }
 
-  async function offerRuntime(): Promise<void> {
+  async function offerRuntime(source: 'analysis' | 'download'): Promise<void> {
+    runtimeSource.current = source
+    setRuntimeDismissed(false)
     try {
       const status = await api.get_js_runtime()
       setRuntime({ phase: 'asking', downloadBytes: status.downloadBytes })
@@ -169,7 +186,12 @@ export function DownloadVideoPage() {
       await api.install_js_runtime()
       stop()
       setRuntime(null)
-      await analyse(url)
+      if (runtimeSource.current === 'download' && info && selectedId) {
+        void download.start(info.url, info.title, selectedId, outputFolder)
+      } else {
+        await analyse(url)
+      }
+      runtimeSource.current = null
     } catch (rejection) {
       stop()
       setRuntime({ phase: 'failed', downloadBytes, error: rejectionError(rejection) })
@@ -286,7 +308,14 @@ export function DownloadVideoPage() {
         </Panel>
       ) : null}
 
-      {analysis && !analysis.ok ? <Alert tone="error">{messageFor(analysis.error, translator)}</Alert> : null}
+      {analysis && !analysis.ok ? (
+        <>
+          <Alert tone="error">{messageFor(analysis.error, translator)}</Alert>
+          {analysis.error.code === 'js-runtime-needed' ? (
+            <Button onClick={() => void offerRuntime('analysis')}>{t('download-component-offer')}</Button>
+          ) : null}
+        </>
+      ) : null}
 
       {info ? (
         <Panel>
@@ -390,6 +419,9 @@ export function DownloadVideoPage() {
               })}
             </div>
             <span className="text-xs text-muted-foreground">{t('download-sizes-note')}</span>
+            {showQuicktimeNote ? (
+              <span className="text-xs text-muted-foreground">{t('download-quicktime-note')}</span>
+            ) : null}
           </fieldset>
 
           {showReminder ? (
@@ -410,11 +442,15 @@ export function DownloadVideoPage() {
             onDismiss={download.dismiss}
           />
 
+          {downloadNeedsRuntime ? (
+            <Button onClick={() => void offerRuntime('download')}>{t('download-component-offer')}</Button>
+          ) : null}
+
           <div className="flex items-center gap-3 pt-1">
             <span className="flex-1" />
             <Button
               className="shrink-0"
-              disabled={!selected || download.running || runtimeBlocking}
+              disabled={!selected || download.running}
               onClick={() => {
                 if (selected) {
                   void download.start(info.url, info.title, selected.id, outputFolder)

@@ -7,7 +7,7 @@ Goal: save a video or its sound from a link, with downloads that keep working wh
 | --- | --- | --- |
 | DL-01 | Download a video from a link | 0.1 |
 | DL-02 | Keep downloads working when sites change | 0.1 |
-| DL-03 | Get the JavaScript runtime when a site needs it | 0.1 |
+| DL-03 | Get the extra part only when a site needs it | 0.1 |
 | DL-04 | Download the audio only | 0.1 |
 | DL-05 | Choose quality and format | 0.1 |
 | DL-06 | Download several links at once | 0.2 |
@@ -25,6 +25,7 @@ As a user, I paste a link from YouTube, TikTok, Facebook, Instagram, X or Vimeo 
 - Given the first download, when it starts, then a one-time reminder asks me to respect the platform's terms and copyright.
 - Given a cut connection, when it comes back, then I can retry and the download continues where possible.
 - Given an unsupported or private link, when I paste it, then a plain message explains it cannot be downloaded.
+- Given a site refuses the video (HTTP 403), when the download fails, then a plain message says the site refused it for now and suggests waiting or another quality.
 
 Refs: PLAN §4 · ARCHITECTURE §5.4, §6.3
 
@@ -39,12 +40,13 @@ As a user, I get yt-dlp updates without waiting for an app release, so that down
 
 Refs: ARCHITECTURE §6.3, §10.3
 
-### DL-03 Get the JavaScript runtime when a site needs it
+### DL-03 Get the extra part only when a site needs it
 Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-02
 
-As a user, I am offered the small extra component some sites need, only the first time I need it, so that the installer stays light.
+As a user, the app offers the small extra component only when a link or a download fails without it, so that the installer stays light and downloads run on their own while they can.
 
-- Given a site that needs the extra component and it is not installed, when I download, then the app says "Some sites need a small extra download the first time" with its size, installs it after my agreement, then continues.
+- Given a YouTube or other link, when I analyse and download it, then no extra part is offered up front and the download runs without it.
+- Given a link or download that fails because the site needs the extra part, when the error shows, then it offers "Download the extra part" with its size; after my agreement it installs, then reads the link again or restarts the download.
 - Given the component is downloaded, when its SHA-256 does not match, then it is deleted and the download is not attempted.
 - Given the component, when it is listed in Settings → Storage, then it appears as a downloaded part that can be removed and downloaded again when needed.
 
@@ -69,6 +71,7 @@ As a user, I pick the quality and format among those available, so that I save s
 - Given the list, when it first shows, then the best quality up to Full HD (1080p) is selected and marked "Recommended", and the lowest video quality is marked "Smallest video".
 - Given I choose another quality, when the choice changes, then the download button shows it with its size ("Download 4K · 1.9 GB").
 - Given a quality the video does not offer, when the list is built, then it is not shown; sizes are labelled as estimates.
+- Given a Mac and 2K or 4K selected, when I look under the list, then a line says QuickTime cannot open this quality and most other players can.
 
 Refs: PLAN §4
 
@@ -99,5 +102,6 @@ As a user, I paste a link to a video or a sound in one tool, Download media, and
 - Given the tool lists, Home and search, when I look for it, then it is named "Download media", described "From a video or audio link", and words such as audio, music, mp3 or podcast find it.
 - Given a link with a picture, when it is analysed, then a Video / Audio choice sits above the quality list: Video lists the heights with the recommended one selected, Audio lists MP3 audio; switching back to Video selects the recommended height again.
 - Given a link without a picture, when it is analysed, then there is no Video choice and MP3 audio is selected.
+- Given I leave Download media with no download running, when I come back, then the screen is empty; while a download runs, it shows the link and its progress.
 
 Refs: PLAN §4 · prototype: Download media

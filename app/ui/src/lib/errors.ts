@@ -31,6 +31,8 @@ export const ERROR_CODES = [
   'unsupported-format',
   'network-error',
   'download-failed',
+  'download-refused',
+  'js-runtime-needed',
   'link-unsupported',
   'link-private',
   'component-download-failed',

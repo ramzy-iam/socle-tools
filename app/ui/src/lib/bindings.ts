@@ -105,12 +105,7 @@ has_video: boolean,
 /**
  * One per picture height the video offers, highest first.
  */
-qualities: Array<DownloadQuality>, 
-/**
- * True when the site needs the JavaScript runtime and it is not installed: the interface
- * offers it, with its size, before downloading.
- */
-needs_js_runtime: boolean, };
+qualities: Array<DownloadQuality>, };
 
 /**
  * One height a video offers, or its sound, with the size of what downloading it would give.

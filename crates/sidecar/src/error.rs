@@ -58,11 +58,31 @@ pub enum LinkProblem {
     Unavailable,
     /// No connection, or the connection broke.
     Network,
+    /// The site needs the JavaScript runtime to read the video, and none is installed.
+    NeedsJsRuntime,
+    /// The site refused to send the video for now (HTTP 403).
+    Refused,
 }
 
-/// Matched in this order on the lowercased line: a page that answered "not found" is about the
-/// video, not the connection, so the network comes after the reasons the site gave.
+/// Matched in this order on the lowercased line: a missing runtime is the only reason that can be
+/// fixed by installing the extra part, so it comes first; a page that answered "not found" is
+/// about the video, not the connection, so the network comes after the reasons the site gave.
 const LINK_MESSAGES: &[(LinkProblem, &[&str])] = &[
+    (
+        LinkProblem::NeedsJsRuntime,
+        &[
+            // Phrases, not short tokens: the line also carries the video id, which can contain any
+            // three letters.
+            "javascript",
+            "js runtime",
+            "n challenge",
+            "challenge solving",
+            "nsig extraction",
+            "signature solving",
+            "signature extraction",
+        ],
+    ),
+    (LinkProblem::Refused, &["http error 403"]),
     (
         LinkProblem::Private,
         &[
@@ -147,6 +167,8 @@ mod tests {
                 "private" => LinkProblem::Private,
                 "unavailable" => LinkProblem::Unavailable,
                 "network" => LinkProblem::Network,
+                "js-runtime" => LinkProblem::NeedsJsRuntime,
+                "refused" => LinkProblem::Refused,
                 other => panic!("unknown reason {other}"),
             };
             assert_eq!(LinkProblem::from_line(message), Some(expected), "{message}");
