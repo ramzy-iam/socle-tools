@@ -300,6 +300,8 @@ export interface AppApi {
   pick_folder(): Promise<string | null>
   reveal_in_folder(path: string): Promise<void>
   open_external(url: string): Promise<void>
+  /** Opens the email app on a new message to the support address (FEED-05); nothing is sent. */
+  open_email_report(subject: string, body: string): Promise<void>
   subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void
 }
 

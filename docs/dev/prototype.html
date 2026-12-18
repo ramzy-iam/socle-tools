@@ -576,6 +576,8 @@ details.panel>.inner{padding:4px 20px 20px;display:flex;flex-direction:column;ga
 .store .size{font:500 var(--text-sm) var(--font-sans);font-variant-numeric:tabular-nums;color:var(--foreground);min-width:64px;text-align:right}
 .store .lockd{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-sm);color:var(--muted-foreground);min-width:80px;justify-content:flex-end}
 .about-head{display:flex;align-items:center;gap:14px}
+.about-mail{margin:-6px 0 0;font-size:var(--text-sm);color:var(--muted-foreground)}.about-mail .qlink,.qmail .qlink{padding:0}
+.qmail{flex-basis:100%;font-size:var(--text-sm);color:var(--muted-foreground)}
 .about-ver{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.about-ver>div{display:flex;flex-direction:column;gap:2px}.about-ver b{font-size:var(--text-md);font-weight:600}
 .about-st{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--muted-foreground)}.about-st .icon{color:var(--success)}.about-st[hidden]{display:none}
 .about-sep{height:1px;background:var(--border);margin:0 -20px}
@@ -1150,7 +1152,7 @@ S.queue={nav:'queue',label:'Queue',note:'<b>Queue.</b> Every job from every tool
   ${job({icon:'film',title:'Compress video',src:['Coding is Hard Until You Learn This.mp4'],state:qfail,fin:true,
     body:qalert('This video is too long to reach this size at watchable quality. Trim it first, or choose Smaller.',`${retry}<button class="qlink">Details</button>`)})}
   ${job({icon:'convert',title:'Convert video to MP4',src:['interview-raw-camera-2.mkv'],state:qfail,fin:true,
-    body:qalert('Something went wrong while converting this video. Try again; if it fails again, tell us.',`${retry}<button class="qlink">Report this problem</button><button class="qlink">Details</button>`)})}
+    body:qalert('Something went wrong while converting this video. Try again; if it fails again, tell us.',`${retry}<button class="qlink">Report this problem</button><button class="qlink">Details</button><span class="qmail">No GitHub account? <button class="qlink">Send by email</button></span>`)})}
   ${job({icon:'eye-off',title:'Remove personal details',src:['IMG_5101.jpg',2418],state:`${qdone}<span class="qskip">1 of 2,418 skipped</span>`,
     act:show('Pictures › Family › 2026 › Summer holidays in Portugal'),fin:true,
     body:`<div class="qouts">${qout('image','IMG_5101-cleaned.jpg','1.8 MB')}${qout('film','VID_0232-cleaned.MOV','184 MB')}${qout('image','IMG_5102-cleaned.HEIC','2.1 MB')}${qmoreOut('file','and 2,414 more')}</div><div class="qskiprow">${ic('alert')}<span>VID_0231.MP4 skipped — it opens in another app.</span></div><div class="qfoot"><button class="btn btn-outline btn-sm">${ic('retry')}Retry 1 skipped file</button></div>`})}
@@ -1237,7 +1239,7 @@ S.storage={nav:'settings',label:'Storage',note:'<b>Storage.</b> What the app kee
   <div class="panel"><h2>Essential</h2><div class="store" style="border-top:0"><span class="sw" style="background:var(--pine-700)"></span><div class="t"><b>Socle Tools, its tools and your settings</b><span>Everything the app needs to work. Removed only when you uninstall it.</span></div><span class="size">169 MB</span><span class="lockd">${ic('lock')}Kept</span></div></div>
  </div></div></div>`};
 S['storage-confirm']={nav:'settings',label:'Storage · free up',note:'<b>Free up, confirmed.</b> Clearing all that can be freed asks first; your files and results are never touched (JOB-09).',base:'storage',layer:()=>`<div class="overlay open"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="st-t">${dclose('storage')}<div class="d-body"><h3 id="st-t">Free up 143 MB?</h3><p>Temporary files, logs, job history, assistant activity and downloaded components will be deleted. Your files and results are never touched. Components download again only if a tool needs them.</p></div><div class="d-foot"><button class="btn btn-outline" data-go="storage">Cancel</button><button class="btn btn-primary">Free up</button></div></div></div>`};
-S.about={nav:'settings',label:'About',note:'<b>About.</b> The version line carries the one button of the card, Check for updates; its result shows under the version (latest, a new version with See, or the error). Licences and source code are links. Version, licences, and “Report a problem”: a prefilled GitHub issue, nothing sent without you. The technical logs open from here (FEED-04).',html:()=>`<div class="page"><div class="ph"><h1>Settings</h1></div><div class="settings">
+S.about={nav:'settings',label:'About',note:'<b>About.</b> The version line carries the one button of the card, Check for updates; its result shows under the version (latest, a new version with See, or the error). Licences and source code are links. Under Report a problem, “No GitHub account? Send by email” opens the email app with the same prefilled fields (FEED-05). Version, licences, and “Report a problem”: a prefilled GitHub issue, nothing sent without you. The technical logs open from here (FEED-04).',html:()=>`<div class="page"><div class="ph"><h1>Settings</h1></div><div class="settings">
  <div class="snav"><button data-go="settings">General</button><button data-go="assistants">AI assistants</button><button data-go="storage">Storage</button><button class="on" data-go="about">About</button></div>
  <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
   <div class="panel"><div class="about-head"><span>${LOCK}</span></div>
@@ -1247,7 +1249,8 @@ S.about={nav:'settings',label:'About',note:'<b>About.</b> The version line carri
    <p style="margin:0;color:var(--muted-foreground)">Free and open source software under the GPL-3.0. Made by Socle.</p>
    <div class="about-links"><button class="qlink">Third-party licences</button><span aria-hidden="true">·</span><button class="qlink">Source code</button></div></div>
   <div class="panel"><h2>Something not working?</h2><p style="margin:0;color:var(--muted-foreground)">Your report becomes a ticket on GitHub, so it can be fixed in a next version. It opens in your browser with the app version and your system already filled in. File names and contents are never included, and nothing is sent until you submit it.</p>
-   <div class="row"><button class="btn btn-primary">${ic('alert')}Report a problem</button></div></div>
+   <div class="row"><button class="btn btn-primary">${ic('alert')}Report a problem</button></div>
+   <p class="about-mail">No GitHub account? <button class="qlink">Send by email</button></p></div>
   <div class="panel"><h2>Technical logs</h2><p style="margin:0;color:var(--muted-foreground)">Useful if you report a problem.</p>
    <div class="row"><button class="btn btn-outline btn-sm">${ic('folder')}Open logs folder</button></div></div>
  </div></div></div>`};

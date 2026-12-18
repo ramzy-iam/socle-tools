@@ -354,6 +354,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
       await commands.open_project_page(url)
     },
 
+    async open_email_report(subject: string, body: string): Promise<void> {
+      await commands.open_email_report(subject, body)
+    },
+
     async recent_logs(): Promise<string> {
       return commands.recent_logs()
     },

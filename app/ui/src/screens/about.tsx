@@ -2,6 +2,7 @@ import { CircleAlert, CircleArrowDown, CircleCheck, FolderOpen, LoaderCircle, Re
 import { useEffect, useState } from 'react'
 import lockupColour from '@/assets/brand/socle-tools-colour.svg'
 import lockupReversed from '@/assets/brand/socle-tools-reversed.svg'
+import { EmailReportLink } from '@/components/email-report-link'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { api } from '@/lib/api/api'
@@ -161,6 +162,7 @@ export function AboutScreen() {
             <CircleAlert className="size-4" aria-hidden />
             {t('about-report')}
           </Button>
+          <EmailReportLink className="mt-2.5" />
         </div>
       </section>
 
