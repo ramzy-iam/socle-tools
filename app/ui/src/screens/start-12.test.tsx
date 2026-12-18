@@ -140,9 +140,9 @@ describe('START-12 criterion 4: small labels are in normal case', () => {
 describe('START-12 criterion 6: a video without a picture gets a neutral frame', () => {
   it('shows a plain surface frame and a muted play icon', async () => {
     openTool('video', 'download-video')
-    await screen.findByRole('heading', { name: 'Download video' })
+    await screen.findByRole('heading', { name: 'Download media' })
 
-    const input = screen.getByRole('textbox', { name: 'Video link' })
+    const input = screen.getByRole('textbox', { name: 'Link' })
     fireEvent.change(input, { target: { value: 'https://www.youtube.com/watch?v=8hP9D6kZseM' } })
     fireEvent.submit(input.closest('form') as HTMLFormElement)
 

@@ -5,6 +5,7 @@ import { JobStatus } from '@/components/tool/job-status'
 import { OutputRow, Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { api, type DownloadQuality, type EngineError } from '@/lib/api/api'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
@@ -91,6 +92,15 @@ export function DownloadVideoPage() {
     qualities.find((quality) => quality.id === recommendedId) ??
     qualities[0] ??
     null
+  // Video or audio: the kind of the chosen quality. A link without a picture offers audio only.
+  const kind = selected?.height === null ? 'audio' : 'video'
+  const shown = qualities.filter((quality) => (quality.height === null) === (kind === 'audio'))
+  const audioId = qualities.find((quality) => quality.height === null)?.id ?? null
+
+  function chooseKind(next: 'video' | 'audio'): void {
+    updateSession({ selectedId: next === 'audio' ? audioId : recommendedId })
+  }
+
   // The normal Download button waits while the extra part is being offered or installed.
   const runtimeBlocking = info !== null && info.needsJsRuntime && !runtimeDismissed
 
@@ -289,8 +299,21 @@ export function DownloadVideoPage() {
 
           <fieldset className="flex min-w-0 flex-col gap-2.5">
             <legend className="mb-4 text-base font-semibold">{t('quality')}</legend>
+            {bestVideo && audioId ? (
+              <div className="mb-1.5">
+                <Segmented<'video' | 'audio'>
+                  label={t('download-kind-label')}
+                  value={kind}
+                  options={[
+                    { value: 'video', label: t('download-kind-video') },
+                    { value: 'audio', label: t('download-kind-audio') },
+                  ]}
+                  onChange={chooseKind}
+                />
+              </div>
+            ) : null}
             <div className="flex flex-col overflow-hidden rounded-xl border border-border">
-              {qualities.map((quality) => {
+              {shown.map((quality) => {
                 const checked = quality.id === selectedId
                 return (
                   <label

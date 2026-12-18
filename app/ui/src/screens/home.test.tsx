@@ -42,12 +42,12 @@ describe('START-03 criterion 1: Home is one place to start', () => {
     renderApp('/')
     await screen.findByRole('heading', { name: HOME_HEADING })
 
-    const shortcut = screen.getByRole('link', { name: 'Save a video from a link' })
+    const shortcut = screen.getByRole('link', { name: 'Save a video or a sound from a link' })
     expect(shortcut.getAttribute('href')).toBe('/tools/video/download-video')
 
     fireEvent.click(shortcut)
 
-    expect(await screen.findByRole('heading', { name: 'Download video' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Download media' })).toBeTruthy()
     const mainNav = screen.getByRole('navigation', { name: 'Main' })
     expect(within(mainNav).getByRole('link', { name: 'Video and audio' }).getAttribute('aria-current')).toBe(
       'page',

@@ -57,8 +57,8 @@ tool-compress-video-name = Compresser une vidéo
 tool-compress-video-description = WhatsApp, Discord, e-mail
 tool-extract-audio-name = Extraire l'audio
 tool-extract-audio-description = MP3, M4A ou WAV
-tool-download-video-name = Télécharger une vidéo
-tool-download-video-description = Enregistrer une vidéo depuis un lien
+tool-download-video-name = Télécharger un média
+tool-download-video-description = Depuis un lien vidéo ou audio
 
 ## Screens
 
@@ -116,12 +116,15 @@ extract-audio-format = Format
 extract-audio-action = Extraire l'audio
 
 download-video-subtitle = Depuis YouTube, TikTok, Instagram, Facebook, X, Vimeo…
-download-link-label = Lien de la vidéo
-download-link-placeholder = Collez le lien d'une page vidéo
+download-link-label = Lien
+download-link-placeholder = Collez le lien d'une vidéo ou d'un son
 download-link-clear = Effacer le lien
 download-paste = Coller
 download-checking = Vérification du lien…
-download-audio-only = Audio seul
+download-audio-only = Audio MP3
+download-kind-label = Vidéo ou audio
+download-kind-video = Vidéo
+download-kind-audio = Audio
 download-quality-audio-detail = MP3 · 192 kb/s
 download-quality-resolution = { $height }p · { $format }
 download-recommended = Recommandé
@@ -335,7 +338,7 @@ home-common-tasks = Tâches courantes
 home-shortcut-compress-pdf = Rendre un PDF plus léger
 home-shortcut-convert-images = Photos d'iPhone en JPG
 home-shortcut-compress-video = Une vidéo pour WhatsApp
-home-shortcut-download-video = Enregistrer une vidéo depuis un lien
+home-shortcut-download-video = Enregistrer une vidéo ou un son depuis un lien
 home-looking-for = Vous cherchez autre chose ?
 home-browse-all = Parcourir tous les outils
 
@@ -368,7 +371,7 @@ tool-resize-images-keywords = largeur hauteur pixels pourcentage redimensionner
 tool-convert-video-keywords = mp4 mov mkv avi webm lire appareil convertir
 tool-compress-video-keywords = plus léger whatsapp discord e-mail taille compresser
 tool-extract-audio-keywords = mp3 son musique audio extraire
-tool-download-video-keywords = lien youtube tiktok instagram enregistrer vidéo télécharger
+tool-download-video-keywords = lien youtube tiktok instagram soundcloud enregistrer vidéo audio son musique mp3 podcast télécharger média
 
 dropped-title = Que voulez-vous faire ?
 dropped-cancel = Annuler

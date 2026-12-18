@@ -54,3 +54,17 @@ describe('START-03 criterion 3: the palette finds actions the same way', () => {
     expect(searchActions('', english.t).map((action) => action.id)).toEqual(['queue', 'report', 'settings'])
   })
 })
+
+describe('DL-08 criterion 1: Download media is found by audio words too', () => {
+  it('is named Download media, described as a video or audio link, and found by audio, music, mp3 and podcast', () => {
+    expect(english.t('tool-download-video-name')).toBe('Download media')
+    expect(english.t('tool-download-video-description')).toBe('From a video or audio link')
+    for (const word of ['audio', 'music', 'mp3', 'podcast']) {
+      expect(toolIds(word)).toContain('download-video')
+    }
+    expect(toolIds('musique')).toEqual([])
+    expect(searchTools('musique', createTranslator('fr').t).map((entry) => entry.tool.id)).toContain(
+      'download-video',
+    )
+  })
+})
