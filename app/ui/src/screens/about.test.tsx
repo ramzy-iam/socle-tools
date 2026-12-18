@@ -116,4 +116,23 @@ describe('About', () => {
 
     expect(await screen.findByText('You have the latest version.')).toBeTruthy()
   })
+
+  it('FEED-05 criteria 1 and 2: Send by email opens a message with the version and the system', async () => {
+    const email = vi.spyOn(api, 'open_email_report').mockResolvedValue(undefined)
+    resetStores()
+    renderApp('/settings/about')
+
+    expect(await screen.findByText('No GitHub account?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Send by email' }))
+
+    await waitFor(() => {
+      expect(email).toHaveBeenCalledOnce()
+    })
+    const [subject, body] = email.mock.calls[0]
+    expect(subject).toBe('Socle Tools 0.1.0: a problem')
+    expect(body).toContain('Version: 0.1.0')
+    expect(body).toContain('System: windows x86_64')
+    expect(body).not.toContain('Error code')
+    email.mockRestore()
+  })
 })

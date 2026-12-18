@@ -47,7 +47,7 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | [Add features with modules](11-modules.md) | everyone |  |  |  |  | MOD-01 … MOD-05 (5) |  |
 | [Stay up to date on any connection](12-stay-up-to-date.md) | everyone |  | UPD-01 … UPD-08 (8) |  |  |  |  |
 | [Get Socle Tools](13-distribution.md) | visitor, maintainer | DIST-01, DIST-02 | DIST-03 |  |  |  | DIST-04, DIST-05, DIST-06 |
-| [Help improve Socle Tools](14-help-improve.md) | everyone, contributor | FEED-04 |  |  |  |  | FEED-01, FEED-02, FEED-03 |
+| [Help improve Socle Tools](14-help-improve.md) | everyone, contributor | FEED-04, FEED-05 |  |  |  |  | FEED-01, FEED-02, FEED-03 |
 
 Total: 112 stories — 54 in 0.1, 22 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 8 in 0.6, 9 later.
 

@@ -1327,4 +1327,24 @@ describe('JOB-14 read the queue at a glance', () => {
     expect(screen.queryByText('report-page-04.pdf')).toBeNull()
     expect(screen.getByRole('button', { name: 'and 9 more' })).toBeTruthy()
   })
+
+  it('FEED-05 criteria 1 and 3: an unexpected failure offers the email report with its error code and no file name', async () => {
+    const email = vi.spyOn(api, 'open_email_report').mockResolvedValue(undefined)
+    await showQueue([
+      failedJob('known', 'merge-pdf', 'pdf-encrypted'),
+      failedJob('unexpected', 'compress-pdf', 'job-failed'),
+    ])
+
+    expect(within(rowOf('Merge PDF')).queryByRole('button', { name: 'Send by email' })).toBeNull()
+    fireEvent.click(within(rowOf('Compress PDF')).getByRole('button', { name: 'Send by email' }))
+
+    await waitFor(() => {
+      expect(email).toHaveBeenCalledOnce()
+    })
+    const [, body] = email.mock.calls[0]
+    expect(body).toContain('Error code: job-failed')
+    expect(body).not.toContain('report.pdf')
+    expect(body).not.toContain('/docs')
+    email.mockRestore()
+  })
 })

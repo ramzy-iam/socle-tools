@@ -36,6 +36,7 @@ export const commands = {
   clear_storage: (category: StorageCategoryId) => invoke<StorageUsage>('clear_storage', { category }),
   free_up_space: () => invoke<StorageUsage>('free_up_space'),
   open_project_page: (url: string) => invoke<null>('open_project_page', { url }),
+  open_email_report: (subject: string, body: string) => invoke<null>('open_email_report', { subject, body }),
 };
 
 export const events = {

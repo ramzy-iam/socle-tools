@@ -786,6 +786,11 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve()
     },
 
+    // Nor an email app (FEED-05).
+    open_email_report(): Promise<void> {
+      return Promise.resolve()
+    },
+
     subscribe<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): () => void {
       listeners[event].add(handler)
       if (event === 'file-drag') {

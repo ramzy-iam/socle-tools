@@ -466,6 +466,20 @@ about-source-code = Code source
 about-problem-title = Quelque chose ne fonctionne pas ?
 about-problem-description = Votre signalement devient un ticket sur GitHub, pour être corrigé dans une prochaine version. Il s'ouvre dans votre navigateur avec la version de l'application et votre système déjà remplis. Les noms et le contenu des fichiers ne sont jamais inclus, et rien n'est envoyé avant que vous ne validiez.
 about-report = Signaler un problème
+report-email-prompt = Pas de compte GitHub ?
+report-email-link = Envoyer par e-mail
+report-email-subject = Socle Tools { $version } : un problème
+report-email-body =
+    Version : { $version }
+    Système : { $system }
+
+    Ce qui s’est passé :
+report-email-body-error =
+    Version : { $version }
+    Système : { $system }
+    Code d’erreur : { $error }
+
+    Ce qui s’est passé :
 
 about-open-logs = Ouvrir le dossier des journaux
 about-copy-diagnostic-info = Copier les informations de diagnostic

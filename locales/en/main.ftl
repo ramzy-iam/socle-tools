@@ -463,6 +463,20 @@ about-source-code = Source code
 about-problem-title = Something not working?
 about-problem-description = Your report becomes a ticket on GitHub, so it can be fixed in a next version. It opens in your browser with the app version and your system already filled in. File names and contents are never included, and nothing is sent until you submit it.
 about-report = Report a problem
+report-email-prompt = No GitHub account?
+report-email-link = Send by email
+report-email-subject = Socle Tools { $version }: a problem
+report-email-body =
+    Version: { $version }
+    System: { $system }
+
+    What happened:
+report-email-body-error =
+    Version: { $version }
+    System: { $system }
+    Error code: { $error }
+
+    What happened:
 
 about-open-logs = Open logs folder
 about-copy-diagnostic-info = Copy diagnostic info

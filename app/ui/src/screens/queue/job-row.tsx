@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
+import { EmailReportLink } from '@/components/email-report-link'
 import { Button } from '@/components/ui/button'
 import type { EngineError, FileKind, Job, JobItem, JobState } from '@/lib/api/api'
 import { findTool, isCompressingTool } from '@/lib/catalog'
@@ -283,6 +284,7 @@ function FailureAlert({
             {details(error, t)}
           </pre>
         </details>
+        {isUnexpectedError(error.code) ? <EmailReportLink error={error.code} className="basis-full" /> : null}
       </div>
     </div>
   )
