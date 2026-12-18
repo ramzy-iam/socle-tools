@@ -2,12 +2,15 @@
 # system and processor, each with FFmpeg, qpdf and yt-dlp next to the app (`externalBin`) and
 # PDFium in its resources, then a GitHub release with SHA256SUMS, THIRD_PARTY_LICENSES.txt and
 # notes that explain how to open an unsigned build. Signing comes with DIST-03.
+# Started by hand (workflow_dispatch), it only builds: the installers stay as artifacts of the
+# run, to try on each system before a version is tagged; nothing is published.
 
 name: release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check that the tag is the app version
+        if: github.event_name == 'push'
         shell: bash
         run: |
           version="$(node -p "require('./package.json').version")"
@@ -92,6 +96,7 @@ jobs:
 
   publish:
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
