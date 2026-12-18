@@ -290,7 +290,7 @@ quality?: number, };
 /**
  * How far an item is: a percentage from 0 to 100, or unknown when the tool cannot tell.
  */
-export type Progress = { "type": "percent", "value": number } | { "type": "unknown" };
+export type Progress = { "type": "percent", "value": number } | { "type": "unknown" } | { "type": "downloading", "value": { percent: number, speed_bps: number | null, eta_seconds: number | null, } } | { "type": "finishing" };
 
 export type ResizeOptions = { mode?: Mode, 
 /**

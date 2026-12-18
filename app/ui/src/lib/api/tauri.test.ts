@@ -623,8 +623,8 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
     })
 
     expect(received).toEqual([
-      { jobId: '7', item: 1, progress: 40 },
-      { jobId: '7', item: 2, progress: null },
+      { jobId: '7', item: 1, progress: 40, speed: null, eta: null, finishing: false },
+      { jobId: '7', item: 2, progress: null, speed: null, eta: null, finishing: false },
     ])
     off()
   })
@@ -784,6 +784,9 @@ describe('FND-03: the real job commands and events feed the queue inside Tauri',
             path: '/home/you/report.pdf',
             state: 'running',
             progress: 80,
+            speed: null,
+            eta: null,
+            finishing: false,
             output: '/home/you/report-result.pdf',
             outputs: [{ path: '/home/you/report-result.pdf', size: 1_200_000, keptOriginal: false }],
             keptOriginal: false,

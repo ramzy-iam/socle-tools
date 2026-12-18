@@ -14,7 +14,7 @@ use crate::error::{LinkProblem, SidecarError};
 use crate::guard::{check_arguments, js_runtime_value, sha256_of, verified_program};
 use crate::invocation::Invocation;
 use crate::pins::Pins;
-use crate::progress::{FfmpegProgress, YT_DLP_PROGRESS_PREFIX, YtDlpProgress, duration_seconds};
+use crate::progress::{FfmpegProgress, Step, YtDlpProgress, duration_seconds, is_yt_dlp_line};
 use crate::tool::Tool;
 
 /// The last lines of standard error kept to explain a failure in the log.
@@ -109,20 +109,26 @@ impl Runner {
         &self,
         invocation: Invocation,
         cancellation: &CancellationToken,
-        on_progress: impl FnMut(u8) + Send,
+        mut on_progress: impl FnMut(u8) + Send,
     ) -> Result<(), SidecarError> {
-        self.capture(invocation, cancellation, on_progress)
-            .await
-            .map(drop)
+        self.capture(invocation, cancellation, |step| {
+            if let Some(percent) = step.percent {
+                on_progress(percent);
+            }
+        })
+        .await
+        .map(drop)
     }
 
     /// Like [`run`](Self::run), and returns what the tool printed on standard output, except
-    /// its progress: yt-dlp's description of a link, or the values it was asked to print.
+    /// its progress: yt-dlp's description of a link, or the values it was asked to print. The
+    /// callback receives each [`Step`], so a download can also read its speed, time left and
+    /// finishing state.
     pub async fn capture(
         &self,
         invocation: Invocation,
         cancellation: &CancellationToken,
-        mut on_progress: impl FnMut(u8) + Send,
+        mut on_progress: impl FnMut(Step) + Send,
     ) -> Result<String, SidecarError> {
         let tool = invocation.tool();
         let mut child = self.start(&invocation).await?;
@@ -314,7 +320,7 @@ struct Exit {
 async fn follow(
     child: &mut dyn ChildWrapper,
     tool: Tool,
-    on_progress: &mut (impl FnMut(u8) + Send),
+    on_progress: &mut (impl FnMut(Step) + Send),
 ) -> io::Result<Exit> {
     let mut stdout = lines(child.stdout().take())?;
     let mut stderr = lines(child.stderr().take())?;
@@ -378,10 +384,11 @@ fn keep_printed(printed: &mut String, line: &str) -> io::Result<()> {
     Ok(())
 }
 
-/// Reads each tool's own progress lines and reports a percentage that only grows.
+/// Reads each tool's own progress lines and reports a step whose percentage only grows: a
+/// size estimate that shrinks never moves the bar back.
 struct Progress<'a, F> {
     reader: Reader,
-    reported: Option<u8>,
+    reported: u8,
     on_progress: &'a mut F,
 }
 
@@ -391,7 +398,7 @@ enum Reader {
     None,
 }
 
-impl<'a, F: FnMut(u8)> Progress<'a, F> {
+impl<'a, F: FnMut(Step)> Progress<'a, F> {
     fn new(tool: Tool, on_progress: &'a mut F) -> Self {
         let reader = match tool {
             Tool::Ffmpeg => Reader::Ffmpeg(FfmpegProgress::default()),
@@ -400,7 +407,7 @@ impl<'a, F: FnMut(u8)> Progress<'a, F> {
         };
         Self {
             reader,
-            reported: None,
+            reported: 0,
             on_progress,
         }
     }
@@ -408,12 +415,18 @@ impl<'a, F: FnMut(u8)> Progress<'a, F> {
     /// True when the line was progress, to be kept out of what the tool printed. FFmpeg's whole
     /// standard output is progress.
     fn read_stdout(&mut self, line: &str) -> bool {
-        let (is_progress, percent) = match &mut self.reader {
-            Reader::Ffmpeg(ffmpeg) => (true, ffmpeg.read_stdout(line)),
-            Reader::YtDlp(yt_dlp) => (line.starts_with(YT_DLP_PROGRESS_PREFIX), yt_dlp.read(line)),
+        let (is_progress, step) = match &mut self.reader {
+            Reader::Ffmpeg(ffmpeg) => (true, ffmpeg.read_stdout(line).map(Step::percent)),
+            Reader::YtDlp(yt_dlp) => (is_yt_dlp_line(line), yt_dlp.read(line)),
             Reader::None => (false, None),
         };
-        self.report(percent);
+        if let Some(mut step) = step {
+            if let Some(percent) = step.percent {
+                self.reported = self.reported.max(percent);
+                step.percent = Some(self.reported);
+            }
+            (self.on_progress)(step);
+        }
         is_progress
     }
 
@@ -427,13 +440,6 @@ impl<'a, F: FnMut(u8)> Progress<'a, F> {
             }
             Reader::YtDlp(_) => self.read_stdout(line),
             Reader::None => false,
-        }
-    }
-
-    fn report(&mut self, percent: Option<u8>) {
-        if let Some(percent) = percent.filter(|percent| self.reported < Some(*percent)) {
-            self.reported = Some(percent);
-            (self.on_progress)(percent);
         }
     }
 }
@@ -485,6 +491,19 @@ async fn next_line<R: AsyncRead + Unpin>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shrinking_size_estimate_never_moves_the_bar_back() {
+        let mut percents = Vec::new();
+        let mut on_progress = |step: Step| percents.extend(step.percent);
+        let mut progress = Progress::new(Tool::YtDlp, &mut on_progress);
+        for (downloaded, estimate) in [(50, 100), (60, 200), (180, 200)] {
+            progress.read_stdout(&format!(
+                r#"socle-progress {{"status": "downloading", "downloaded_bytes": {downloaded}, "total_bytes_estimate": {estimate}}}"#
+            ));
+        }
+        assert_eq!(percents, [50, 50, 90]);
+    }
 
     #[test]
     fn bundled_and_fetched_binaries_are_named_as_tauri_and_fetch_deps_place_them() {

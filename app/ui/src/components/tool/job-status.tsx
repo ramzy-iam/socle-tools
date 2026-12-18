@@ -2,8 +2,10 @@ import { CircleAlert, CircleCheck, CircleX, X, type LucideIcon } from 'lucide-re
 import type { ReactNode } from 'react'
 import type { Job } from '@/lib/api/api'
 import { findTool } from '@/lib/catalog'
+import { downloadDetail } from '@/lib/download-progress'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
+import type { Translator } from '@/lib/i18n/messages'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { fileName } from './file-meta'
@@ -27,8 +29,12 @@ export function JobStatus({ job, onCancel, onDismiss }: JobStatusProps) {
   const toolName = entry ? t(entry.tool.nameKey) : job.toolId
 
   if (job.state === 'queued' || job.state === 'running') {
+    const first = job.items[0]
     const progress = job.items.reduce((max, item) => Math.max(max, item.progress ?? 0), 0)
     const running = job.state === 'running'
+    const finishing = running && first?.finishing === true
+    const detail = first ? downloadDetail(first, translator) : null
+    const status = activeStatus(running, finishing, progress, t)
     return (
       <div className="flex flex-col gap-2">
         <div
@@ -36,11 +42,14 @@ export function JobStatus({ job, onCancel, onDismiss }: JobStatusProps) {
           aria-label={t('queue-progress-label', { tool: toolName })}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={running ? progress : undefined}
-          aria-valuetext={running ? t('job-progress', { progress }) : t('job-queued')}
+          aria-valuenow={running && !finishing ? progress : undefined}
+          aria-valuetext={status}
           className="h-1.5 overflow-hidden rounded-full bg-secondary"
         >
-          {running ? (
+          {running && finishing ? (
+            <div className="queue-progress-indeterminate h-full w-1/3 rounded-full bg-primary" />
+          ) : null}
+          {running && !finishing ? (
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
               style={{ width: `${Math.max(progress, 4)}%` }}
@@ -48,13 +57,12 @@ export function JobStatus({ job, onCancel, onDismiss }: JobStatusProps) {
           ) : null}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {running ? t('job-progress', { progress }) : t('job-queued')}
-          </span>
+          <span className="text-sm text-muted-foreground tabular-nums">{status}</span>
           <Button variant="outline" size="sm" className="ms-auto" onClick={onCancel}>
             {t('job-cancel')}
           </Button>
         </div>
+        {detail ? <span className="text-xs text-muted-foreground tabular-nums">{detail}</span> : null}
       </div>
     )
   }
@@ -92,6 +100,17 @@ export function JobStatus({ job, onCancel, onDismiss }: JobStatusProps) {
       </div>
     </Finished>
   )
+}
+
+/** What a queued or running job says next to its bar. */
+function activeStatus(running: boolean, finishing: boolean, progress: number, t: Translator['t']): string {
+  if (!running) {
+    return t('job-queued')
+  }
+  if (finishing) {
+    return t('download-finishing')
+  }
+  return t('job-progress', { progress })
 }
 
 interface FinishedProps {

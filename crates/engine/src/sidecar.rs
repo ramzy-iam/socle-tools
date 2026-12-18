@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use socle_sidecar::{Invocation, LinkProblem, Runner, SidecarError, Tool};
+use socle_sidecar::{Invocation, LinkProblem, Runner, SidecarError, Step, Tool};
 use tokio_util::sync::CancellationToken;
 
 use crate::job::{CANCELLED, JobContext, Progress};
@@ -62,20 +62,23 @@ async fn run_mapped(
     ctx: &JobContext,
     map: impl Fn(u8) -> u8 + Send,
 ) -> Result<(), OpError> {
-    capture(operation, invocation, ctx.cancellation(), move |percent| {
-        ctx.report(Progress::Percent(map(percent)));
+    capture(operation, invocation, ctx.cancellation(), move |step| {
+        if let Some(percent) = step.percent {
+            ctx.report(Progress::Percent(map(percent)));
+        }
     })
     .await
     .map(drop)
 }
 
 /// Like [`run`], returning what the tool printed besides its progress; for work that is not an
-/// item of a job (analysing a link), the caller gives the cancellation and the progress.
+/// item of a job (analysing a link), the caller gives the cancellation and the progress. The
+/// callback receives each [`Step`], so a download reads its speed, time left and finishing state.
 pub(crate) async fn capture(
     operation: &'static str,
     invocation: Invocation,
     cancellation: &CancellationToken,
-    on_progress: impl FnMut(u8) + Send,
+    on_progress: impl FnMut(Step) + Send,
 ) -> Result<String, OpError> {
     runner(operation)?
         .capture(invocation, cancellation, on_progress)

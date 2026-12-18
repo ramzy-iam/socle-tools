@@ -11,7 +11,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 
 use common::{Recorder, wait_for_end};
@@ -21,7 +21,7 @@ use media::{ffmpeg, files_in, phone_mov, probe, use_fetched_ffmpeg};
 use serde_json::json;
 use socle_engine::job::{ItemState, Job, JobEvent, JobOrigin, JobState, Progress};
 use socle_engine::media_download::{
-    LINK_PRIVATE, LINK_UNSUPPORTED, MediaDownload, NETWORK_ERROR, analyze_link,
+    LINK_PRIVATE, LINK_UNSUPPORTED, MediaDownload, NETWORK_ERROR, analyze_link, set_working_folder,
 };
 use socle_engine::queue::Queue;
 use socle_engine::registry::Registry;
@@ -44,6 +44,8 @@ struct SiteState {
     cut: bool,
     /// The `Range` header of each request for the video.
     video_ranges: Vec<Option<String>>,
+    /// Serves the video slowly, so a test can cancel while it downloads.
+    throttle: bool,
 }
 
 struct Pages {
@@ -203,10 +205,10 @@ fn send_video(
     range: Option<String>,
     state: &Mutex<SiteState>,
 ) {
-    let cut = {
+    let (cut, throttle) = {
         let mut state = state.lock().unwrap();
         state.video_ranges.push(range.clone());
-        state.cut
+        (state.cut, state.throttle)
     };
     let start: Option<usize> = range
         .as_deref()
@@ -222,7 +224,7 @@ fn send_video(
             );
             stream.write_all(headers.as_bytes()).unwrap();
             if !head {
-                let _ = stream.write_all(&video[..video.len() / 2]);
+                write_body(stream, &video[..video.len() / 2], throttle);
             }
         }
         (false, Some(start)) => {
@@ -234,15 +236,37 @@ fn send_video(
             );
             stream.write_all(headers.as_bytes()).unwrap();
             if !head {
-                let _ = stream.write_all(&video[start..]);
+                write_body(stream, &video[start..], throttle);
             }
         }
         (false, None) => send(stream, head, "video/mp4", video),
     }
 }
 
+/// The video body, in small chunks when `throttle` is set so a test can cancel mid-download.
+fn write_body(stream: &mut TcpStream, body: &[u8], throttle: bool) {
+    if !throttle {
+        let _ = stream.write_all(body);
+        return;
+    }
+    for chunk in body.chunks(8192) {
+        if stream.write_all(chunk).is_err() {
+            return;
+        }
+        thread::sleep(std::time::Duration::from_millis(40));
+    }
+}
+
+/// The working folder the tests share, created once and kept for the whole process. The engine
+/// holds it in a `OnceLock`, so every test's download writes its pieces there.
+fn working_folder() -> &'static Path {
+    static FOLDER: OnceLock<tempfile::TempDir> = OnceLock::new();
+    FOLDER.get_or_init(|| tempfile::tempdir().unwrap()).path()
+}
+
 fn queue(recorder: &Recorder) -> Queue {
     use_fetched_ffmpeg();
+    set_working_folder(working_folder().to_path_buf());
     let registry = Registry::new(vec![Box::new(MediaDownload)]).unwrap();
     Queue::new(Arc::new(registry), recorder.sink())
 }
@@ -363,7 +387,8 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
         .flat_map(|progress| progress.items)
         .filter_map(|item| match item.progress {
             Progress::Percent(percent) => Some(percent),
-            Progress::Unknown => None,
+            Progress::Downloading { percent, .. } => Some(percent),
+            Progress::Unknown | Progress::Finishing => None,
         })
         .collect();
     // Progress rises while the file downloads. The last value is not checked: a download can end
@@ -429,10 +454,16 @@ async fn a_cut_download_resumes_on_retry() {
 
     let cut = download(&queue, &site.link("/watch"), downloads.path()).await;
     assert_eq!(cut.state, JobState::Failed);
-    let partial = files_in(downloads.path());
-    assert_eq!(partial.len(), 1, "{partial:?}");
-    assert!(partial[0].starts_with(".socle-download-"), "{partial:?}");
-    assert!(partial[0].ends_with(".part"), "{partial:?}");
+    // The pieces stay in the working folder, never in the destination (DL-09).
+    assert_eq!(
+        files_in(downloads.path()),
+        Vec::<String>::new(),
+        "unfinished pieces belong in the working folder"
+    );
+    assert!(
+        !files_in(working_folder()).is_empty(),
+        "the cut download keeps its pieces to resume"
+    );
 
     site.state.lock().unwrap().cut = false;
     let failed = vec![cut.items[0].path.clone()];
@@ -466,6 +497,53 @@ async fn a_cut_download_resumes_on_retry() {
         start > 0,
         "the retry downloaded the video again from its start"
     );
+}
+
+#[tokio::test]
+async fn a_cancelled_download_removes_its_pieces_and_leaves_the_destination_clean() {
+    let scratch = tempfile::tempdir().unwrap();
+    let video = video_on_site(scratch.path());
+    let site = Site::start(video);
+    site.state.lock().unwrap().throttle = true;
+    let downloads = tempfile::tempdir().unwrap();
+    let recorder = Recorder::default();
+    let queue = queue(&recorder);
+
+    let job_id = queue
+        .submit(
+            "media_download",
+            JobOrigin::User,
+            vec![PathBuf::from(site.link("/watch"))],
+            json!({}),
+            Some(downloads.path().to_path_buf()),
+        )
+        .await
+        .unwrap();
+
+    // Wait until the download reports progress, so it has started writing its pieces.
+    let started = std::time::Instant::now();
+    loop {
+        let reported = recorder
+            .events()
+            .iter()
+            .any(|(_, event)| matches!(event, JobEvent::Progress(_)));
+        if reported {
+            break;
+        }
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(120),
+            "the download never reported progress"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+
+    queue.cancel(&job_id).unwrap();
+    let job = wait_for_end(&queue, &job_id).await;
+
+    assert_eq!(job.state, JobState::Cancelled);
+    assert_eq!(job.items[0].state, ItemState::Cancelled);
+    // The finished file and the pieces never appear in the destination (DL-09).
+    assert_eq!(files_in(downloads.path()), Vec::<String>::new());
 }
 
 #[tokio::test]

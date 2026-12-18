@@ -2,9 +2,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::{Duration, SystemTime};
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
+use socle_engine::media_download;
 use socle_sidecar::Tool;
 use socle_store::settings::SettingsFile;
 use socle_store::{cache, database};
@@ -18,6 +20,8 @@ pub const STORAGE_NOT_REMOVABLE: &str = "storage-not-removable";
 /// A measuring or clearing step could not run; sent when the thread panicked or a folder could
 /// not be emptied.
 pub const STORAGE_FAILED: &str = "storage-failed";
+/// Entries of the working folder older than this are deleted at start-up.
+const UNFINISHED_KEEP: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 /// The categories the Storage screen shows, in its order. Their ids are the interface's
 /// `StorageCategoryId`; they never change once released.
@@ -53,6 +57,8 @@ pub struct StoragePaths {
     components: PathBuf,
     temporary: PathBuf,
     logs: PathBuf,
+    /// Unfinished downloads, the app's own pieces for a download that is running or to resume.
+    working: PathBuf,
     /// The running executable; its bundled programs sit next to it.
     executable: PathBuf,
     settings: PathBuf,
@@ -100,11 +106,21 @@ pub fn start(app: &App) -> anyhow::Result<()> {
         tracing::warn!(error = %error, "cache folder not fully cleaned");
     }
 
+    // Unfinished downloads live in their own folder so the person never sees the pieces; pieces
+    // older than 7 days are deleted, since resuming them is no longer worth the space.
+    let working_folder = data.join("unfinished-downloads");
+    fs::create_dir_all(&working_folder).context("cannot create the unfinished downloads folder")?;
+    if let Err(error) = clean_old_downloads(&working_folder, UNFINISHED_KEEP) {
+        tracing::warn!(error = %error, "unfinished downloads not fully cleaned");
+    }
+    media_download::set_working_folder(working_folder.clone());
+
     let executable = std::env::current_exe().context("cannot find the running executable")?;
     app.manage(StoragePaths {
         components: data.join("components"),
         temporary: cache_folder,
         logs,
+        working: working_folder,
         executable,
         settings: config.join("settings.json"),
         database: data.join("socle-tools.db"),
@@ -122,7 +138,10 @@ fn measure(paths: &StoragePaths) -> StorageUsage {
                 StorageCategoryId::Components,
                 folder_size(&paths.components),
             ),
-            category(StorageCategoryId::Temporary, folder_size(&paths.temporary)),
+            category(
+                StorageCategoryId::Temporary,
+                folder_size(&paths.temporary) + folder_size(&paths.working),
+            ),
             category(StorageCategoryId::Logs, folder_size(&paths.logs)),
             // The job-history and assistant-activity tables arrive with JOB-07 and MCP-05;
             // nothing is stored on disk yet, so they are empty.
@@ -196,6 +215,44 @@ fn clear_folder(folder: &Path) -> io::Result<()> {
     cache::clean(folder)
 }
 
+/// Removes the entries of the working folder older than `older_than`: pieces a download wrote
+/// more than 7 days ago are not worth resuming. Nothing is running at start-up, so every old
+/// entry can go.
+fn clean_old_downloads(folder: &Path, older_than: Duration) -> io::Result<()> {
+    let now = SystemTime::now();
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let modified = entry.metadata()?.modified()?;
+        if now
+            .duration_since(modified)
+            .is_ok_and(|age| age >= older_than)
+        {
+            cache::remove_entry(&entry)?;
+        }
+    }
+    Ok(())
+}
+
+/// Empties the working folder except the pieces of the downloads whose stems are in `running`:
+/// a piece is a name that starts with `<stem>.`. The engine gives the stems in use now, so a
+/// running download is never cleared out from under it.
+fn clear_working_folder(folder: &Path, running: &[String]) -> io::Result<()> {
+    fs::create_dir_all(folder)?;
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if running.iter().any(|stem| {
+            name.strip_prefix(stem.as_str())
+                .is_some_and(|rest| rest.starts_with('.'))
+        }) {
+            continue;
+        }
+        cache::remove_entry(&entry)?;
+    }
+    Ok(())
+}
+
 /// Removes the old log files and keeps the newest, which the logger holds open: its daily name
 /// (`socle-tools.<date>.log`) follows the logger's clock, so it is found by its last write.
 fn clear_logs(folder: &Path) -> io::Result<()> {
@@ -217,7 +274,8 @@ fn clear_logs(folder: &Path) -> io::Result<()> {
 fn clear_category(paths: &StoragePaths, category: StorageCategoryId) -> Result<(), String> {
     let cleared = match category {
         StorageCategoryId::Components => clear_folder(&paths.components),
-        StorageCategoryId::Temporary => clear_folder(&paths.temporary),
+        StorageCategoryId::Temporary => clear_folder(&paths.temporary)
+            .and_then(|()| clear_working_folder(&paths.working, &media_download::claimed_stems())),
         StorageCategoryId::Logs => clear_logs(&paths.logs),
         // The job-history and assistant-activity tables arrive with JOB-07 and MCP-05; there is
         // nothing to clear yet.
@@ -301,6 +359,7 @@ mod tests {
             components: root.join("components"),
             temporary: root.join("temporary"),
             logs: root.join("logs"),
+            working: root.join("working"),
             executable: root.join("app").join("socle-tools"),
             settings: root.join("settings.json"),
             database: root.join("socle-tools.db"),
@@ -347,6 +406,7 @@ mod tests {
         let paths = test_paths(folder.path());
         write_file(&paths.components.join("comp.bin"), 3);
         write_file(&paths.temporary.join("temp.bin"), 5);
+        write_file(&paths.working.join("unfinished.part"), 9);
         write_file(&paths.logs.join("old.log"), 7);
         write_file(&paths.logs.join("socle-tools.today.log"), 11);
         write_file(&paths.executable, 13);
@@ -371,7 +431,8 @@ mod tests {
             ]
         );
         assert_eq!(bytes(&usage, StorageCategoryId::Components), 3);
-        assert_eq!(bytes(&usage, StorageCategoryId::Temporary), 5);
+        // Temporary counts the cache folder and the unfinished downloads folder together.
+        assert_eq!(bytes(&usage, StorageCategoryId::Temporary), 14);
         assert_eq!(bytes(&usage, StorageCategoryId::Logs), 18);
         assert_eq!(bytes(&usage, StorageCategoryId::JobHistory), 0);
         assert_eq!(bytes(&usage, StorageCategoryId::AssistantActivity), 0);
@@ -388,12 +449,14 @@ mod tests {
         let paths = test_paths(folder.path());
         write_file(&paths.components.join("comp.bin"), 3);
         write_file(&paths.temporary.join("temp.bin"), 5);
+        write_file(&paths.working.join("unfinished.part"), 7);
         write_file(&paths.logs.join("old.log"), 7);
         write_file(&paths.logs.join("socle-tools.today.log"), 11);
 
         clear_category(&paths, StorageCategoryId::Temporary).unwrap();
 
         assert!(!paths.temporary.join("temp.bin").exists());
+        assert!(!paths.working.join("unfinished.part").exists());
         assert!(paths.components.join("comp.bin").exists());
         assert!(paths.logs.join("old.log").exists());
 
@@ -469,6 +532,37 @@ mod tests {
 
         assert_eq!(fs::read_to_string(&target).unwrap(), "keep me");
         assert!(!link.exists());
+    }
+
+    #[test]
+    fn clearing_temporary_keeps_the_pieces_of_a_running_download() {
+        let folder = tempfile::tempdir().unwrap();
+        let paths = test_paths(folder.path());
+        write_file(&paths.working.join(".socle-download-abc.f123.mp4"), 5);
+        write_file(&paths.working.join(".socle-download-xyz.part"), 7);
+
+        clear_working_folder(&paths.working, &[".socle-download-abc".to_owned()]).unwrap();
+
+        assert!(paths.working.join(".socle-download-abc.f123.mp4").exists());
+        assert!(!paths.working.join(".socle-download-xyz.part").exists());
+    }
+
+    #[test]
+    fn old_unfinished_pieces_are_deleted_at_startup() {
+        let folder = tempfile::tempdir().unwrap();
+        let paths = test_paths(folder.path());
+        let old = paths.working.join(".socle-download-old.part");
+        write_file(&old, 7);
+
+        // A zero age limit deletes everything, as if every piece were older than 7 days.
+        clean_old_downloads(&paths.working, Duration::ZERO).unwrap();
+        assert!(!old.exists());
+
+        // A fresh piece stays under the real 7-day limit.
+        let fresh = paths.working.join(".socle-download-fresh.part");
+        write_file(&fresh, 7);
+        clean_old_downloads(&paths.working, UNFINISHED_KEEP).unwrap();
+        assert!(fresh.exists());
     }
 
     #[cfg(windows)]

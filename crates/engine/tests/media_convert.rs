@@ -172,7 +172,7 @@ async fn progress_and_time_left_are_reported_and_cancel_removes_the_partial_file
             .flat_map(|progress| progress.items)
             .filter_map(|item| match item.progress {
                 Progress::Percent(percent) => Some(percent),
-                Progress::Unknown => None,
+                Progress::Unknown | Progress::Downloading { .. } | Progress::Finishing => None,
             })
             .collect()
     };

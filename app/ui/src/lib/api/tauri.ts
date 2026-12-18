@@ -8,6 +8,7 @@ import type {
   JobItemState as EngineJobItemState,
   JsRuntimeStatus as JsRuntimeStatusBinding,
   JsonValue,
+  Progress as EngineProgress,
   SettingsChanges as SettingsChangesBinding,
   SettingsView as SettingsViewBinding,
   ToolInfo,
@@ -140,6 +141,9 @@ export function createTauriApi(fallback: AppApi): AppApi {
         path,
         state: 'failed',
         progress: null,
+        speed: null,
+        eta: null,
+        finishing: false,
         output: null,
         outputs: [],
         keptOriginal: false,
@@ -168,6 +172,9 @@ export function createTauriApi(fallback: AppApi): AppApi {
         path,
         state: 'queued',
         progress: null,
+        speed: null,
+        eta: null,
+        finishing: false,
         output: null,
         outputs: [],
         keptOriginal: false,
@@ -342,11 +349,7 @@ export function createTauriApi(fallback: AppApi): AppApi {
           return attach('job-progress', () =>
             events.job_progress((payload) => {
               for (const entry of payload.items) {
-                onProgress({
-                  jobId: payload.job_id,
-                  item: entry.item,
-                  progress: entry.progress.type === 'percent' ? entry.progress.value : null,
-                })
+                onProgress(toProgressEvent(payload.job_id, entry.item, entry.progress))
               }
             }),
           )
@@ -443,6 +446,26 @@ function toItemStateEvent(payload: EngineJobItemState): JobItemStateEvent {
   return { jobId: payload.job_id, item: payload.item, state, error, notice }
 }
 
+function toProgressEvent(jobId: string, item: number, progress: EngineProgress): JobProgressEvent {
+  switch (progress.type) {
+    case 'percent':
+      return { jobId, item, progress: progress.value, speed: null, eta: null, finishing: false }
+    case 'downloading':
+      return {
+        jobId,
+        item,
+        progress: progress.value.percent,
+        speed: progress.value.speed_bps,
+        eta: progress.value.eta_seconds,
+        finishing: false,
+      }
+    case 'finishing':
+      return { jobId, item, progress: null, speed: null, eta: null, finishing: true }
+    case 'unknown':
+      return { jobId, item, progress: null, speed: null, eta: null, finishing: false }
+  }
+}
+
 function toItemState(state: EngineItemState): {
   state: JobState
   error: EngineError | null
@@ -476,6 +499,9 @@ function toJobItem(item: EngineJob['items'][number]): Job['items'][number] {
     path: item.path,
     state,
     progress: state === 'done' ? 100 : null,
+    speed: null,
+    eta: null,
+    finishing: false,
     output: outputs[0]?.path ?? null,
     outputs,
     keptOriginal: outputs.some((output) => output.keptOriginal),

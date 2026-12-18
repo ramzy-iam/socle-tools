@@ -63,6 +63,17 @@ pub enum ItemState {
 pub enum Progress {
     Percent(u8),
     Unknown,
+    /// A download with a known percentage, its speed in bytes per second and the seconds left,
+    /// either of which may be unknown.
+    Downloading {
+        percent: u8,
+        #[ts(type = "number | null")]
+        speed_bps: Option<u64>,
+        #[ts(type = "number | null")]
+        eta_seconds: Option<u64>,
+    },
+    /// The pieces are downloaded and being put together; the percentage is unknown.
+    Finishing,
 }
 
 impl Progress {
@@ -222,7 +233,17 @@ impl JobContext {
     pub fn report(&self, progress: Progress) {
         let progress = match progress {
             Progress::Percent(value) => Progress::Percent(value.min(100)),
+            Progress::Downloading {
+                percent,
+                speed_bps,
+                eta_seconds,
+            } => Progress::Downloading {
+                percent: percent.min(100),
+                speed_bps,
+                eta_seconds,
+            },
             Progress::Unknown => Progress::Unknown,
+            Progress::Finishing => Progress::Finishing,
         };
         for item in self.items.clone() {
             self.progress.report(item, progress);

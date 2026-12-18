@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, type DownloadQuality, type JsRuntimeStatus } from '@/lib/api/api'
+import { useJobsStore } from '@/lib/stores/jobs'
 import { useSettingsStore } from '@/lib/stores/settings'
 import { mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
@@ -162,6 +163,55 @@ describe('criterion DL-01: download a video from a link', () => {
         'The site refused to send this video for now. Wait a little and try again, or choose another quality.',
       ),
     ).toBeTruthy()
+  })
+})
+
+describe('criterion DL-09: keep Downloads clean and show honest progress', () => {
+  it('shows the speed and time left under the bar, then Finishing…', async () => {
+    mockAnalysis(ALL_QUALITIES)
+    vi.spyOn(api, 'start_job').mockResolvedValue({
+      id: 'dl',
+      toolId: 'download-video',
+      state: 'running',
+      origin: 'user',
+      skipped: 0,
+      createdAt: new Date().toISOString(),
+      error: null,
+      items: [
+        {
+          path: LINK,
+          state: 'running',
+          progress: 42,
+          speed: 2_100_000,
+          eta: 60,
+          finishing: false,
+          output: null,
+          outputs: [],
+          keptOriginal: false,
+          largerThanOriginal: false,
+          inputSize: null,
+          outputSize: null,
+          notice: null,
+          error: null,
+        },
+      ],
+    })
+    await openDownload()
+    submitLink(LINK)
+    await screen.findByText('How to build a stone wall that lasts')
+    fireEvent.click(screen.getByRole('button', { name: /Download Full HD/ }))
+
+    expect(await screen.findByText('42%')).toBeTruthy()
+    expect(screen.getByText('2.1 MB/s · 1 min left')).toBeTruthy()
+
+    act(() => {
+      useJobsStore.getState().applyProgress('dl', 0, null, null, null, true)
+    })
+
+    expect(await screen.findByText('Finishing…')).toBeTruthy()
+    const bar = screen.getByRole('progressbar', { name: 'Download media progress' })
+    expect(bar.getAttribute('aria-valuenow')).toBeNull()
+    expect(bar.firstElementChild?.className).toContain('queue-progress-indeterminate')
   })
 })
 
