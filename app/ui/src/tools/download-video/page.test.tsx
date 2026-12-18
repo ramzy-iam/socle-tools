@@ -37,15 +37,26 @@ function mockAnalysis(qualities: DownloadQuality[], title = 'How to build a ston
 }
 
 function submitLink(link: string): void {
-  const input = screen.getByRole('textbox', { name: 'Video link' })
+  const input = screen.getByRole('textbox', { name: 'Link' })
   fireEvent.change(input, { target: { value: link } })
   fireEvent.submit(input.closest('form') as HTMLFormElement)
 }
 
 async function openDownload() {
   const rendered = openTool('video', 'download-video')
-  await screen.findByRole('heading', { name: 'Download video' })
+  await screen.findByRole('heading', { name: 'Download media' })
   return rendered
+}
+
+/** The quality rows, without the Video and Audio buttons, which are radios too. */
+function qualityRadios(): HTMLInputElement[] {
+  return screen
+    .getAllByRole('radio')
+    .filter((entry): entry is HTMLInputElement => entry instanceof HTMLInputElement)
+}
+
+function chooseAudio(): void {
+  fireEvent.click(screen.getByRole('radio', { name: 'Audio' }))
 }
 
 function radio(value: string): HTMLInputElement {
@@ -65,16 +76,16 @@ describe('criterion DL-01: download a video from a link', () => {
     expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
     expect(container.querySelector(`img[src="${THUMBNAIL}"]`)).toBeTruthy()
     expect(screen.getByText('YouTube · 3 min 42 s · up to 4K')).toBeTruthy()
-    const radios = screen.getAllByRole('radio')
+    const radios = qualityRadios()
     expect(radios.map((entry) => (entry as HTMLInputElement).value)).toEqual([
       '2160',
       '1440',
       '1080',
       '720',
       '480',
-      'audio-only',
     ])
     expect((radios[2] as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('radio', { name: 'Video' }).getAttribute('aria-checked')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: /^Download Full HD/ }))
 
@@ -153,7 +164,8 @@ describe('criterion DL-04: download the audio only', () => {
     submitLink(LINK)
 
     await screen.findByText('How to build a stone wall that lasts')
-    const audio = screen.getByRole('radio', { name: /^Audio only/ }) as HTMLInputElement
+    chooseAudio()
+    const audio = screen.getByRole('radio', { name: /^MP3 audio/ }) as HTMLInputElement
     fireEvent.click(audio)
     expect(audio.checked).toBe(true)
 
@@ -176,9 +188,9 @@ describe('criterion DL-04: download the audio only', () => {
     const { router } = await openDownload()
     submitLink(LINK)
     await screen.findByText('How to build a stone wall that lasts')
-    fireEvent.click(screen.getByRole('radio', { name: /^Audio only/ }))
+    chooseAudio()
     fireEvent.click(screen.getByRole('button', { name: 'Download audio · 5 MB' }))
-    await screen.findByRole('progressbar', { name: 'Download video progress' })
+    await screen.findByRole('progressbar', { name: 'Download media progress' })
 
     await act(async () => {
       await router.navigate({ to: '/queue' })
@@ -192,9 +204,9 @@ describe('criterion DL-04: download the audio only', () => {
       })
     })
     expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
-    expect(screen.getByRole('progressbar', { name: 'Download video progress' })).toBeTruthy()
-    expect((screen.getByRole('radio', { name: /^Audio only/ }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('textbox', { name: 'Video link' }) as HTMLInputElement).value).toBe(LINK)
+    expect(screen.getByRole('progressbar', { name: 'Download media progress' })).toBeTruthy()
+    expect((screen.getByRole('radio', { name: /^MP3 audio/ }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe(LINK)
   })
 
   it('DL-04 criterion 2: a link without video offers only Audio only, selected', async () => {
@@ -206,11 +218,42 @@ describe('criterion DL-04: download the audio only', () => {
     submitLink(LINK)
 
     expect(await screen.findByText('A podcast episode')).toBeTruthy()
-    const radios = screen.getAllByRole('radio')
+    const radios = qualityRadios()
     expect(radios).toHaveLength(1)
     expect((radios[0] as HTMLInputElement).value).toBe('audio-only')
     expect((radios[0] as HTMLInputElement).checked).toBe(true)
     expect(screen.getByRole('button', { name: 'Download audio · 5 MB' })).toBeTruthy()
+  })
+})
+
+describe('criterion DL-08: one tool for a video or a sound', () => {
+  it('DL-08 criterion 2: Video and Audio switch the list, and Video selects the recommended height again', async () => {
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+    submitLink(LINK)
+    await screen.findByText('How to build a stone wall that lasts')
+
+    chooseAudio()
+    expect(qualityRadios().map((entry) => entry.value)).toEqual(['audio-only'])
+    expect(radio('audio-only').checked).toBe(true)
+    expect(screen.getByRole('button', { name: 'Download audio · 5 MB' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Video' }))
+    expect(radio('1080').checked).toBe(true)
+    expect(qualityRadios().some((entry) => entry.value === 'audio-only')).toBe(false)
+  })
+
+  it('DL-08 criterion 3: a link without a picture shows no Video choice', async () => {
+    mockAnalysis(
+      [{ id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 }],
+      'A podcast episode',
+    )
+    await openDownload()
+    submitLink(LINK)
+    await screen.findByText('A podcast episode')
+
+    expect(screen.queryByRole('radio', { name: 'Video' })).toBeNull()
+    expect(radio('audio-only').checked).toBe(true)
   })
 })
 
@@ -228,14 +271,13 @@ describe('criterion DL-05: choose quality and format', () => {
     submitLink(LINK)
 
     await screen.findByText('How to build a stone wall that lasts')
-    const radios = screen.getAllByRole('radio')
+    const radios = qualityRadios()
     expect(radios.map((entry) => (entry as HTMLInputElement).value)).toEqual([
       '2160',
       '1440',
       '1080',
       '720',
       '480',
-      'audio-only',
     ])
 
     const fourK = within(radio('2160').closest('label') as HTMLElement)
@@ -252,8 +294,10 @@ describe('criterion DL-05: choose quality and format', () => {
     expect(sd.getByText('480p · MP4')).toBeTruthy()
     expect(sd.getByText('72 MB')).toBeTruthy()
 
+    chooseAudio()
+    expect(qualityRadios().map((entry) => entry.value)).toEqual(['audio-only'])
     const audio = within(radio('audio-only').closest('label') as HTMLElement)
-    expect(audio.getByText('Audio only')).toBeTruthy()
+    expect(audio.getByText('MP3 audio')).toBeTruthy()
     expect(audio.getByText('MP3 · 192 kbps')).toBeTruthy()
     expect(audio.getByText('5 MB')).toBeTruthy()
     expect(
@@ -301,11 +345,7 @@ describe('criterion DL-05: choose quality and format', () => {
     submitLink(LINK)
 
     await screen.findByText('How to build a stone wall that lasts')
-    expect(screen.getAllByRole('radio').map((entry) => (entry as HTMLInputElement).value)).toEqual([
-      '720',
-      '480',
-      'audio-only',
-    ])
+    expect(qualityRadios().map((entry) => (entry as HTMLInputElement).value)).toEqual(['720', '480'])
     expect(screen.queryByRole('radio', { name: /^4K/ })).toBeNull()
     expect(screen.queryByRole('radio', { name: /^2K/ })).toBeNull()
     expect(screen.queryByRole('radio', { name: /^Full HD/ })).toBeNull()
@@ -455,8 +495,8 @@ describe('criterion DL-07: clear the link field', () => {
   it('DL-07 criterion 1: an empty field says what to paste and offers no clear button', async () => {
     await openDownload()
 
-    const input = screen.getByRole('textbox', { name: 'Video link' })
-    expect(input.getAttribute('placeholder')).toBe('Paste the link of a video page')
+    const input = screen.getByRole('textbox', { name: 'Link' })
+    expect(input.getAttribute('placeholder')).toBe('Paste the link of a video or a sound')
     expect(screen.queryByRole('button', { name: 'Clear the link' })).toBeNull()
   })
 
@@ -468,7 +508,7 @@ describe('criterion DL-07: clear the link field', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear the link' }))
 
-    const input = screen.getByRole('textbox', { name: 'Video link' }) as HTMLInputElement
+    const input = screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement
     expect(input.value).toBe('')
     expect(document.activeElement).toBe(input)
     expect(screen.queryByText('How to build a stone wall that lasts')).toBeNull()
@@ -514,7 +554,7 @@ describe('Paste reads the clipboard through the app, not the web view', () => {
 
     expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
     expect(read).toHaveBeenCalledTimes(1)
-    expect((screen.getByRole('textbox', { name: 'Video link' }) as HTMLInputElement).value).toBe(LINK)
+    expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe(LINK)
   })
 
   it('Paste says so when the clipboard holds no text, instead of doing nothing', async () => {

@@ -12,6 +12,7 @@ Goal: save a video or its sound from a link, with downloads that keep working wh
 | DL-05 | Choose quality and format | 0.1 |
 | DL-06 | Download several links at once | 0.2 |
 | DL-07 | Clear the link field | 0.1 |
+| DL-08 | One tool for a video or a sound | 0.1 |
 
 ---
 
@@ -54,8 +55,8 @@ Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-01
 
 As a user, I save only the sound of an online video as MP3, so that I listen to it offline.
 
-- Given the quality list, when I choose "Audio only", then the sound is saved as an MP3 (192 kbps) and the button reads "Download audio" with its size.
-- Given a link without video, when it is analysed, then "Audio only" is the only choice and is selected.
+- Given Audio chosen above the quality list (DL-08), when I download, then the sound is saved as an MP3 (192 kbps) and the button reads "Download audio" with its size.
+- Given a link without video, when it is analysed, then MP3 audio is the only choice and is selected.
 
 Refs: PLAN §4
 
@@ -89,3 +90,14 @@ As a user, I empty the link field in one click, so that I can paste another link
 - Given the field holds a link, when I click the clear button (×) inside it, then it empties and the screen returns to its empty state.
 
 Refs: PLAN §4 · prototype: Download video
+
+### DL-08 One tool for a video or a sound
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-01, DL-04
+
+As a user, I paste a link to a video or a sound in one tool, Download media, and choose whether I keep the video or only its sound, so that I do not look for a separate audio tool.
+
+- Given the tool lists, Home and search, when I look for it, then it is named "Download media", described "From a video or audio link", and words such as audio, music, mp3 or podcast find it.
+- Given a link with a picture, when it is analysed, then a Video / Audio choice sits above the quality list: Video lists the heights with the recommended one selected, Audio lists MP3 audio; switching back to Video selects the recommended height again.
+- Given a link without a picture, when it is analysed, then there is no Video choice and MP3 audio is selected.
+
+Refs: PLAN §4 · prototype: Download media

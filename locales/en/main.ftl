@@ -57,8 +57,8 @@ tool-compress-video-name = Compress video
 tool-compress-video-description = WhatsApp, Discord, email
 tool-extract-audio-name = Extract audio
 tool-extract-audio-description = MP3, M4A or WAV
-tool-download-video-name = Download video
-tool-download-video-description = Save a video from a link
+tool-download-video-name = Download media
+tool-download-video-description = From a video or audio link
 
 ## Screens
 
@@ -116,12 +116,15 @@ extract-audio-format = Format
 extract-audio-action = Extract audio
 
 download-video-subtitle = From YouTube, TikTok, Instagram, Facebook, X, Vimeo…
-download-link-label = Video link
-download-link-placeholder = Paste the link of a video page
+download-link-label = Link
+download-link-placeholder = Paste the link of a video or a sound
 download-link-clear = Clear the link
 download-paste = Paste
 download-checking = Checking the link…
-download-audio-only = Audio only
+download-audio-only = MP3 audio
+download-kind-label = Video or audio
+download-kind-video = Video
+download-kind-audio = Audio
 download-quality-audio-detail = MP3 · 192 kbps
 download-quality-resolution = { $height }p · { $format }
 download-recommended = Recommended
@@ -335,7 +338,7 @@ home-common-tasks = Common tasks
 home-shortcut-compress-pdf = Make a PDF smaller
 home-shortcut-convert-images = iPhone photos to JPG
 home-shortcut-compress-video = Video for WhatsApp
-home-shortcut-download-video = Save a video from a link
+home-shortcut-download-video = Save a video or a sound from a link
 home-looking-for = Looking for something else?
 home-browse-all = Browse all tools
 
@@ -368,7 +371,7 @@ tool-resize-images-keywords = width height smaller pixels percent
 tool-convert-video-keywords = mp4 mov mkv avi webm play device convert
 tool-compress-video-keywords = smaller whatsapp discord email size compress
 tool-extract-audio-keywords = mp3 sound music audio extract
-tool-download-video-keywords = link youtube tiktok instagram save video download
+tool-download-video-keywords = link youtube tiktok instagram soundcloud save video audio sound music mp3 podcast download media
 
 dropped-title = What do you want to do?
 dropped-cancel = Cancel

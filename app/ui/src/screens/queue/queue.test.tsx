@@ -82,7 +82,7 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(screen.getByText('about 1 minute left')).toBeTruthy()
 
     expect(screen.getAllByText('Working').length).toBeGreaterThan(0)
-    const unknownBar = screen.getByRole('progressbar', { name: 'Download video progress' })
+    const unknownBar = screen.getByRole('progressbar', { name: 'Download media progress' })
     expect(unknownBar.getAttribute('aria-valuenow')).toBeNull()
   })
 

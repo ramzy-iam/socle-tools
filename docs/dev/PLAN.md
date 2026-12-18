@@ -88,7 +88,7 @@ All features work by drag and drop and in batches. The **Version** column says w
 | Video | Extract the audio | FFmpeg | 0.1 |
 | Video and audio | Trim a clip | FFmpeg | 0.2 |
 | Audio | Convert (MP3, WAV, FLAC, AAC, OGG, M4A) | FFmpeg | 0.2 |
-| Download | Video from YouTube, TikTok, Facebook, Instagram, X, Vimeo… | yt-dlp (sidecar) | 0.1 |
+| Download | Video or its sound from YouTube, TikTok, Facebook, Instagram, X, Vimeo…, in one tool (Download media) | yt-dlp (sidecar) | 0.1 |
 | Download | Audio only (MP3) | yt-dlp + FFmpeg | 0.1 |
 | Download | Choice of quality (4K to 480p, with estimated sizes) and format | yt-dlp | 0.1 |
 | Archives | Create and extract ZIP, 7z, TAR | `zip`, `sevenz-rust`, `tar` | 0.3 |
