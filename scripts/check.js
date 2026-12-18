@@ -19,6 +19,7 @@ const SCRIPT_TEST_FILES = [
   'scripts/fetch-deps.test.js',
   'scripts/update-sidecar-manifest.test.js',
   'scripts/component-manifest.test.js',
+  'scripts/updater-manifest.test.js',
 ]
 
 const GROUPS = [
