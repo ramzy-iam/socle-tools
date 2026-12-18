@@ -350,6 +350,10 @@ export function createTauriApi(fallback: AppApi): AppApi {
       await commands.open_logs_folder()
     },
 
+    async open_external(url: string): Promise<void> {
+      await commands.open_project_page(url)
+    },
+
     async recent_logs(): Promise<string> {
       return commands.recent_logs()
     },

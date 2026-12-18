@@ -19,6 +19,7 @@ mod settings;
 mod startup_failure;
 mod storage;
 mod tools;
+mod web_pages;
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()

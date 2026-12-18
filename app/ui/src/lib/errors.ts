@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   'path-not-allowed',
   'output-missing',
   'folder-unavailable',
+  'page-not-opened',
   'pdf-encrypted',
   'file-damaged',
   'no-audio-track',

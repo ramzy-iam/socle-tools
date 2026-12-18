@@ -107,6 +107,7 @@ commands! {
     storage::get_storage_usage() -> StorageUsage;
     storage::clear_storage(category: StorageCategoryId) -> StorageUsage;
     storage::free_up_space() -> StorageUsage;
+    web_pages::open_project_page(url: String) -> ();
 }
 
 /// The one list of events Rust sends to the interface: each payload type under its name. It gives

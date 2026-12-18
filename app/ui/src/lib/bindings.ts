@@ -35,6 +35,7 @@ export const commands = {
   get_storage_usage: () => invoke<StorageUsage>('get_storage_usage'),
   clear_storage: (category: StorageCategoryId) => invoke<StorageUsage>('clear_storage', { category }),
   free_up_space: () => invoke<StorageUsage>('free_up_space'),
+  open_project_page: (url: string) => invoke<null>('open_project_page', { url }),
 };
 
 export const events = {

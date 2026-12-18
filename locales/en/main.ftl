@@ -584,6 +584,7 @@ error-operation-duplicate = The app found the same tool twice and cannot start. 
 error-output-create-failed = The result file could not be created. Check that the destination folder can be written to, then try again.
 error-output-name-invalid = The name of { $name } cannot be used for the result. Rename the file, then try again.
 error-folder-unavailable = The destination folder cannot be reached. Check that it exists and is available, then try again.
+error-page-not-opened = The page could not be opened in your browser.
 error-pdf-encrypted = { $name } is protected by a password. Remove the password first, then try again.
 error-file-damaged = { $name } seems damaged. Try another copy of the file.
 error-no-audio-track = { $name } has no sound to extract. Choose a video that has an audio track.
