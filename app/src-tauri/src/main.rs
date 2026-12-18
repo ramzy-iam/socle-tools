@@ -4,6 +4,7 @@
 mod allowed;
 mod app_version;
 mod bindings;
+mod clipboard;
 mod components;
 mod dialogs;
 mod files;
@@ -20,6 +21,7 @@ mod tools;
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .manage(allowed::AllowedPaths::default())
         .on_window_event(allowed::record_drop)

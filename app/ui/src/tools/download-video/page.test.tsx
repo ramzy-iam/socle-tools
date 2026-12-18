@@ -503,3 +503,32 @@ describe('criterion DL-FOLDER: Change picks the folder of this download', () => 
     expect(useSettingsStore.getState().settings.outputFolder).toBeNull()
   })
 })
+
+describe('Paste reads the clipboard through the app, not the web view', () => {
+  it('Paste puts the copied link in the field and reads it', async () => {
+    const read = vi.spyOn(api, 'read_clipboard_text').mockResolvedValue(`  ${LINK}\n`)
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paste' }))
+
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect((screen.getByRole('textbox', { name: 'Video link' }) as HTMLInputElement).value).toBe(LINK)
+  })
+
+  it('Paste says so when the clipboard holds no text, instead of doing nothing', async () => {
+    vi.spyOn(api, 'read_clipboard_text').mockRejectedValue('clipboard-unreadable')
+    const analyze = vi.spyOn(api, 'analyze_link')
+    await openDownload()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paste' }))
+
+    expect(
+      await screen.findByText(
+        'Nothing to paste: the clipboard holds no text. Copy the link of the video page, then try again.',
+      ),
+    ).toBeTruthy()
+    expect(analyze).not.toHaveBeenCalled()
+  })
+})

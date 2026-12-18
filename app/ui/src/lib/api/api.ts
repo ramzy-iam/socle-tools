@@ -228,6 +228,8 @@ export interface AppApi {
   app_version(): Promise<string>
   /** The OS and architecture the app runs on, such as "windows x86_64". */
   system_info(): Promise<string>
+  /** The text on the clipboard; rejects with `clipboard-unreadable` when there is none. */
+  read_clipboard_text(): Promise<string>
   classify_files(paths: string[]): Promise<ClassifiedFile[]>
   /** How many pages the PDF has; rejects with the engine's code when it cannot read it. */
   count_pdf_pages(path: string): Promise<number>

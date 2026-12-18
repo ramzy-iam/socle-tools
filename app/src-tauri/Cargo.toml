@@ -22,6 +22,7 @@ socle-sidecar = { path = "../../crates/sidecar" }
 socle-store = { path = "../../crates/store" }
 sys-locale.workspace = true
 tauri.workspace = true
+tauri-plugin-clipboard-manager.workspace = true
 tauri-plugin-opener.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true

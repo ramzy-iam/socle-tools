@@ -597,6 +597,7 @@ error-file-kind-not-accepted = { $name } is not a kind of file this tool can wor
 error-unknown-tool = This tool is not available in this version of the app. Update Socle Tools, then try again.
 error-too-many-paths = Too many files were chosen at once. Choose fewer files, then try again.
 error-classify-failed = Socle Tools could not check the chosen files. Try again.
+error-clipboard-unreadable = Nothing to paste: the clipboard holds no text. Copy the link of the video page, then try again.
 error-test-wait-failed = This test file failed on purpose, to check how the queue shows a failure.
 error-job-no-files = No file was chosen. Add at least one file, then try again.
 error-job-unknown = This job is no longer in the queue.

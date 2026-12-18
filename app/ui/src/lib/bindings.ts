@@ -6,6 +6,7 @@ import { listen } from '@tauri-apps/api/event';
 export const commands = {
   app_version: () => invoke<string>('app_version'),
   system_info: () => invoke<string>('system_info'),
+  read_clipboard_text: () => invoke<string>('read_clipboard_text'),
   pick_files: () => invoke<Array<string>>('pick_files'),
   pick_folder: () => invoke<string | null>('pick_folder'),
   classify_files: (paths: Array<string>) => invoke<Array<ClassifiedFile>>('classify_files', { paths }),

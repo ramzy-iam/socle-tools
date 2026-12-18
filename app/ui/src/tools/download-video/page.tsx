@@ -56,9 +56,9 @@ function messageFor(error: EngineError, translator: Translator): string {
   return translator.t(errorMessageKey(error.code), errorArgs(error))
 }
 
-// The command rejects with a bare code, like the link analysis.
-function rejectionError(rejection: unknown): EngineError {
-  return { code: typeof rejection === 'string' ? rejection : 'component-download-failed', args: {} }
+// The commands reject with a bare code, like the link analysis.
+function rejectionError(rejection: unknown, fallback = 'component-download-failed'): EngineError {
+  return { code: typeof rejection === 'string' ? rejection : fallback, args: {} }
 }
 
 type RuntimeState =
@@ -178,16 +178,15 @@ export function DownloadVideoPage() {
   }
 
   async function paste(): Promise<void> {
+    let text: string
     try {
-      const text = await navigator.clipboard?.readText()
-      if (!text) {
-        return
-      }
-      updateSession({ url: text.trim() })
-      await analyse(text)
-    } catch {
-      // The clipboard can be refused; typing the link still works.
+      text = await api.read_clipboard_text()
+    } catch (rejection) {
+      updateSession({ analysis: { ok: false, error: rejectionError(rejection, 'clipboard-unreadable') } })
+      return
     }
+    updateSession({ url: text.trim() })
+    await analyse(text)
   }
 
   return (
