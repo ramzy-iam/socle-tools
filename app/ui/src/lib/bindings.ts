@@ -7,6 +7,9 @@ export const commands = {
   app_version: () => invoke<string>('app_version'),
   system_info: () => invoke<string>('system_info'),
   download_support_version: () => invoke<string>('download_support_version'),
+  check_app_update: () => invoke<AppUpdate | null>('check_app_update'),
+  download_app_update: () => invoke<null>('download_app_update'),
+  install_app_update: () => invoke<null>('install_app_update'),
   read_clipboard_text: () => invoke<string>('read_clipboard_text'),
   pick_files: () => invoke<Array<string>>('pick_files'),
   pick_folder: () => invoke<string | null>('pick_folder'),
@@ -32,6 +35,7 @@ export const commands = {
   get_storage_usage: () => invoke<StorageUsage>('get_storage_usage'),
   clear_storage: (category: StorageCategoryId) => invoke<StorageUsage>('clear_storage', { category }),
   free_up_space: () => invoke<StorageUsage>('free_up_space'),
+  open_project_page: (url: string) => invoke<null>('open_project_page', { url }),
 };
 
 export const events = {
@@ -40,6 +44,8 @@ export const events = {
   job_done: (handler: (payload: JobDone) => void) => listen<JobDone>('job-done', (event) => handler(event.payload)),
   job_failed: (handler: (payload: JobFailed) => void) => listen<JobFailed>('job-failed', (event) => handler(event.payload)),
   js_runtime_progress: (handler: (payload: JsRuntimeProgress) => void) => listen<JsRuntimeProgress>('js-runtime-progress', (event) => handler(event.payload)),
+  app_update_progress: (handler: (payload: AppUpdateProgress) => void) => listen<AppUpdateProgress>('app-update-progress', (event) => handler(event.payload)),
+  app_update_available: (handler: (payload: AppUpdate) => void) => listen<AppUpdate>('app-update-available', (event) => handler(event.payload)),
 };
 
 export const optionDefaults = {
@@ -56,6 +62,17 @@ export const optionDefaults = {
   VideoCompressOptions: {"preset":"message","size_mb":10},
   MediaDownloadOptions: {"quality":"best-1080"},
 } as const;
+
+/**
+ * An update the interface can show: its version, what is new, its size, and whether this
+ * installation can apply it.
+ */
+export type AppUpdate = { version: string, notes: string | null, size_bytes: number | null, installable: boolean, };
+
+/**
+ * Sent while the update downloads, a few times a second, and once complete.
+ */
+export type AppUpdateProgress = { received_bytes: number, total_bytes: number, };
 
 export type AudioConvertOptions = { format?: AudioTarget, };
 
@@ -312,13 +329,17 @@ export type Resource = "cpu" | "media" | "network" | "ai";
  * An absent field keeps its value. For `language` and `output_folder`, an explicit `null`
  * resets the choice, hence the double options.
  */
-export type SettingsChanges = { language?: string | null, theme?: Theme | null, output_folder?: string | null, welcome_seen?: boolean | null, sidebar_collapsed?: boolean | null, download_reminder_seen?: boolean | null, };
+export type SettingsChanges = { language?: string | null, theme?: Theme | null, output_folder?: string | null, welcome_seen?: boolean | null, sidebar_collapsed?: boolean | null, download_reminder_seen?: boolean | null, 
+/**
+ * The app update version dismissed with Later, so it is not announced again (UPD-01).
+ */
+dismissed_update_version?: string | null, };
 
 /**
  * `system_language` stays apart from the saved `language`, so the interface never sends the
  * system language back as a choice.
  */
-export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, download_reminder_seen: boolean, };
+export type SettingsView = { schema_version: number, language: string | null, system_language: string | null, theme: Theme, output_folder: string | null, welcome_seen: boolean, sidebar_collapsed: boolean, download_reminder_seen: boolean, dismissed_update_version: string | null, };
 
 export type SplitOptions = { "mode": "every-page" } | { "mode": "pages", 
 /**

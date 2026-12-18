@@ -23,7 +23,7 @@ Helper
 
 Crate boundaries
 - Only `app/src-tauri/` depends on Tauri.
-- Only `net` opens network connections. Only `sidecar` starts processes.
+- Only `net` opens network connections. Only `sidecar` starts processes. One accepted exception: the official Tauri updater plugin, in `app/src-tauri/` only, connects to the update server and starts the installer; nothing else does.
 - File names and paths that reach a sidecar are passed as separate arguments, never through a shell, and never in a position where they can be read as an option.
 
 User promises

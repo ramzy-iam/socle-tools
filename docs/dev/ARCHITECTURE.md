@@ -551,14 +551,18 @@ Used for updates, components (yt-dlp, Deno) and modules:
 - **HTTPS only**, redirects included; certificates are checked against the system's store (`ureq` with `rustls`, the `ring` provider and `rustls-platform-verifier`). Each address is tried three times, after 2 then 4 seconds, then the next one. What is read from the network has a size limit: 64 KB for a manifest, the manifest's size for a file.
 - **Offline import**: any update, component or module file can be imported from a USB key and goes through the same checks.
 
-### 10.3 Updates by parts
+### 10.3 Updates
+
+**The app updates itself from 0.1** as a full signed package, never forced. The check reads a fixed `latest.json` on the `updates` release — `https://github.com/ramzy-iam/socle-tools/releases/download/updates/latest.json` — at start and every 24 hours while the app runs, never on a metered connection, and when the person presses "Check for updates" in Settings → About. A found update appears as a quiet line in the sidebar; clicked, a dialog shows its version, size and notes with Update and Later. Update downloads with a progress bar; the Tauri updater checks the package's signature against its own public key built into the app (a key separate from the minisign manifest key), and a package that does not match is refused with a plain message and nothing is installed. When the download is checked and ready, the dialog offers "Restart to update"; nothing restarts without the click. Updates are full packages for now — lean packages that exclude the sidecars are UPD-02, in 0.2. On Linux, only an AppImage can update itself in place; a `.deb` install is offered the download page instead. The updater plugin, in `app/src-tauri/` only, connects to the update address and starts the installer: the one accepted exception to "only `net` opens connections and only `sidecar` starts processes".
+
+**Components and modules split off in 0.2**, each with their own version, so only what changed is downloaded.
 
 ```mermaid
 flowchart TB
   M["manifest.json + manifest.json.minisig<br/>(versions, sizes, SHA-256, mirror URLs)"] --> V{"Signature valid?<br/>key built into the app"}
   V -- no --> X["Ignore, keep current versions"]
   V -- yes --> C["Compare with installed versions"]
-  C --> A["App update<br/>Tauri updater, signed, ≈ 10–15 MB"]
+  C --> A["App update<br/>Tauri updater, signed"]
   C --> Y["Component update<br/>yt-dlp, FFmpeg, qpdf, Deno"]
   C --> D["Module update"]
   A & Y & D --> O["Offered with its size<br/>never forced"]
@@ -568,7 +572,7 @@ flowchart TB
 ```
 
 - The **app** and each **component** and **module** have their own version; only what changed is downloaded.
-- **App updates exclude the sidecars.** The installer contains everything; the update package (`.app.tar.gz`, `.nsis.zip`, `.AppImage.tar.gz`) is built without FFmpeg, qpdf and yt-dlp. At first launch the app copies its bundled sidecars into the data folder, so they keep working after a lean update.
+- **Lean app updates exclude the sidecars** (0.2). The installer contains everything; the update package (`.app.tar.gz`, `.nsis.zip`, `.AppImage.tar.gz`) is built without FFmpeg, qpdf and yt-dlp. At first launch the app copies its bundled sidecars into the data folder, so they keep working after a lean update.
 - The **manifest** is a small JSON file signed with minisign; the public key is compiled into the app (`deps/manifest.pub`). It is fetched at most once a day, and never on a metered connection.
 - Address: `https://github.com/ramzy-iam/socle-tools/releases/download/components/manifest.json`, and the same with `.minisig`. Format (schema 1): `{ "schema_version": 1, "components": { "yt-dlp": { "version": "2026.12.01", "targets": { "<target>": { "size": …, "sha256": "…", "urls": ["https://…"] } } } } }`. Sections other than `components` are ignored, so a later manifest can add the app and modules; a component is read only when asked for and strictly (unknown fields refused), so a new shape for Deno cannot break yt-dlp. A version is one to four numbers separated by dots (it is also a folder name). A manifest whose version is not newer than the one in use changes nothing, so an older signed manifest served again cannot downgrade.
 - The check runs on a background thread started after the app's start-up; it wakes every hour and fetches the manifest when the last fetch (saved as `components_checked_at` in `settings.json`) is a day old. A check that could not reach the server is tried again the next hour. Its errors are logged, never shown: the current version keeps working.

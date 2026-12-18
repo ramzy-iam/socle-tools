@@ -47,6 +47,13 @@ impl SettingsState {
         file.settings().components_checked_at
     }
 
+    /// The app update version the person dismissed with Later; `None` when nothing was dismissed
+    /// or when the lock was poisoned, so the version is then announced again.
+    pub fn dismissed_update_version(&self) -> Option<String> {
+        let file = self.file.lock().ok()?;
+        file.settings().dismissed_update_version.clone()
+    }
+
     /// A failure only means the next start checks again: it is logged, never shown.
     pub fn record_components_check(&self, at: u64) {
         let Ok(mut file) = self.file.lock() else {
@@ -84,6 +91,7 @@ pub struct SettingsView {
     welcome_seen: bool,
     sidebar_collapsed: bool,
     download_reminder_seen: bool,
+    dismissed_update_version: Option<String>,
 }
 
 impl SettingsView {
@@ -97,6 +105,7 @@ impl SettingsView {
             welcome_seen: settings.welcome_seen,
             sidebar_collapsed: settings.sidebar_collapsed,
             download_reminder_seen: settings.download_reminder_seen,
+            dismissed_update_version: settings.dismissed_update_version.clone(),
         }
     }
 }

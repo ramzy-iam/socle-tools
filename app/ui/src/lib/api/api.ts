@@ -142,6 +142,21 @@ export interface JsRuntimeProgressEvent {
   totalBytes: number
 }
 
+/** An app update the interface can show, from the Tauri updater plugin (UPD-01, UPD-07). */
+export interface AppUpdate {
+  version: string
+  notes: string | null
+  /** The size the release announces; null when it does not say. */
+  sizeBytes: number | null
+  /** False on a Linux install that cannot update itself (not an AppImage). */
+  installable: boolean
+}
+
+export interface AppUpdateProgressEvent {
+  receivedBytes: number
+  totalBytes: number
+}
+
 export interface Settings {
   theme: Theme
   /** The saved choice; null means "follow the system". */
@@ -153,6 +168,8 @@ export interface Settings {
   welcomeSeen: boolean
   /** The one-time download reminder has been shown. */
   downloadReminderSeen: boolean
+  /** The app update version dismissed with Later; not announced again until a newer one. */
+  dismissedUpdateVersion: string | null
 }
 
 /** The fields a change may set. An absent field keeps its value; an explicit null resets it. */
@@ -163,6 +180,7 @@ export interface SettingsChanges {
   welcomeSeen?: boolean
   sidebarCollapsed?: boolean
   downloadReminderSeen?: boolean
+  dismissedUpdateVersion?: string | null
 }
 
 export type StorageCategoryId =
@@ -230,6 +248,8 @@ export interface AppEvents {
   'files-opened': FilesOpenedEvent
   'file-drag': FileDragEvent
   'js-runtime-progress': JsRuntimeProgressEvent
+  'app-update-progress': AppUpdateProgressEvent
+  'app-update-available': AppUpdate
 }
 
 export interface AppApi {
@@ -251,6 +271,12 @@ export interface AppApi {
   install_js_runtime(): Promise<JsRuntimeStatus>
   /** Stops the install; the pending `install_js_runtime` rejects with `cancelled`. */
   cancel_js_runtime_install(): Promise<void>
+  /** Checks the update server; null means the installed version is the latest. */
+  check_app_update(): Promise<AppUpdate | null>
+  /** Downloads the update kept by the last check, sending `app-update-progress`. */
+  download_app_update(): Promise<void>
+  /** Installs the downloaded, verified update and restarts the app. */
+  install_app_update(): Promise<void>
   start_job(input: StartJobInput): Promise<Job>
   cancel_job(jobId: string): Promise<void>
   /** Forgets one finished job; its result files stay where they were saved. */

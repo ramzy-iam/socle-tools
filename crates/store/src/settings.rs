@@ -37,6 +37,9 @@ pub struct Settings {
     /// When the component manifest was last fetched, in seconds since the Unix epoch (DL-02).
     /// Not a choice: the interface neither shows nor changes it.
     pub components_checked_at: Option<u64>,
+    /// The app update version the person dismissed with Later, so it is not announced again
+    /// until a newer one is published (UPD-01).
+    pub dismissed_update_version: Option<String>,
 }
 
 impl Default for Settings {
@@ -50,6 +53,7 @@ impl Default for Settings {
             sidebar_collapsed: false,
             download_reminder_seen: false,
             components_checked_at: None,
+            dismissed_update_version: None,
         }
     }
 }
@@ -70,6 +74,8 @@ pub struct SettingsChanges {
     pub welcome_seen: Option<bool>,
     pub sidebar_collapsed: Option<bool>,
     pub download_reminder_seen: Option<bool>,
+    /// The app update version dismissed with Later, so it is not announced again (UPD-01).
+    pub dismissed_update_version: Option<String>,
 }
 
 fn present<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
@@ -181,6 +187,9 @@ impl SettingsFile {
         }
         if let Some(download_reminder_seen) = changes.download_reminder_seen {
             next.download_reminder_seen = download_reminder_seen;
+        }
+        if let Some(version) = changes.dismissed_update_version {
+            next.dismissed_update_version = Some(version);
         }
 
         write_atomically(&self.path, &next)?;

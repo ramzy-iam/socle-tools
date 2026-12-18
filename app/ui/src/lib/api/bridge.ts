@@ -1,4 +1,5 @@
 import { useJobsStore } from '../stores/jobs'
+import { useAppUpdateStore } from '../stores/app-update'
 import { api, type AppApi } from './api'
 
 // Wires the engine's typed events into the stores. Sizes, outputs and the job's own
@@ -31,4 +32,11 @@ export function connectJobEvents(client: AppApi = api): () => void {
 
 export async function loadJobs(client: AppApi = api): Promise<void> {
   useJobsStore.getState().mergeJobs(await client.list_jobs())
+}
+
+// Turns the scheduled check's result into the sidebar's quiet "Update available" line.
+export function connectAppUpdateEvents(client: AppApi = api): () => void {
+  return client.subscribe('app-update-available', (update) => {
+    useAppUpdateStore.getState().announce(update)
+  })
 }

@@ -1,6 +1,7 @@
 import type {
   AppApi,
   AppEvents,
+  AppUpdate,
   ClassifiedFile,
   DownloadQuality,
   FileDragEvent,
@@ -85,6 +86,7 @@ const DEFAULT_SETTINGS: Settings = {
   outputFolder: null,
   welcomeSeen: false,
   downloadReminderSeen: false,
+  dismissedUpdateVersion: null,
 }
 
 const DOWNLOAD_SITES: Record<string, string> = {
@@ -119,11 +121,24 @@ export interface MockJsRuntimeOptions {
   stepMs?: number
 }
 
+export interface MockAppUpdateOptions {
+  /** The code `download_app_update` rejects with; absent lets it succeed. */
+  failure?: string | null
+  /** Number of progress steps before the download settles. */
+  steps?: number
+  /** Time between two progress steps. */
+  stepMs?: number
+  /** The update `check_app_update` returns; null reports the latest version. */
+  update?: AppUpdate | null
+}
+
 export interface MockApi extends AppApi {
   /** Stands in for the native drag-and-drop event in the browser and in the tests. */
   simulateFileDrag(event: FileDragEvent): void
   /** Makes the extra part some sites need behave as a test or the browser demo asks. */
   simulateJsRuntime(options?: MockJsRuntimeOptions): void
+  /** Makes the app update behave as a test or the browser demo asks. */
+  simulateAppUpdate(options?: MockAppUpdateOptions): void
   reset(): void
 }
 
@@ -138,6 +153,13 @@ const MOCK_SYSTEM = 'windows x86_64'
 const MOCK_RECENT_LOGS = 'line 1\nline 2\nline 3'
 
 const JS_RUNTIME_VERSION = '2.9.8'
+
+const MOCK_APP_UPDATE: AppUpdate = {
+  version: '0.2.0',
+  notes: 'Faster PDF compression and a clearer queue.',
+  sizeBytes: 24_000_000,
+  installable: true,
+}
 
 const DEFAULT_JS_RUNTIME: JsRuntimeStatus = {
   installedVersion: null,
@@ -175,6 +197,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   let jsRuntimeSteps = 5
   let jsRuntimeStepMs = 120
   let jsRuntimeCancelled = false
+  let appUpdate: AppUpdate | null = null
+  let appUpdateFailure: string | null = null
+  let appUpdateSteps = 5
+  let appUpdateStepMs = 120
 
   const listeners: { [K in keyof AppEvents]: Set<(payload: AppEvents[K]) => void> } = {
     'job-progress': new Set(),
@@ -184,6 +210,8 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     'files-opened': new Set(),
     'file-drag': new Set(),
     'js-runtime-progress': new Set(),
+    'app-update-progress': new Set(),
+    'app-update-available': new Set(),
   }
 
   function emit<K extends keyof AppEvents>(event: K, payload: AppEvents[K]): void {
@@ -571,6 +599,28 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return Promise.resolve()
     },
 
+    check_app_update(): Promise<AppUpdate | null> {
+      return Promise.resolve(appUpdate ? { ...appUpdate } : null)
+    },
+
+    async download_app_update(): Promise<void> {
+      if (appUpdateFailure) {
+        throw appUpdateFailure
+      }
+      const totalBytes = appUpdate?.sizeBytes ?? 0
+      for (let step = 1; step <= appUpdateSteps; step += 1) {
+        await sleep(appUpdateStepMs)
+        emit('app-update-progress', {
+          receivedBytes: Math.round((totalBytes * step) / appUpdateSteps),
+          totalBytes,
+        })
+      }
+    },
+
+    install_app_update(): Promise<void> {
+      return Promise.resolve()
+    },
+
     start_job(input: StartJobInput): Promise<Job> {
       return Promise.resolve(startJob(input))
     },
@@ -699,6 +749,23 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       }
     },
 
+    simulateAppUpdate(options: MockAppUpdateOptions = {}): void {
+      if (options.update !== undefined) {
+        appUpdate = options.update ? { ...options.update } : null
+      } else {
+        appUpdate = { ...MOCK_APP_UPDATE }
+      }
+      if (options.failure !== undefined) {
+        appUpdateFailure = options.failure
+      }
+      if (options.steps !== undefined) {
+        appUpdateSteps = Math.max(1, options.steps)
+      }
+      if (options.stepMs !== undefined) {
+        appUpdateStepMs = options.stepMs
+      }
+    },
+
     reset(): void {
       jobs.clear()
       jobCount = 0
@@ -708,6 +775,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       jsRuntimeSteps = 5
       jsRuntimeStepMs = 120
       jsRuntimeCancelled = false
+      appUpdate = null
+      appUpdateFailure = null
+      appUpdateSteps = 5
+      appUpdateStepMs = 120
     },
 
     // The mock cannot open a browser; FND-06 wires the real system opener for FEED-04.

@@ -29,6 +29,7 @@ import { TOOLS, operationOf } from '@/lib/catalog'
 const { commands, events } = vi.hoisted(() => ({
   commands: {
     app_version: vi.fn(),
+    open_project_page: vi.fn(),
     list_tools: vi.fn(),
     classify_files: vi.fn(),
     count_pdf_pages: vi.fn(),
@@ -36,6 +37,9 @@ const { commands, events } = vi.hoisted(() => ({
     get_js_runtime: vi.fn(),
     install_js_runtime: vi.fn(),
     cancel_js_runtime_install: vi.fn(),
+    check_app_update: vi.fn(),
+    download_app_update: vi.fn(),
+    install_app_update: vi.fn(),
     get_settings: vi.fn(),
     set_settings: vi.fn(),
     open_logs_folder: vi.fn(),
@@ -59,6 +63,8 @@ const { commands, events } = vi.hoisted(() => ({
     job_done: vi.fn(),
     job_failed: vi.fn(),
     js_runtime_progress: vi.fn(),
+    app_update_progress: vi.fn(),
+    app_update_available: vi.fn(),
   },
 }))
 
@@ -78,6 +84,9 @@ const USED_COMMANDS = [
   'get_js_runtime',
   'install_js_runtime',
   'cancel_js_runtime_install',
+  'check_app_update',
+  'download_app_update',
+  'install_app_update',
   'get_settings',
   'set_settings',
   'open_logs_folder',
@@ -94,6 +103,7 @@ const USED_COMMANDS = [
   'get_storage_usage',
   'clear_storage',
   'free_up_space',
+  'open_project_page',
 ] as const
 
 beforeEach(() => {
@@ -109,6 +119,7 @@ const SETTINGS_VIEW: SettingsView = {
   welcome_seen: true,
   sidebar_collapsed: true,
   download_reminder_seen: true,
+  dismissed_update_version: null,
 }
 
 describe('criterion 1: given a new command in Rust, when bindings are generated, then bindings.ts contains its typed function', () => {
@@ -396,6 +407,56 @@ describe('DL-03: the extra part crosses the bridge as typed values', () => {
   })
 })
 
+describe('UPD-01: the app update crosses the bridge as typed values', () => {
+  it('maps the update and calls download and install through the commands', async () => {
+    commands.check_app_update.mockResolvedValue({
+      version: '0.2.0',
+      notes: 'Faster PDF compression.',
+      size_bytes: 24_000_000,
+      installable: true,
+    })
+    commands.download_app_update.mockResolvedValue(undefined)
+    commands.install_app_update.mockResolvedValue(undefined)
+    const api = createTauriApi(createMockApi())
+
+    expect(await api.check_app_update()).toEqual({
+      version: '0.2.0',
+      notes: 'Faster PDF compression.',
+      sizeBytes: 24_000_000,
+      installable: true,
+    })
+    await api.download_app_update()
+    await api.install_app_update()
+
+    expect(commands.download_app_update).toHaveBeenCalledOnce()
+    expect(commands.install_app_update).toHaveBeenCalledOnce()
+  })
+
+  it('maps the app-update-available and app-update-progress events', () => {
+    const available: ((payload: unknown) => void)[] = []
+    events.app_update_available.mockImplementation((handler) => {
+      available.push(handler)
+      return Promise.resolve(() => {})
+    })
+    const progress: ((payload: { received_bytes: number; total_bytes: number }) => void)[] = []
+    events.app_update_progress.mockImplementation((handler) => {
+      progress.push(handler)
+      return Promise.resolve(() => {})
+    })
+    const api = createTauriApi(createMockApi())
+    const received: unknown[] = []
+    api.subscribe('app-update-available', (event) => received.push(event))
+    const bytes: { receivedBytes: number; totalBytes: number }[] = []
+    api.subscribe('app-update-progress', (event) => bytes.push(event))
+
+    available[0]?.({ version: '0.2.0', notes: null, size_bytes: null, installable: false })
+    progress[0]?.({ received_bytes: 1_000, total_bytes: 24_000_000 })
+
+    expect(received).toEqual([{ version: '0.2.0', notes: null, sizeBytes: null, installable: false }])
+    expect(bytes).toEqual([{ receivedBytes: 1_000, totalBytes: 24_000_000 }])
+  })
+})
+
 describe('PDF-02: the split screen asks Rust for the page count', () => {
   it('count_pdf_pages calls the Rust command and returns its count', async () => {
     commands.count_pdf_pages.mockResolvedValue(20)
@@ -440,6 +501,7 @@ describe('START-05: the settings cross the bridge as typed values', () => {
       outputFolder: null,
       welcomeSeen: true,
       downloadReminderSeen: true,
+      dismissedUpdateVersion: null,
     })
   })
 
@@ -1166,12 +1228,14 @@ describe('JOB-09: the storage commands go through Rust', () => {
 })
 
 describe('the mock keeps answering everything the backend does not do yet', () => {
-  it('reaches the mock for a command the backend does not have', async () => {
+  it('opens a project page through the backend, which accepts only the project addresses', async () => {
     const api = createTauriApi(createMockApi())
-    commands.list_tools.mockClear()
+    commands.open_project_page.mockResolvedValue(null)
 
-    await expect(api.open_external('https://example.com')).resolves.toBeUndefined()
-    expect(commands.list_tools).not.toHaveBeenCalled()
+    await api.open_external('https://github.com/ramzy-iam/socle-tools/releases/latest')
+    expect(commands.open_project_page).toHaveBeenCalledWith(
+      'https://github.com/ramzy-iam/socle-tools/releases/latest',
+    )
   })
 
   it('is the api in the browser and the Tauri api inside the app', () => {
