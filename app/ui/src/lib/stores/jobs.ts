@@ -6,7 +6,14 @@ interface JobsState {
   setJobs(jobs: Job[]): void
   mergeJobs(jobs: Job[]): void
   addJob(job: Job): void
-  applyProgress(jobId: string, item: number, progress: number | null): void
+  applyProgress(
+    jobId: string,
+    item: number,
+    progress: number | null,
+    speed: number | null,
+    eta: number | null,
+    finishing: boolean,
+  ): void
   applyItemState(
     jobId: string,
     item: number,
@@ -43,7 +50,7 @@ export const useJobsStore = create<JobsState>((set, get) => ({
   addJob(job) {
     set({ jobs: [...get().jobs.filter((existing) => existing.id !== job.id), job] })
   },
-  applyProgress(jobId, index, progress) {
+  applyProgress(jobId, index, progress, speed, eta, finishing) {
     set({
       jobs: get().jobs.map((job) => {
         if (job.id !== jobId || !isActive(job.state)) {
@@ -53,7 +60,9 @@ export const useJobsStore = create<JobsState>((set, get) => ({
           ...job,
           state: 'running',
           items: job.items.map((item, itemIndex) =>
-            itemIndex === index && isActive(item.state) ? { ...item, state: 'running', progress } : item,
+            itemIndex === index && isActive(item.state)
+              ? { ...item, state: 'running', progress, speed, eta, finishing }
+              : item,
           ),
         }
       }),
@@ -78,6 +87,9 @@ export const useJobsStore = create<JobsState>((set, get) => ({
                       : state === 'failed' || state === 'cancelled'
                         ? null
                         : item.progress,
+                  speed: state === 'running' ? item.speed : null,
+                  eta: state === 'running' ? item.eta : null,
+                  finishing: state === 'running' && item.finishing,
                   notice,
                   error,
                 }
@@ -96,7 +108,9 @@ export const useJobsStore = create<JobsState>((set, get) => ({
               state: 'done',
               skipped,
               items: job.items.map((item) =>
-                isActive(item.state) ? { ...item, state: 'done', progress: 100 } : item,
+                isActive(item.state)
+                  ? { ...item, state: 'done', progress: 100, speed: null, eta: null, finishing: false }
+                  : item,
               ),
             }
           : job,
@@ -119,7 +133,9 @@ export const useJobsStore = create<JobsState>((set, get) => ({
               state: 'cancelled',
               skipped: 0,
               items: job.items.map((item) =>
-                isActive(item.state) ? { ...item, state: 'cancelled', progress: null } : item,
+                isActive(item.state)
+                  ? { ...item, state: 'cancelled', progress: null, speed: null, eta: null, finishing: false }
+                  : item,
               ),
             }
           : job,

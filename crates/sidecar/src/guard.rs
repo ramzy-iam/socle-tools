@@ -28,6 +28,12 @@ pub(crate) fn check_arguments(invocation: &Invocation) -> Result<(), SidecarErro
             }
             Arg::Output(path) if exists(path) => return refuse("an output already exists"),
             Arg::Folder(path) if !path.is_dir() => return refuse("a folder does not exist"),
+            Arg::PrefixedFolder { prefix, path } if prefix != "temp:" => {
+                return refuse("a folder prefix is not the working folder's");
+            }
+            Arg::PrefixedFolder { path, .. } if !path.is_dir() => {
+                return refuse("a folder does not exist");
+            }
             Arg::Link(url) => check_link(tool, url, index, args).or_else(refuse)?,
             _ => {}
         }
@@ -61,7 +67,8 @@ enum Takes {
     Text,
     /// One of the values the app uses, and no other.
     Fixed(&'static str),
-    /// An existing folder, given as [`Arg::Folder`].
+    /// An existing folder, given as [`Arg::Folder`], or the working folder given as a
+    /// `temp:`-prefixed [`Arg::PrefixedFolder`].
     Folder,
     /// A file name template inside that folder: never `-` (standard output) and no folder of its
     /// own, so that every file stays where the folder says.
@@ -112,7 +119,12 @@ fn check_yt_dlp_options(args: &[Arg]) -> Result<(), &'static str> {
             Takes::Fixed(expected) => {
                 matches!(args.next(), Some(Arg::Text(value)) if value.as_str() == *expected)
             }
-            Takes::Folder => matches!(args.next(), Some(Arg::Folder(_))),
+            Takes::Folder => {
+                matches!(
+                    args.next(),
+                    Some(Arg::Folder(_) | Arg::PrefixedFolder { .. })
+                )
+            }
             Takes::FileName => {
                 matches!(args.next(), Some(Arg::Text(name)) if is_plain_file_name(name))
             }
@@ -309,6 +321,42 @@ mod tests {
         .arg(".socle-download-0123.%(ext)s")
         .link("https://www.example.org/watch?v=1");
         assert!(check_arguments(&invocation).is_ok());
+    }
+
+    #[test]
+    fn yt_dlp_accepts_a_temp_folder_for_the_unfinished_pieces() {
+        let home = tempfile::tempdir().unwrap();
+        let working = tempfile::tempdir().unwrap();
+        let invocation = yt_dlp(&["--format", "bv*+ba/b", "--no-mtime", "--paths"])
+            .folder(home.path())
+            .arg("--paths")
+            .folder_with_prefix("temp:", working.path())
+            .arg("--output")
+            .arg(".socle-download-0123.%(ext)s")
+            .link("https://www.example.org/watch?v=1");
+        assert!(check_arguments(&invocation).is_ok());
+    }
+
+    #[test]
+    fn yt_dlp_refuses_a_relative_missing_or_other_prefixed_working_folder() {
+        let working = tempfile::tempdir().unwrap();
+        let with = |prefix: &str, path: &Path| {
+            yt_dlp(&["--format", "bv*+ba/b", "--paths"])
+                .folder(working.path())
+                .arg("--paths")
+                .folder_with_prefix(prefix, path)
+                .arg("--output")
+                .arg(".socle-download-0123.%(ext)s")
+                .link("https://www.example.org/watch?v=1")
+        };
+        assert!(refused(&with("temp:", Path::new("relative"))));
+        assert!(refused(&with("temp:", &working.path().join("missing"))));
+        for prefix in ["home:", "foo:"] {
+            assert!(
+                refused(&with(prefix, working.path())),
+                "{prefix} was accepted"
+            );
+        }
     }
 
     #[test]

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::progress::YT_DLP_PROGRESS_TEMPLATE;
+use crate::progress::{YT_DLP_POSTPROCESS_TEMPLATE, YT_DLP_PROGRESS_TEMPLATE};
 
 /// A program shipped with the app and started only through the [`Runner`](crate::Runner).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -54,6 +54,8 @@ impl Tool {
                 "--progress",
                 "--progress-template",
                 YT_DLP_PROGRESS_TEMPLATE,
+                "--progress-template",
+                YT_DLP_POSTPROCESS_TEMPLATE,
             ],
         }
     }

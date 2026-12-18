@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import type { EngineError, FileKind, Job, JobItem, JobState } from '@/lib/api/api'
 import { findTool, isCompressingTool } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
+import { downloadDetail } from '@/lib/download-progress'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { kindOfPath } from '@/lib/file-kind'
 import { formatBytes } from '@/lib/format-bytes'
@@ -69,12 +70,14 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
   const folders = outputFolders(job)
   const active = job.state === 'queued' || job.state === 'running'
   const waiting = job.state === 'queued'
+  const [first] = job.items
+  const downloadItem = job.toolId === 'download-video' ? first : undefined
+  const finishing = downloadItem?.finishing === true
   const progress = job.items.find((item) => item.progress !== null)?.progress ?? null
-  const detail = detailOf(job, progress, failedItems, savedSizes(job), translator)
-  const summary = summaryState(job, progress, t)
+  const detail = detailOf(job, progress, downloadItem, failedItems, savedSizes(job), translator)
+  const summary = summaryState(job, progress, finishing, t)
   const expandable = job.items.length > 1
   const title = rowTitle(job, toolName, t)
-  const [first] = job.items
   const downloadTitle = job.toolId === 'download-video' ? job.title : undefined
   const fullName = downloadTitle ?? (first ? fileName(first.path) : '')
   const shownName = downloadTitle ?? middleName(fullName)
@@ -173,7 +176,7 @@ export function JobRow({ job, busy, rowError, onCancel, onRetry, onReveal, onRem
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={waiting || progress === null ? undefined : progress}
-          aria-valuetext={progressText(waiting, progress, t)}
+          aria-valuetext={progressText(waiting, progress, finishing, t)}
           className="ms-22 me-4 mb-3 h-1.5 overflow-hidden rounded-full bg-secondary"
         >
           {waiting ? null : progress === null ? (
@@ -451,12 +454,16 @@ function grouped(items: readonly JobItem[]): { state: JobState; count: number }[
 function summaryState(
   job: Job,
   progress: number | null,
+  finishing: boolean,
   t: Translator['t'],
 ): { label: string; tone: string } {
   if (job.state === 'queued') {
     return { label: t('queue-state-queued'), tone: 'font-semibold text-foreground' }
   }
   if (job.state === 'running') {
+    if (finishing) {
+      return { label: t('download-finishing'), tone: 'font-semibold text-foreground' }
+    }
     const label = progress === null ? t('queue-working') : t('queue-progress', { percent: progress })
     return { label, tone: 'font-semibold text-foreground' }
   }
@@ -472,17 +479,25 @@ function summaryState(
 function detailOf(
   job: Job,
   progress: number | null,
+  downloadItem: JobItem | undefined,
   failedItems: readonly JobItem[],
   gain: { before: number; after: number } | null,
   translator: Translator,
 ): { text: string; tone: string } | null {
   const { t } = translator
-  if (job.state === 'running' && progress !== null) {
-    const minutes = remainingMinutes(job)
-    if (minutes === null) {
-      return null
+  if (job.state === 'running') {
+    if (job.toolId === 'download-video') {
+      const detail = downloadDetail(downloadItem, translator)
+      return detail ? { text: detail, tone: 'text-muted-foreground' } : null
     }
-    return { text: t('queue-time-left', { count: minutes }), tone: 'text-muted-foreground' }
+    if (progress !== null) {
+      const minutes = remainingMinutes(job)
+      if (minutes === null) {
+        return null
+      }
+      return { text: t('queue-time-left', { count: minutes }), tone: 'text-muted-foreground' }
+    }
+    return null
   }
   if (job.state === 'failed') {
     const error = job.error ?? failedItems[0]?.error ?? null
@@ -539,9 +554,17 @@ function itemTone(state: JobState, skipped: boolean): string {
   return 'text-right font-medium whitespace-nowrap text-foreground'
 }
 
-function progressText(waiting: boolean, progress: number | null, t: Translator['t']): string {
+function progressText(
+  waiting: boolean,
+  progress: number | null,
+  finishing: boolean,
+  t: Translator['t'],
+): string {
   if (waiting) {
     return t('queue-waiting')
+  }
+  if (finishing) {
+    return t('download-finishing')
   }
   if (progress === null) {
     return t('queue-working')

@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use base64::Engine;
@@ -11,7 +11,7 @@ use base64::engine::general_purpose::STANDARD;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use socle_sidecar::{Invocation, Tool};
+use socle_sidecar::{Invocation, Step, Tool, YT_DLP_TOTAL_PREFIX};
 use tokio_util::sync::CancellationToken;
 use ts_rs::TS;
 
@@ -178,6 +178,28 @@ pub struct DownloadQuality {
 
 pub struct MediaDownload;
 
+/// The app's own folder for unfinished downloads (`<app data>/unfinished-downloads`), given once
+/// at start the way the runner and the PDFium folder are. yt-dlp downloads, resumes and merges
+/// its pieces here and moves only the finished file into the destination, so a person never sees
+/// the pieces.
+static WORKING_FOLDER: OnceLock<PathBuf> = OnceLock::new();
+
+/// Tells the engine where unfinished downloads live. The app calls it once at start; a later
+/// call is ignored, since the first folder may already hold pieces to resume.
+pub fn set_working_folder(folder: PathBuf) {
+    if WORKING_FOLDER.set(folder).is_err() {
+        tracing::debug!("download working folder already set");
+    }
+}
+
+/// The folder yt-dlp keeps its pieces in; a download with none set fails like a missing runner.
+fn working_folder() -> Result<&'static Path, OpError> {
+    WORKING_FOLDER.get().map(PathBuf::as_path).ok_or_else(|| {
+        tracing::error!(operation = ID, "download working folder not set");
+        OpError::new(JOB_FAILED)
+    })
+}
+
 impl Operation for MediaDownload {
     fn id(&self) -> &'static str {
         ID
@@ -213,11 +235,12 @@ impl Operation for MediaDownload {
             let quality = validated(&options)?;
             let link = check_link(&item.path)?;
             let destination = ctx.destination();
+            let working = working_folder()?;
             let claim = PartsClaim::new(parts_stem(link, quality));
-            let invocation = download_invocation(link, destination, claim.stem(), quality);
+            let invocation = download_invocation(link, destination, working, claim.stem(), quality);
             ctx.report(Progress::Percent(0));
-            let printed = match sidecar::capture(ID, invocation, ctx.cancellation(), |percent| {
-                ctx.report(Progress::Percent(percent));
+            let printed = match sidecar::capture(ID, invocation, ctx.cancellation(), |step| {
+                ctx.report(download_progress(step));
             })
             .await
             {
@@ -226,7 +249,7 @@ impl Operation for MediaDownload {
                 // where it stopped; a cancelled one leaves nothing behind.
                 Err(error) => {
                     if error.code == CANCELLED {
-                        remove_parts(destination, claim.stem(), None);
+                        remove_parts(working, claim.stem(), None);
                     }
                     return Err(error);
                 }
@@ -239,7 +262,7 @@ impl Operation for MediaDownload {
             }
             let output =
                 ctx.adopt_output(&downloaded, &file_name(&printed_title(&printed)), extension)?;
-            remove_parts(destination, claim.stem(), Some(&downloaded));
+            remove_parts(working, claim.stem(), None);
             ctx.report(Progress::Percent(100));
             Ok(vec![output])
         })
@@ -334,13 +357,20 @@ fn analysis_folder(temporary: &Path) -> Result<tempfile::TempDir, OpError> {
         })
 }
 
-/// The download goes straight to the destination folder under a hidden name, the same for the
-/// same link and quality, so that a retry finds the partial files and resumes. yt-dlp keeps
-/// them as `.part` files there. The best video or a chosen height merges picture and sound with
-/// the app's FFmpeg and turns any other container into MP4 (`--remux-video`); the sound only
-/// downloads the best audio and turns it into MP3 at 192 kb/s with the same FFmpeg. The result
-/// is always `<stem>` with the quality's extension.
-fn download_invocation(link: &str, destination: &Path, stem: &str, quality: Quality) -> Invocation {
+/// The download's pieces go to `working` (`--paths temp:`), and only the finished `<stem>.<ext>`
+/// is moved into `destination` (`--paths`), where the output rules rename it. The stem is the
+/// same for the same link and quality, so that a retry finds the partial files and resumes. The
+/// best video or a chosen height merges picture and sound with the app's FFmpeg and turns any
+/// other container into MP4 (`--remux-video`); the sound only downloads the best audio and turns
+/// it into MP3 at 192 kb/s with the same FFmpeg. The result is always `<stem>` with the
+/// quality's extension.
+fn download_invocation(
+    link: &str,
+    destination: &Path,
+    working: &Path,
+    stem: &str,
+    quality: Quality,
+) -> Invocation {
     let invocation = Invocation::new(Tool::YtDlp)
         .arg("--format")
         .arg(quality.format_selector());
@@ -366,11 +396,30 @@ fn download_invocation(link: &str, destination: &Path, stem: &str, quality: Qual
         .arg("--no-mtime")
         .arg("--print")
         .arg(format!("after_move:{TITLE_PREFIX}%(title)j"))
+        .arg("--print")
+        .arg(format!(
+            "before_dl:{YT_DLP_TOTAL_PREFIX}%(filesize,filesize_approx)j"
+        ))
         .arg("--paths")
         .folder(destination)
+        .arg("--paths")
+        .folder_with_prefix("temp:", working)
         .arg("--output")
         .arg(format!("{stem}.%(ext)s"))
         .link(link)
+}
+
+/// Turns the runner's step into the engine's progress for a download: a percentage with its
+/// speed and time left, or finishing while the pieces are being put together.
+fn download_progress(step: Step) -> Progress {
+    match step.percent {
+        None => Progress::Finishing,
+        Some(percent) => Progress::Downloading {
+            percent,
+            speed_bps: step.speed_bps,
+            eta_seconds: step.eta_seconds,
+        },
+    }
 }
 
 /// `.socle-download-<hash>`: hidden, and the same for the same link and quality.
@@ -416,6 +465,12 @@ impl Drop for PartsClaim {
     fn drop(&mut self) {
         lock(&CLAIMED).remove(&self.stem);
     }
+}
+
+/// The stems of the downloads running now, so that the Storage screen keeps their pieces while
+/// it clears the working folder. Every piece is a name that starts with `<stem>.`.
+pub fn claimed_stems() -> Vec<String> {
+    lock(&CLAIMED).iter().cloned().collect()
 }
 
 /// Removes the files yt-dlp wrote for `stem` (partial files, picture and sound before merging),
@@ -759,10 +814,17 @@ mod tests {
     #[test]
     fn a_download_asks_for_mp4_up_to_1080p_into_a_hidden_name_and_its_link_last() {
         let folder = std::env::temp_dir();
+        let working = std::env::temp_dir();
         let stem = parts_stem("https://example.org/v", Quality::Best1080);
         let invocation = format!(
             "{:?}",
-            download_invocation("https://example.org/v", &folder, &stem, Quality::Best1080)
+            download_invocation(
+                "https://example.org/v",
+                &folder,
+                &working,
+                &stem,
+                Quality::Best1080
+            )
         );
 
         assert!(invocation.contains("[height<=?1080][ext=mp4]+ba[ext=m4a]"));
@@ -773,14 +835,49 @@ mod tests {
     }
 
     #[test]
+    fn a_download_puts_its_pieces_in_the_working_folder_and_prints_the_total() {
+        let destination = std::env::temp_dir();
+        let working = std::env::temp_dir();
+        let stem = parts_stem("https://example.org/v", Quality::Best1080);
+        let invocation = format!(
+            "{:?}",
+            download_invocation(
+                "https://example.org/v",
+                &destination,
+                &working,
+                &stem,
+                Quality::Best1080
+            )
+        );
+
+        // The finished file goes to the destination, the pieces to `temp:<working>`.
+        assert_eq!(
+            invocation.matches(r#"Text("--paths")"#).count(),
+            2,
+            "{invocation}"
+        );
+        assert!(invocation.contains("Folder("), "{invocation}");
+        assert!(
+            invocation.contains(r#"PrefixedFolder { prefix: "temp:"#),
+            "{invocation}"
+        );
+        // The total is printed before the download, so the bar covers picture and sound.
+        assert!(invocation.contains(&format!(
+            r#"Text("--print"), Text("before_dl:{YT_DLP_TOTAL_PREFIX}%(filesize,filesize_approx)j")"#
+        )));
+    }
+
+    #[test]
     fn a_chosen_height_asks_for_that_height_as_mp4() {
         let folder = std::env::temp_dir();
+        let working = std::env::temp_dir();
         let stem = parts_stem("https://example.org/v", Quality::Height(720));
         let invocation = format!(
             "{:?}",
             download_invocation(
                 "https://example.org/v",
                 &folder,
+                &working,
                 &stem,
                 Quality::Height(720)
             )
@@ -802,10 +899,17 @@ mod tests {
     #[test]
     fn an_audio_only_download_asks_for_the_best_audio_as_an_mp3() {
         let folder = std::env::temp_dir();
+        let working = std::env::temp_dir();
         let stem = parts_stem("https://example.org/v", Quality::AudioOnly);
         let invocation = format!(
             "{:?}",
-            download_invocation("https://example.org/v", &folder, &stem, Quality::AudioOnly)
+            download_invocation(
+                "https://example.org/v",
+                &folder,
+                &working,
+                &stem,
+                Quality::AudioOnly
+            )
         );
 
         assert!(invocation.contains(r#"Text("--format"), Text("ba/b")"#));
@@ -856,11 +960,12 @@ mod tests {
     #[test]
     fn a_video_download_prefers_h264_and_aac_so_quicktime_plays_it() {
         let folder = std::env::temp_dir();
+        let working = std::env::temp_dir();
         for quality in [Quality::Best1080, Quality::Height(720)] {
             let stem = parts_stem("https://example.org/v", quality);
             let invocation = format!(
                 "{:?}",
-                download_invocation("https://example.org/v", &folder, &stem, quality)
+                download_invocation("https://example.org/v", &folder, &working, &stem, quality)
             );
             assert!(
                 invocation.contains(r#"Text("--format-sort"), Text("vcodec:h264,acodec:aac")"#)
@@ -869,7 +974,13 @@ mod tests {
         let stem = parts_stem("https://example.org/v", Quality::AudioOnly);
         let audio = format!(
             "{:?}",
-            download_invocation("https://example.org/v", &folder, &stem, Quality::AudioOnly)
+            download_invocation(
+                "https://example.org/v",
+                &folder,
+                &working,
+                &stem,
+                Quality::AudioOnly
+            )
         );
         assert!(!audio.contains("--format-sort"));
     }
@@ -1020,5 +1131,25 @@ mod tests {
             download_info(String::new(), &playlist.to_string(), None),
             Err(OpError::new(LINK_UNSUPPORTED))
         );
+    }
+
+    #[test]
+    fn remove_parts_removes_a_stems_pieces_from_the_working_folder_and_keeps_the_rest() {
+        let folder = tempfile::tempdir().unwrap();
+        let stem = ".socle-download-abc";
+        for name in [format!("{stem}.f123.mp4"), format!("{stem}.part")] {
+            fs::write(folder.path().join(&name), b"x").unwrap();
+        }
+        let finished = folder.path().join(format!("{stem}.mp4"));
+        fs::write(&finished, b"x").unwrap();
+        let other = folder.path().join(".socle-download-xyz.part");
+        fs::write(&other, b"x").unwrap();
+
+        remove_parts(folder.path(), stem, Some(&finished));
+
+        assert!(!folder.path().join(format!("{stem}.f123.mp4")).exists());
+        assert!(!folder.path().join(format!("{stem}.part")).exists());
+        assert!(finished.exists(), "the finished file is kept");
+        assert!(other.exists(), "another download's pieces are kept");
     }
 }

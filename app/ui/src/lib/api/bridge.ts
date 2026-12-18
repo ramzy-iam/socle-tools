@@ -5,7 +5,9 @@ import { api, type AppApi } from './api'
 // fields are only in `list_jobs`, so a finished job is read back whole.
 export function connectJobEvents(client: AppApi = api): () => void {
   const offProgress = client.subscribe('job-progress', (event) => {
-    useJobsStore.getState().applyProgress(event.jobId, event.item, event.progress)
+    useJobsStore
+      .getState()
+      .applyProgress(event.jobId, event.item, event.progress, event.speed, event.eta, event.finishing)
   })
   const offItemState = client.subscribe('job-item-state', (event) => {
     useJobsStore.getState().applyItemState(event.jobId, event.item, event.state, event.error, event.notice)

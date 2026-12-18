@@ -270,6 +270,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       job.items.forEach((item, index) => {
         item.state = 'failed'
         item.progress = null
+        item.speed = null
+        item.eta = null
+        item.finishing = false
         item.outputSize = null
         item.error = error
         emitItemState(job, index, item)
@@ -294,6 +297,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     job.items.forEach((item, index) => {
       item.state = 'done'
       item.progress = 100
+      item.speed = null
+      item.eta = null
+      item.finishing = false
       emitItemState(job, index, item)
     })
     job.state = 'done'
@@ -312,6 +318,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       if (failure) {
         item.state = 'failed'
         item.progress = null
+        item.speed = null
+        item.eta = null
+        item.finishing = false
         item.outputSize = null
         item.error = { code: failure.code, args: { name: fileName(item.path) } }
         emitItemState(job, index, item)
@@ -329,6 +338,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       }
       item.state = 'done'
       item.progress = 100
+      item.speed = null
+      item.eta = null
+      item.finishing = false
       item.output = `${item.path.replace(/\.[^.\\/]+$/, '')}-result${extensionOf(item.path)}`
       item.outputSize = COMPRESSING_TOOL_IDS.has(job.toolId)
         ? Math.round((item.inputSize ?? 0) * 0.25)
@@ -351,41 +363,92 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     emit('job-done', { jobId: job.id, skipped })
   }
 
-  // A download cannot tell how far it is before the video starts, like ARCHITECTURE §5.3.
-  function hasKnownProgress(toolId: string): boolean {
-    return toolId !== 'download-video'
-  }
-
   async function run(job: Job): Promise<void> {
     job.state = 'running'
-    const knownProgress = hasKnownProgress(job.toolId)
     for (const item of job.items) {
       item.state = 'running'
     }
 
-    for (let step = 1; step <= steps; step += 1) {
-      await sleep(stepMs)
-      if (isCancelled(job)) {
-        return
-      }
-      if (!knownProgress) {
-        continue
-      }
-      const progress = Math.round((step / steps) * 100)
-      job.items.forEach((item, index) => {
-        if (item.state === 'running') {
-          item.progress = progress
-          emit('job-progress', { jobId: job.id, item: index, progress })
+    if (job.toolId === 'download-video') {
+      await runDownload(job)
+    } else {
+      for (let step = 1; step <= steps; step += 1) {
+        await sleep(stepMs)
+        if (isCancelled(job)) {
+          return
         }
-      })
+        const progress = Math.round((step / steps) * 100)
+        job.items.forEach((item, index) => {
+          if (item.state === 'running') {
+            item.progress = progress
+            emit('job-progress', {
+              jobId: job.id,
+              item: index,
+              progress,
+              speed: null,
+              eta: null,
+              finishing: false,
+            })
+          }
+        })
+      }
     }
 
     settle(job)
   }
 
+  // A download reports its percentage, speed and time left, then finishes while the pieces are
+  // put together (DL-09).
+  async function runDownload(job: Job): Promise<void> {
+    const speed = 2_100_000
+    for (let step = 1; step <= steps; step += 1) {
+      await sleep(stepMs)
+      if (isCancelled(job)) {
+        return
+      }
+      const progress = Math.min(99, Math.round((step / steps) * 100))
+      const eta = Math.max(0, Math.round(((steps - step) * stepMs) / 1000))
+      job.items.forEach((item, index) => {
+        if (item.state === 'running') {
+          item.progress = progress
+          item.speed = speed
+          item.eta = eta
+          emit('job-progress', {
+            jobId: job.id,
+            item: index,
+            progress,
+            speed,
+            eta,
+            finishing: false,
+          })
+        }
+      })
+    }
+    await sleep(stepMs)
+    if (isCancelled(job)) {
+      return
+    }
+    job.items.forEach((item, index) => {
+      if (item.state === 'running') {
+        item.progress = null
+        item.speed = null
+        item.eta = null
+        item.finishing = true
+        emit('job-progress', {
+          jobId: job.id,
+          item: index,
+          progress: null,
+          speed: null,
+          eta: null,
+          finishing: true,
+        })
+      }
+    })
+  }
+
   function startJob(input: StartJobInput): Job {
     jobCount += 1
-    const knownProgress = hasKnownProgress(input.toolId)
+    const download = input.toolId === 'download-video'
     const job: Job = {
       id: `mock-job-${jobCount}`,
       toolId: input.toolId,
@@ -397,7 +460,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       items: input.files.map((path) => ({
         path,
         state: 'queued',
-        progress: knownProgress ? 0 : null,
+        progress: download ? null : 0,
+        speed: null,
+        eta: null,
+        finishing: false,
         output: null,
         outputs: [],
         keptOriginal: false,
@@ -515,6 +581,9 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         if (item.state === 'queued' || item.state === 'running') {
           item.state = 'cancelled'
           item.progress = null
+          item.speed = null
+          item.eta = null
+          item.finishing = false
           emitItemState(job, index, item)
         }
       })

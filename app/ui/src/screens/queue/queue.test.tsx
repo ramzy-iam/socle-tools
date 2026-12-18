@@ -11,6 +11,9 @@ function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
   const merged: JobItem = {
     state: 'queued',
     progress: 0,
+    speed: null,
+    eta: null,
+    finishing: false,
     output: null,
     outputs: [],
     keptOriginal: false,
@@ -141,6 +144,38 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(screen.queryByText('watch?v=8hP9D6kZseM')).toBeNull()
   })
 
+  it('DL-09: a running download shows its speed and time left, then Finishing…', async () => {
+    await showQueue([
+      job({
+        id: 'download',
+        toolId: 'download-video',
+        items: [
+          item({
+            path: 'https://youtu.be/x',
+            state: 'running',
+            progress: 42,
+            speed: 2_100_000,
+            eta: 60,
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('42%')).toBeTruthy()
+    expect(screen.getByText('2.1 MB/s · 1 min left')).toBeTruthy()
+    const bar = screen.getByRole('progressbar', { name: 'Download media progress' })
+    expect(bar.getAttribute('aria-valuenow')).toBe('42')
+
+    act(() => {
+      useJobsStore.getState().applyProgress('download', 0, null, null, null, true)
+    })
+
+    expect(screen.getByText('Finishing…')).toBeTruthy()
+    const finishingBar = screen.getByRole('progressbar', { name: 'Download media progress' })
+    expect(finishingBar.getAttribute('aria-valuenow')).toBeNull()
+    expect(finishingBar.firstElementChild?.className).toContain('queue-progress-indeterminate')
+  })
+
   it('shows a running job and a queued job together', async () => {
     await showQueue([
       job({
@@ -209,7 +244,7 @@ describe('criterion MEDIA-01: follow a conversion in the queue', () => {
     ).toBeNull()
 
     act(() => {
-      useJobsStore.getState().applyProgress('conversion', 0, 42)
+      useJobsStore.getState().applyProgress('conversion', 0, 42, null, null, false)
     })
 
     const bar = screen.getByRole('progressbar', { name: 'Convert video progress' })

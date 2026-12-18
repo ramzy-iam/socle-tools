@@ -1,4 +1,5 @@
-use std::ffi::OsStr;
+use std::borrow::Cow;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use crate::tool::Tool;
@@ -21,6 +22,12 @@ pub(crate) enum Arg {
     Output(PathBuf),
     /// A folder the tool creates its own files in (yt-dlp's `-P`).
     Folder(PathBuf),
+    /// A folder the tool creates its own files in, given as one argument `prefix<path>` (yt-dlp's
+    /// `--paths temp:`): the guard only lets `temp:` through.
+    PrefixedFolder {
+        prefix: String,
+        path: PathBuf,
+    },
     /// A web address the tool downloads from, always after `--`.
     Link(String),
 }
@@ -71,6 +78,18 @@ impl Invocation {
         self
     }
 
+    /// A folder the tool writes new files in, given as ONE argument `prefix<path>` (yt-dlp's
+    /// `--paths temp:`): the working folder where unfinished pieces live. The guard only lets
+    /// `temp:` through and checks the path like [`folder`](Self::folder): absolute and existing.
+    #[must_use]
+    pub fn folder_with_prefix(mut self, prefix: &str, path: impl Into<PathBuf>) -> Self {
+        self.args.push(Arg::PrefixedFolder {
+            prefix: prefix.to_owned(),
+            path: path.into(),
+        });
+        self
+    }
+
     /// The web address to download, last, after `--` so that the tool never reads it as an
     /// option. Only `http` and `https` addresses are accepted by the guard.
     #[must_use]
@@ -91,11 +110,16 @@ impl Invocation {
 
 impl Arg {
     /// Each argument reaches the program as one separate argument, never through a shell.
-    pub(crate) fn as_os_str(&self) -> &OsStr {
+    pub(crate) fn as_os_str(&self) -> Cow<'_, OsStr> {
         match self {
-            Self::Text(text) | Self::Link(text) => OsStr::new(text),
+            Self::Text(text) | Self::Link(text) => Cow::Borrowed(OsStr::new(text)),
             Self::TextPath(path) | Self::Input(path) | Self::Output(path) | Self::Folder(path) => {
-                path.as_os_str()
+                Cow::Borrowed(path.as_os_str())
+            }
+            Self::PrefixedFolder { prefix, path } => {
+                let mut value = OsString::from(prefix);
+                value.push(path.as_os_str());
+                Cow::Owned(value)
             }
         }
     }
@@ -106,6 +130,7 @@ impl Arg {
             Self::TextPath(path) | Self::Input(path) | Self::Output(path) | Self::Folder(path) => {
                 Some(path)
             }
+            Self::PrefixedFolder { path, .. } => Some(path),
         }
     }
 }

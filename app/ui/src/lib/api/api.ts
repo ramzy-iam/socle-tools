@@ -50,6 +50,12 @@ export interface JobItem {
   state: JobState
   /** 0-100, or null when the tool cannot tell how far it is. */
   progress: number | null
+  /** A download's speed in bytes per second; null for other tools or when it cannot tell. */
+  speed: number | null
+  /** A download's seconds left; null for other tools or when it cannot tell. */
+  eta: number | null
+  /** The pieces are downloaded and being put together. */
+  finishing: boolean
   /** The first output, the one "Show in folder" reveals. */
   output: string | null
   /** Every file the item wrote; a split into pages writes one per page. */
@@ -178,6 +184,12 @@ export interface JobProgressEvent {
   /** Index of the item in the job, as the engine reports it. */
   item: number
   progress: number | null
+  /** A download's speed in bytes per second; null otherwise. */
+  speed: number | null
+  /** A download's seconds left; null otherwise. */
+  eta: number | null
+  /** The pieces are downloaded and being put together. */
+  finishing: boolean
 }
 
 export interface JobItemStateEvent {

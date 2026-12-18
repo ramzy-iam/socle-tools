@@ -286,6 +286,9 @@ function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
   const merged: JobItem = {
     state: 'running',
     progress: 0,
+    speed: null,
+    eta: null,
+    finishing: false,
     output: null,
     outputs: [],
     keptOriginal: false,

@@ -10,6 +10,9 @@ function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
   const merged: JobItem = {
     state: 'running',
     progress: 0,
+    speed: null,
+    eta: null,
+    finishing: false,
     output: null,
     outputs: [],
     keptOriginal: false,
@@ -179,17 +182,17 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     expect(announcer.textContent).toBe('')
 
     act(() => {
-      useJobsStore.getState().applyProgress('announced', 0, 15)
+      useJobsStore.getState().applyProgress('announced', 0, 15, null, null, false)
     })
     expect(announcer.textContent).toBe('Compress video: 10%')
 
     act(() => {
-      useJobsStore.getState().applyProgress('announced', 0, 19)
+      useJobsStore.getState().applyProgress('announced', 0, 19, null, null, false)
     })
     expect(announcer.textContent).toBe('Compress video: 10%')
 
     act(() => {
-      useJobsStore.getState().applyProgress('announced', 0, 25)
+      useJobsStore.getState().applyProgress('announced', 0, 25, null, null, false)
     })
     expect(announcer.textContent).toBe('Compress video: 20%')
 
