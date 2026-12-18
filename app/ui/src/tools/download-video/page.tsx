@@ -78,6 +78,8 @@ export function DownloadVideoPage() {
   const updateSession = useDownloadSession((state) => state.update)
   const linkInput = useRef<HTMLInputElement>(null)
   const [checking, setChecking] = useState(false)
+  // Only the latest link read may change the screen: an earlier, slower answer is dropped.
+  const latestAnalysis = useRef(0)
   const [showReminder, setShowReminder] = useState(false)
   const [runtime, setRuntime] = useState<RuntimeState | null>(null)
   const [runtimeDismissed, setRuntimeDismissed] = useState(false)
@@ -109,12 +111,19 @@ export function DownloadVideoPage() {
     if (link.length === 0) {
       return
     }
+    // A new link replaces what the last one showed, an error included, before it is read.
+    const request = ++latestAnalysis.current
+    const isLatest = () => request === latestAnalysis.current
+    updateSession({ analysis: null, selectedId: null })
     setChecking(true)
     setShowReminder(false)
     setRuntime(null)
     setRuntimeDismissed(false)
     try {
       const result = await api.analyze_link(link)
+      if (!isLatest()) {
+        return
+      }
       updateSession({
         analysis: result,
         selectedId: result.ok ? recommendedQualityId(result.info.qualities) : null,
@@ -127,9 +136,13 @@ export function DownloadVideoPage() {
         await offerRuntime()
       }
     } catch {
-      updateSession({ analysis: { ok: false, error: { code: 'unknown', args: {} } }, selectedId: null })
+      if (isLatest()) {
+        updateSession({ analysis: { ok: false, error: { code: 'unknown', args: {} } }, selectedId: null })
+      }
     } finally {
-      setChecking(false)
+      if (isLatest()) {
+        setChecking(false)
+      }
     }
   }
 
@@ -172,6 +185,9 @@ export function DownloadVideoPage() {
   }
 
   function changeLink(value: string): void {
+    // A link being read no longer matters once the field changes.
+    latestAnalysis.current += 1
+    setChecking(false)
     updateSession({ url: value, analysis: null, selectedId: null })
     setRuntime(null)
     setRuntimeDismissed(false)
@@ -211,6 +227,16 @@ export function DownloadVideoPage() {
             value={url}
             onChange={(event) => {
               changeLink(event.target.value)
+            }}
+            onPaste={(event) => {
+              // The field holds one link: a pasted one replaces it and is read at once.
+              const pasted = event.clipboardData.getData('text').trim()
+              if (pasted.length === 0) {
+                return
+              }
+              event.preventDefault()
+              changeLink(pasted)
+              void analyse(pasted)
             }}
             className="min-w-0 flex-1 bg-transparent text-foreground outline-none"
           />

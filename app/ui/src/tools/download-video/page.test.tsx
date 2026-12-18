@@ -611,3 +611,85 @@ describe('START-16 criterion 2: a loading skeleton stands in for the details whi
     expect(screen.queryByTestId('download-skeleton')).toBeNull()
   })
 })
+
+describe('pasting a link reads it, and a new link replaces the last error', () => {
+  function pasteInField(text: string): void {
+    const input = screen.getByRole('textbox', { name: 'Link' })
+    fireEvent.paste(input, { clipboardData: { getData: () => text } })
+  }
+
+  it('reads the details as soon as a link is pasted in the field, without pressing Enter', async () => {
+    mockAnalysis(ALL_QUALITIES)
+    await openDownload()
+
+    pasteInField(`  ${LINK} `)
+
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe(LINK)
+  })
+
+  it('removes the error of a wrong link when a new link is pasted', async () => {
+    const analyze = vi.spyOn(api, 'analyze_link')
+    analyze.mockResolvedValueOnce({ ok: false, error: { code: 'link-unsupported', args: {} } })
+    await openDownload()
+
+    pasteInField('https://example.com/not-a-video')
+    const message = 'This link cannot be downloaded. Copy the address of the video page and try again.'
+    expect(await screen.findByText(message)).toBeTruthy()
+
+    let resolveSecond: (value: Awaited<ReturnType<typeof api.analyze_link>>) => void = () => {}
+    analyze.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSecond = resolve
+        }),
+    )
+    pasteInField(LINK)
+
+    expect(screen.queryByText(message)).toBeNull()
+    await act(async () => {
+      resolveSecond({
+        ok: true,
+        info: {
+          url: LINK,
+          title: 'How to build a stone wall that lasts',
+          site: 'YouTube',
+          durationSeconds: 222,
+          thumbnail: THUMBNAIL,
+          hasVideo: true,
+          qualities: ALL_QUALITIES,
+          needsJsRuntime: false,
+        },
+      })
+    })
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+    expect(screen.queryByText(message)).toBeNull()
+  })
+
+  it('ignores the late answer of an earlier link', async () => {
+    const analyze = vi.spyOn(api, 'analyze_link')
+    let resolveFirst: (value: Awaited<ReturnType<typeof api.analyze_link>>) => void = () => {}
+    analyze.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+    await openDownload()
+    pasteInField('https://example.com/slow')
+
+    analyze.mockResolvedValueOnce({ ok: false, error: { code: 'link-private', args: {} } })
+    pasteInField('https://www.youtube.com/watch?v=private')
+    const privateMessage =
+      'This video is private or no longer available. Check that it opens in your browser.'
+    expect(await screen.findByText(privateMessage)).toBeTruthy()
+
+    await act(async () => {
+      resolveFirst({ ok: false, error: { code: 'link-unsupported', args: {} } })
+    })
+    expect(screen.getByText(privateMessage)).toBeTruthy()
+    expect(
+      screen.queryByText('This link cannot be downloaded. Copy the address of the video page and try again.'),
+    ).toBeNull()
+  })
+})
