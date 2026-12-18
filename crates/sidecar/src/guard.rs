@@ -68,6 +68,11 @@ enum Takes {
     FileName,
 }
 
+/// The only `--format-sort` the guard lets through: among the formats a download allows, H.264
+/// picture and AAC sound first, which every player opens, QuickTime included. The engine passes
+/// this constant, so the two cannot drift apart.
+pub const YT_DLP_FORMAT_SORT: &str = "vcodec:h264,acodec:aac";
+
 /// yt-dlp can run commands (`--exec`), read configuration and URL lists from files, write over
 /// files and accepts shortened option names, so it gets only the options the app uses, written
 /// in full, instead of a list of forbidden ones.
@@ -81,6 +86,7 @@ const YT_DLP_OPTIONS: &[(&str, Takes)] = &[
     ("--audio-format", Takes::Fixed("mp3")),
     ("--audio-quality", Takes::Fixed("192K")),
     ("--format", Takes::Text),
+    ("--format-sort", Takes::Fixed(YT_DLP_FORMAT_SORT)),
     ("--merge-output-format", Takes::Text),
     ("--remux-video", Takes::Text),
     ("--print", Takes::Text),
@@ -303,6 +309,20 @@ mod tests {
         .arg(".socle-download-0123.%(ext)s")
         .link("https://www.example.org/watch?v=1");
         assert!(check_arguments(&invocation).is_ok());
+    }
+
+    #[test]
+    fn yt_dlp_accepts_only_the_format_sort_the_app_uses() {
+        let folder = tempfile::tempdir().unwrap();
+        let download = |sort: &str| {
+            yt_dlp(&["--format", "bv*+ba/b", "--format-sort", sort, "--paths"])
+                .folder(folder.path())
+                .arg("--output")
+                .arg(".socle-download-0123.%(ext)s")
+                .link("https://www.example.org/watch?v=1")
+        };
+        assert!(check_arguments(&download(YT_DLP_FORMAT_SORT)).is_ok());
+        assert!(refused(&download("vcodec:av01")));
     }
 
     #[test]
