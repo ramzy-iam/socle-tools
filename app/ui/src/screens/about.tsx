@@ -14,6 +14,7 @@ export function AboutScreen() {
   const lockup = useResolvedTheme() === 'dark' ? lockupReversed : lockupColour
   const [licenceError, setLicenceError] = useState<string | null>(null)
   const [version, setVersion] = useState<string | null>(null)
+  const [downloadSupport, setDownloadSupport] = useState<string | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   useEffect(() => {
@@ -23,6 +24,17 @@ export function AboutScreen() {
         setVersion(value)
       }
     })
+    void api.download_support_version().then(
+      (value) => {
+        if (active) {
+          setDownloadSupport(value)
+        }
+      },
+      (error: unknown) => {
+        // The download part's version cannot be read; About still opens without that line.
+        console.error('download support version not read', error)
+      },
+    )
     return () => {
       active = false
     }
@@ -63,6 +75,11 @@ export function AboutScreen() {
             </span>
           ) : null}
         </div>
+        {downloadSupport !== null ? (
+          <p className="text-sm text-muted-foreground">
+            {t('about-download-support', { version: downloadSupport })}
+          </p>
+        ) : null}
         <p className="text-muted-foreground">{t('about-licence')}</p>
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="outline" size="sm" onClick={() => void openLicences()}>

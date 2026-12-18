@@ -238,6 +238,8 @@ export interface AppApi {
   app_version(): Promise<string>
   /** The OS and architecture the app runs on, such as "windows x86_64". */
   system_info(): Promise<string>
+  /** The version of the download part in use, shown in About. */
+  download_support_version(): Promise<string>
   /** The text on the clipboard; rejects with `clipboard-unreadable` when there is none. */
   read_clipboard_text(): Promise<string>
   classify_files(paths: string[]): Promise<ClassifiedFile[]>

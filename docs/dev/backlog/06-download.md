@@ -14,6 +14,7 @@ Goal: save a video or its sound from a link, with downloads that keep working wh
 | DL-07 | Clear the link field | 0.1 |
 | DL-08 | One tool for a video or a sound | 0.1 |
 | DL-09 | Keep Downloads clean and show honest progress | 0.1 |
+| DL-10 | Repair downloads on their own | 0.1 |
 
 ---
 
@@ -121,3 +122,14 @@ As a user, I see only the finished video in my folder and a progress bar that te
 - Given picture and sound downloaded, when they are being put together, then the progress says "Finishing…" with a moving bar instead of a fixed percentage.
 
 Refs: PLAN §4 · ARCHITECTURE §5.2, §5.4, §6.3 · prototype: Download media
+
+### DL-10 Repair downloads on their own
+Release: 0.1 · Persona: everyone · Status: done · Depends on: DL-02, JOB-09
+
+As a user, downloads repair themselves when a site changed or after I freed space, so that I never have to understand or reinstall the download part.
+
+- Given I free the downloaded components in Settings → Storage, when the app next checks for updates, then the newest download part is fetched again within about an hour instead of a day.
+- Given a download that fails for an unknown reason, when a newer download part exists, then it is installed and the download is tried again once, in the same job; the person only sees the final result.
+- Given Settings → About, when it opens, then it shows the version of the download part in use.
+
+Refs: PLAN §4 · ARCHITECTURE §6.3, §10.3

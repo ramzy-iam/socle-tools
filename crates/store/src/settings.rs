@@ -201,6 +201,19 @@ impl SettingsFile {
         Ok(())
     }
 
+    /// Forget when the component manifest was fetched (the components were cleared), so the
+    /// watcher fetches it again at its next wake (DL-10).
+    pub fn forget_components_check(&mut self) -> Result<(), SettingsError> {
+        if let Some(version) = self.newer_version {
+            return Err(SettingsError::NewerVersion(version));
+        }
+        let mut next = self.settings.clone();
+        next.components_checked_at = None;
+        write_atomically(&self.path, &next)?;
+        self.settings = next;
+        Ok(())
+    }
+
     fn create(path: &Path) -> Result<Self, SettingsError> {
         let settings = Settings::default();
         write_atomically(path, &settings)?;

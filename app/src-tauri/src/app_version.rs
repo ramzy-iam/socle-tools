@@ -1,8 +1,22 @@
+use std::sync::Arc;
+
+use tauri::State;
+
+use crate::components::ComponentUpdates;
+
 /// The version About shows. It is the one Cargo builds the app with (`version.workspace = true`),
 /// and Tauri's own package info reads the same value because `tauri.conf.json` names no version.
 #[tauri::command]
 pub fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
+}
+
+/// The version of the download part in use, shown under the app version in Settings → About
+/// (DL-10). It is the bundled one until an update was installed, or after Storage cleared the
+/// downloaded components.
+#[tauri::command]
+pub fn download_support_version(updates: State<'_, Arc<ComponentUpdates>>) -> String {
+    updates.version_in_use()
 }
 
 /// The system a report names, as "os arch" (for example "windows x86_64"). It comes from the

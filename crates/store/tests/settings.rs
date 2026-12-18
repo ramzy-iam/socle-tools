@@ -141,6 +141,20 @@ fn dl_02_the_last_component_check_survives_a_restart() {
 }
 
 #[test]
+fn dl_10_forgetting_the_components_check_clears_the_saved_time() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = settings_path(folder.path());
+    let mut file = SettingsFile::load(&path).unwrap();
+    file.record_components_check(1_800_000_000).unwrap();
+
+    file.forget_components_check().unwrap();
+
+    assert_eq!(file.settings().components_checked_at, None);
+    let restarted = SettingsFile::load(&path).unwrap();
+    assert_eq!(restarted.settings().components_checked_at, None);
+}
+
+#[test]
 fn null_resets_a_choice_and_an_absent_field_keeps_it() {
     let folder = tempfile::tempdir().unwrap();
     let mut file = SettingsFile::load(&settings_path(folder.path())).unwrap();
