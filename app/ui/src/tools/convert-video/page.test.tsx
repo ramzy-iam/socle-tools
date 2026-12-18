@@ -50,6 +50,10 @@ describe('criterion MEDIA-01: convert a video to MP4, MOV, MKV, AVI or WEBM', ()
     ]
 
     for (const [index, [label, value]] of formats.entries()) {
+      if (index > 0) {
+        fireEvent.click(screen.getByRole('button', { name: 'Add videos' }))
+        await screen.findByText('clip.mov')
+      }
       fireEvent.click(screen.getByRole('radio', { name: label }))
       fireEvent.click(screen.getByRole('button', { name: 'Convert video' }))
 

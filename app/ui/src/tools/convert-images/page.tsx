@@ -61,7 +61,6 @@ export function ConvertImagesPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('convert-to')}>
@@ -79,7 +78,6 @@ export function ConvertImagesPage() {
               min={40}
               max={100}
               onChange={setQuality}
-              disabled={tool.running}
             />
           ) : format === 'webp' ? (
             <span className="text-sm text-muted-foreground">{t('quality-webp-lossless')}</span>
@@ -94,7 +92,6 @@ export function ConvertImagesPage() {
                   id="convert-background"
                   type="color"
                   value={background}
-                  disabled={tool.running}
                   onChange={(event) => {
                     setBackground(event.target.value)
                   }}
@@ -110,13 +107,12 @@ export function ConvertImagesPage() {
             hint={t('keep-metadata-hint')}
             checked={keepMetadata}
             onChange={setKeepMetadata}
-            disabled={tool.running}
           />
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={supported === 0 || tool.running}
+            disabled={supported === 0 || tool.submitting}
             onClick={() => {
               void tool.start(options)
             }}

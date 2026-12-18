@@ -37,7 +37,6 @@ export function ImagesPdfPage() {
             }}
             onRemove={tool.removeFile}
             onMove={tool.moveFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel>
@@ -58,14 +57,13 @@ export function ImagesPdfPage() {
               error={marginError}
               suffix={t('unit-mm')}
               inputMode="numeric"
-              disabled={tool.running}
             />
           ) : null}
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running || Boolean(marginError)}
+            disabled={tool.files.length === 0 || tool.submitting || Boolean(marginError)}
             onClick={() => {
               void tool.start(options)
             }}

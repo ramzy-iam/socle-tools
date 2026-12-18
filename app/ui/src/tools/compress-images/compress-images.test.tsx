@@ -114,6 +114,7 @@ describe('a finished job message can be closed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByText(/^Done\./)).toBeNull()
 
+    await addImages()
     mockStartJob('failed', { code: 'file-damaged', args: {} })
     fireEvent.click(screen.getByRole('button', { name: /^Compress \d+ images$/ }))
     expect(await screen.findByText('This job stopped')).toBeTruthy()

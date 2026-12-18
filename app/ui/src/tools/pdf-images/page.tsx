@@ -38,7 +38,6 @@ export function PdfImagesPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel>
@@ -66,14 +65,13 @@ export function PdfImagesPage() {
               min={40}
               max={100}
               onChange={setQuality}
-              disabled={tool.running}
             />
           ) : null}
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running}
+            disabled={tool.files.length === 0 || tool.submitting}
             onClick={() => {
               void tool.start(options)
             }}

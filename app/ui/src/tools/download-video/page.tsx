@@ -1,5 +1,5 @@
 import { CircleAlert, Download, Link2, Play, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Alert } from '@/components/tool/alert'
 import { JobStatus } from '@/components/tool/job-status'
 import { OutputRow, Panel } from '@/components/tool/tool-page'
@@ -7,7 +7,7 @@ import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { api, type DownloadQuality, type EngineError } from '@/lib/api/api'
+import { api, type DownloadQuality, type EngineError, type LinkAnalysis } from '@/lib/api/api'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
@@ -18,7 +18,6 @@ import { isMac } from '@/lib/shortcuts'
 import { formatDuration } from '@/lib/format-duration'
 import { formatTimestamp } from './format'
 import { qualityLabelKey, recommendedQualityId, sortQualities } from './qualities'
-import { useDownloadSession } from './session'
 import { useDownloadJob } from './use-download-job'
 
 function qualityTitle(quality: DownloadQuality, translator: Translator): string {
@@ -73,11 +72,10 @@ export function DownloadVideoPage() {
   const translator = useFluent()
   const t = translator.t
   const download = useDownloadJob()
-  const url = useDownloadSession((state) => state.url)
-  const analysis = useDownloadSession((state) => state.analysis)
-  const selectedId = useDownloadSession((state) => state.selectedId)
-  const outputFolder = useDownloadSession((state) => state.outputFolder)
-  const updateSession = useDownloadSession((state) => state.update)
+  const [url, setUrl] = useState('')
+  const [analysis, setAnalysis] = useState<LinkAnalysis | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [outputFolder, setOutputFolder] = useState<string | null>(null)
   const linkInput = useRef<HTMLInputElement>(null)
   const [checking, setChecking] = useState(false)
   // Only the latest link read may change the screen: an earlier, slower answer is dropped.
@@ -87,6 +85,9 @@ export function DownloadVideoPage() {
   const [runtimeDismissed, setRuntimeDismissed] = useState(false)
   // What the offer came from, so a successful install resumes the right step.
   const runtimeSource = useRef<'analysis' | 'download' | null>(null)
+  // The last started download, so a failed one can restart after the extra part is installed even
+  // though the field and the list were cleared.
+  const lastDownload = useRef<{ url: string; title: string; quality: string } | null>(null)
 
   const info = analysis?.ok ? analysis.info : null
   const qualities = info ? sortQualities(info.qualities) : []
@@ -108,21 +109,8 @@ export function DownloadVideoPage() {
   // QuickTime cannot open resolutions above 1080p; only the Mac ships it.
   const showQuicktimeNote = isMac() && selected !== null && selected.height !== null && selected.height > 1080
 
-  // Leaving with no download running resets the screen; a running one keeps its link and progress.
-  const runningRef = useRef(download.running)
-  useEffect(() => {
-    runningRef.current = download.running
-  })
-  useEffect(() => {
-    return () => {
-      if (!runningRef.current) {
-        useDownloadSession.getState().reset()
-      }
-    }
-  }, [])
-
   function chooseKind(next: 'video' | 'audio'): void {
-    updateSession({ selectedId: next === 'audio' ? audioId : recommendedId })
+    setSelectedId(next === 'audio' ? audioId : recommendedId)
   }
 
   async function analyse(value: string): Promise<void> {
@@ -133,7 +121,9 @@ export function DownloadVideoPage() {
     // A new link replaces what the last one showed, an error included, before it is read.
     const request = ++latestAnalysis.current
     const isLatest = () => request === latestAnalysis.current
-    updateSession({ analysis: null, selectedId: null, jobId: null })
+    setAnalysis(null)
+    setSelectedId(null)
+    download.dismiss()
     setChecking(true)
     setShowReminder(false)
     setRuntime(null)
@@ -143,17 +133,16 @@ export function DownloadVideoPage() {
       if (!isLatest()) {
         return
       }
-      updateSession({
-        analysis: result,
-        selectedId: result.ok ? recommendedQualityId(result.info.qualities) : null,
-      })
+      setAnalysis(result)
+      setSelectedId(result.ok ? recommendedQualityId(result.info.qualities) : null)
       if (result.ok && !useSettingsStore.getState().settings.downloadReminderSeen) {
         setShowReminder(true)
         useSettingsStore.getState().update({ downloadReminderSeen: true })
       }
     } catch {
       if (isLatest()) {
-        updateSession({ analysis: { ok: false, error: { code: 'unknown', args: {} } }, selectedId: null })
+        setAnalysis({ ok: false, error: { code: 'unknown', args: {} } })
+        setSelectedId(null)
       }
     } finally {
       if (isLatest()) {
@@ -169,7 +158,8 @@ export function DownloadVideoPage() {
       const status = await api.get_js_runtime()
       setRuntime({ phase: 'asking', downloadBytes: status.downloadBytes })
     } catch (rejection) {
-      updateSession({ analysis: { ok: false, error: rejectionError(rejection) }, selectedId: null })
+      setAnalysis({ ok: false, error: rejectionError(rejection) })
+      setSelectedId(null)
     }
   }
 
@@ -187,8 +177,9 @@ export function DownloadVideoPage() {
       await api.install_js_runtime()
       stop()
       setRuntime(null)
-      if (runtimeSource.current === 'download' && info && selectedId) {
-        void download.start(info.url, info.title, selectedId, outputFolder)
+      if (runtimeSource.current === 'download' && lastDownload.current) {
+        const last = lastDownload.current
+        void download.start(last.url, last.title, last.quality, outputFolder)
       } else {
         await analyse(url)
       }
@@ -211,7 +202,10 @@ export function DownloadVideoPage() {
     // A link being read no longer matters once the field changes.
     latestAnalysis.current += 1
     setChecking(false)
-    updateSession({ url: value, analysis: null, selectedId: null, jobId: null })
+    setUrl(value)
+    setAnalysis(null)
+    setSelectedId(null)
+    download.dismiss()
     setRuntime(null)
     setRuntimeDismissed(false)
   }
@@ -231,10 +225,10 @@ export function DownloadVideoPage() {
     try {
       text = await api.read_clipboard_text()
     } catch (rejection) {
-      updateSession({ analysis: { ok: false, error: rejectionError(rejection, 'clipboard-unreadable') } })
+      setAnalysis({ ok: false, error: rejectionError(rejection, 'clipboard-unreadable') })
       return
     }
-    updateSession({ url: text.trim() })
+    setUrl(text.trim())
     await analyse(text)
   }
 
@@ -384,7 +378,7 @@ export function DownloadVideoPage() {
                       name="quality"
                       value={quality.id}
                       checked={checked}
-                      onChange={() => updateSession({ selectedId: quality.id })}
+                      onChange={() => setSelectedId(quality.id)}
                       className="sr-only"
                     />
                     <span
@@ -433,27 +427,21 @@ export function DownloadVideoPage() {
 
           <OutputRow
             outputFolder={outputFolder}
-            onChoose={(folder) => updateSession({ outputFolder: folder })}
+            onChoose={setOutputFolder}
             emptyLabel={t('download-saved')}
           />
-
-          <JobStatus
-            job={download.job}
-            onCancel={() => void download.cancel()}
-            onDismiss={download.dismiss}
-          />
-
-          {downloadNeedsRuntime ? (
-            <Button onClick={() => void offerRuntime('download')}>{t('download-component-offer')}</Button>
-          ) : null}
 
           <div className="flex items-center gap-3 pt-1">
             <span className="flex-1" />
             <Button
               className="shrink-0"
-              disabled={!selected || download.running}
+              disabled={!selected || download.submitting}
               onClick={() => {
                 if (selected) {
+                  lastDownload.current = { url: info.url, title: info.title, quality: selected.id }
+                  setUrl('')
+                  setAnalysis(null)
+                  setSelectedId(null)
                   void download.start(info.url, info.title, selected.id, outputFolder)
                 }
               }}
@@ -463,6 +451,12 @@ export function DownloadVideoPage() {
             </Button>
           </div>
         </Panel>
+      ) : null}
+
+      <JobStatus job={download.job} onCancel={() => void download.cancel()} onDismiss={download.dismiss} />
+
+      {downloadNeedsRuntime ? (
+        <Button onClick={() => void offerRuntime('download')}>{t('download-component-offer')}</Button>
       ) : null}
 
       <RuntimeDialog

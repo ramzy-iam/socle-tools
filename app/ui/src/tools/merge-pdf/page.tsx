@@ -28,21 +28,15 @@ export function MergePdfPage() {
             }}
             onRemove={tool.removeFile}
             onMove={tool.moveFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('merge-options')}>
-          <Switch
-            label={t('merge-bookmarks')}
-            checked={bookmarks}
-            onChange={setBookmarks}
-            disabled={tool.running}
-          />
+          <Switch label={t('merge-bookmarks')} checked={bookmarks} onChange={setBookmarks} />
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length < 2 || tool.running}
+            disabled={tool.files.length < 2 || tool.submitting}
             onClick={() => {
               void tool.start(options)
             }}

@@ -211,8 +211,8 @@ describe('START-12 criterion 9: one word per action', () => {
   })
 })
 
-describe('START-12 criterion 10: a tool main button is disabled while its job runs', () => {
-  it('disables the Compress PDF button once the job has started', async () => {
+describe('JOB-15 criterion 1: the page is ready for the next job while a job runs', () => {
+  it('clears the files after Compress and keeps the add control enabled', async () => {
     openTool('pdf', 'compress-pdf')
     await addPdfs()
 
@@ -226,6 +226,10 @@ describe('START-12 criterion 10: a tool main button is disabled while its job ru
       expect(start).toHaveBeenCalled()
       expect(useJobsStore.getState().jobs).toHaveLength(1)
     })
-    expect((screen.getByRole('button', { name: 'Compress 3 PDFs' }) as HTMLButtonElement).disabled).toBe(true)
+    // The files are cleared for the next job: the button reads its plain label and is disabled
+    // for lack of files, while the add control stays usable.
+    expect(screen.queryByTestId('file-row')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Compress PDFs' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Add PDFs' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

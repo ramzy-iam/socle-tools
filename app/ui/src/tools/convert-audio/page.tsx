@@ -45,7 +45,6 @@ export function ConvertAudioPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('convert-audio-format')}>
@@ -62,7 +61,7 @@ export function ConvertAudioPage() {
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={supported === 0 || tool.running}
+            disabled={supported === 0 || tool.submitting}
             onClick={() => {
               void tool.start(options)
             }}

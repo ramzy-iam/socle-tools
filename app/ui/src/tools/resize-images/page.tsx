@@ -65,7 +65,6 @@ export function ResizeImagesPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('resize-by')}>
@@ -83,20 +82,18 @@ export function ResizeImagesPage() {
             error={error}
             suffix={mode === 'percent' ? t('unit-percent') : t('unit-px')}
             inputMode="numeric"
-            disabled={tool.running}
           />
           <Switch
             label={t('do-not-enlarge')}
             hint={t('do-not-enlarge-hint')}
             checked={doNotEnlarge}
             onChange={setDoNotEnlarge}
-            disabled={tool.running}
           />
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
           <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={supported === 0 || tool.running || Boolean(error)}
+            disabled={supported === 0 || tool.submitting || Boolean(error)}
             onClick={() => {
               void tool.start(options)
             }}
