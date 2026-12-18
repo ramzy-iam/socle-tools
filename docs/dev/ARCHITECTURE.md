@@ -410,10 +410,10 @@ Every target maps the first video stream and the first audio stream if any (`-ma
 
 | Preset | Video | Audio | Method |
 | --- | --- | --- | --- |
-| WhatsApp | H.264, up to 720p | AAC 128 kb/s | Quality-based (CRF 28) |
-| Discord | H.264, up to 720p | AAC 96 kb/s | Target size 10 MB, two passes, bitrate computed from the duration |
-| Email | H.264, up to 720p | AAC 96 kb/s | Target size 20 MB, two passes |
-| Smaller | H.264, same resolution | AAC 128 kb/s | Quality-based (CRF 28) |
+| For a message | H.264, up to 720p | AAC 128 kb/s | Quality-based (CRF 28) |
+| For an email | H.264, up to 720p | AAC 96 kb/s | Target size 14 MB, two passes, bitrate computed from the duration |
+| Target size | H.264, up to 720p | AAC 96 kb/s | Target size chosen by the user, two passes, floors at the watchable bitrate |
+| Lighter, same resolution | H.264, same resolution | AAC 128 kb/s | Quality-based (CRF 28) |
 | Custom | Resolution, quality or target size chosen by the user | | |
 
 The exact arguments per preset live in `crates/engine/src/media/presets.rs` and have a test each.

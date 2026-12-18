@@ -84,7 +84,7 @@ All features work by drag and drop and in batches. The **Version** column says w
 | Images | Remove background | U²-Net-p via `tract` | 0.4 |
 | Images and PDF | Extract text (OCR, Latin script) | `ocrs` | 0.4 |
 | Video | Convert (MP4, MOV, MKV, AVI, WEBM) | FFmpeg (sidecar) | 0.1 |
-| Video | Compress (presets for WhatsApp, Discord, email) | FFmpeg | 0.1 |
+| Video | Compress (for a message, an email, a target size, or lighter) | FFmpeg | 0.1 |
 | Video | Extract the audio | FFmpeg | 0.1 |
 | Video and audio | Trim a clip | FFmpeg | 0.2 |
 | Audio | Convert (MP3, WAV, FLAC, AAC, OGG, M4A) | FFmpeg | 0.2 |

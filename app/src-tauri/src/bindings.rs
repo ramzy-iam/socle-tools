@@ -154,6 +154,37 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<MediaDownloadOptions>();
 }
 
+/// The default of every option type, serialized to JSON under its type name, for the interface's
+/// `optionDefaults`. Types without a `Default` (such as `SplitOptions`, whose pages are always
+/// chosen) are left out; none gets a `Default` only for this.
+macro_rules! option_defaults {
+    ($($ty:ident),* $(,)?) => {
+        fn option_defaults() -> anyhow::Result<Vec<(&'static str, String)>> {
+            Ok(vec![$(
+                (
+                    stringify!($ty),
+                    serde_json::to_string(&<$ty>::default())
+                        .with_context(|| format!("cannot serialize the default of {}", stringify!($ty)))?,
+                ),
+            )*])
+        }
+    };
+}
+
+option_defaults! {
+    ConvertOptions,
+    CompressOptions,
+    ResizeOptions,
+    ImagesToPdfOptions,
+    MergeOptions,
+    PdfCompressOptions,
+    PdfToImagesOptions,
+    MediaConvertOptions,
+    ExtractAudioOptions,
+    VideoCompressOptions,
+    MediaDownloadOptions,
+}
+
 struct Command {
     name: &'static str,
     arguments: Vec<Argument>,
@@ -240,6 +271,7 @@ fn render(
     commands: &[Command],
     events: &[EventDescription],
     declarations: &BTreeMap<String, String>,
+    option_defaults: &[(&str, String)],
 ) -> String {
     let mut out = String::from(HEADER);
     out.push_str("\nexport const commands = {\n");
@@ -252,6 +284,11 @@ fn render(
         out.push_str(&render_event(event));
     }
     out.push_str("};\n");
+    out.push_str("\nexport const optionDefaults = {\n");
+    for (name, json) in option_defaults {
+        out.push_str(&format!("  {name}: {json},\n"));
+    }
+    out.push_str("} as const;\n");
     for declaration in declarations.values() {
         out.push('\n');
         out.push_str(declaration);
@@ -295,7 +332,7 @@ fn render_event(event: &EventDescription) -> String {
     )
 }
 
-fn generate() -> String {
+fn generate() -> anyhow::Result<String> {
     let config = Config::new();
     let mut declarations = Declarations {
         config: &config,
@@ -304,11 +341,12 @@ fn generate() -> String {
     visit_command_types(&mut declarations);
     visit_event_types(&mut declarations);
     visit_option_types(&mut declarations);
-    render(
+    Ok(render(
         &command_descriptions(&config),
         &event_descriptions(&config),
         &declarations.by_name,
-    )
+        &option_defaults()?,
+    ))
 }
 
 /// In development, keeps the interface's bindings in step with the commands at each start.
@@ -321,7 +359,7 @@ pub fn start() -> anyhow::Result<()> {
 
 /// An unchanged file is left alone, so the interface's dev server does not reload for nothing.
 fn write_if_changed(path: &Path) -> anyhow::Result<()> {
-    let bindings = generate();
+    let bindings = generate()?;
     match fs::read_to_string(path) {
         Ok(current) if current == bindings => return Ok(()),
         Ok(_) => {}
@@ -442,7 +480,7 @@ mod tests {
             vec![Argument::new::<Vec<PathBuf>>(&config, "file_paths")],
         );
 
-        let bindings = render(&[command], &[], &BTreeMap::new());
+        let bindings = render(&[command], &[], &BTreeMap::new(), &[]);
 
         assert!(bindings.contains(
             "  sample_command: (filePaths: Array<string>) => invoke<number>('sample_command', { filePaths }),\n"
@@ -454,7 +492,7 @@ mod tests {
         let config = Config::new();
         let event = EventDescription::new::<JobDone>(&config, "job-done");
 
-        let bindings = render(&[], &[event], &BTreeMap::new());
+        let bindings = render(&[], &[event], &BTreeMap::new(), &[]);
 
         assert!(bindings.contains(
             "  job_done: (handler: (payload: JobDone) => void) => listen<JobDone>('job-done', (event) => handler(event.payload)),\n"
@@ -481,14 +519,14 @@ mod tests {
         let committed = fs::read_to_string(BINDINGS_PATH).unwrap();
 
         assert!(
-            committed == generate(),
+            committed == generate().unwrap(),
             "app/ui/src/lib/bindings.ts is out of date: run `pnpm bindings` and commit the result"
         );
     }
 
     #[test]
     fn options_with_defaults_give_one_schema_for_mcp_and_typescript() {
-        let bindings = generate();
+        let bindings = generate().unwrap();
 
         assert!(bindings.contains(
             "export type Format = \"jpg\" | \"png\" | \"webp\" | \"avif\" | \"tiff\" | \"bmp\";"
@@ -528,10 +566,22 @@ mod tests {
         assert!(bindings.contains("export type AudioFormat = \"mp3\" | \"m4a\" | \"wav\";"));
         assert!(bindings.contains("export type ExtractAudioOptions = { format?: AudioFormat, };"));
         assert!(bindings.contains(
-            "export type VideoPreset = \"whatsapp\" | \"discord\" | \"email\" | \"smaller\";"
+            "export type VideoPreset = \"message\" | \"email\" | \"size\" | \"lighter\";"
         ));
-        assert!(bindings.contains("export type VideoCompressOptions = { preset?: VideoPreset, };"));
+        assert!(bindings.contains("export type VideoCompressOptions = { preset?: VideoPreset, "));
+        assert!(bindings.contains("size_mb?: number, };"));
         assert!(bindings.contains("export type MediaDownloadOptions = {"));
         assert!(bindings.contains("quality?: string, };"));
+    }
+
+    #[test]
+    fn option_defaults_expose_the_video_compress_default() {
+        let bindings = generate().unwrap();
+
+        assert!(bindings.contains("export const optionDefaults = {"));
+        assert!(
+            bindings.contains("VideoCompressOptions: {\"preset\":\"message\",\"size_mb\":10},")
+        );
+        assert!(bindings.contains("} as const;"));
     }
 }

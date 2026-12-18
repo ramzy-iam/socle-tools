@@ -4,25 +4,29 @@ use ts_rs::TS;
 
 use super::CROP_EVEN;
 
-/// A ready-made compression recipe for where the video will be sent (ARCHITECTURE §8).
+/// A ready-made compression recipe for what the video is for (ARCHITECTURE §8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum VideoPreset {
+    /// For a message: quality-based, up to 720p.
     #[default]
-    WhatsApp,
-    Discord,
+    Message,
+    /// For an email: two passes aiming at 14 MB.
     Email,
-    Smaller,
+    /// A size the user types: two passes aiming at it, best effort.
+    Size,
+    /// Lighter while keeping the picture's resolution.
+    Lighter,
 }
 
 /// The shortest video bitrate that still looks watchable at 720p, in bits per second: a
-/// size-targeting preset whose computed bitrate falls below it is refused, so the user trims the
-/// video first or picks Smaller.
+/// size-targeting preset whose computed bitrate falls below it is refused (email) or floors at it
+/// (size), so the user trims the video first or picks Lighter, same resolution.
 pub const FLOOR_BITRATE: u32 = 150_000;
 
-/// Decimal megabytes, as messaging apps count file sizes.
-const DISCORD_TARGET_BYTES: u64 = 10_000_000;
-const EMAIL_TARGET_BYTES: u64 = 20_000_000;
+/// Decimal megabytes, as messaging and mail services count file sizes: once an email encodes a
+/// 14 MB file (about +37 %) it stays under Gmail's 25 MB and Outlook.com's 20 MB.
+const EMAIL_TARGET_BYTES: u64 = 14_000_000;
 
 /// Two passes target the video at 97 % of the size, leaving the rest for the sound and the
 /// container's own overhead.
@@ -35,18 +39,18 @@ const CAP_720P: &str = "crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=if(gte(iw\\,ih)\\
 
 impl VideoPreset {
     /// The size the result must stay under, in bytes, for a preset that targets a size; `None`
-    /// for the quality-based presets (WhatsApp, Smaller).
-    pub fn target_bytes(self) -> Option<u64> {
+    /// for the quality-based presets (message, lighter). `size` reads the user's `size_mb`.
+    pub fn target_bytes(self, size_mb: u32) -> Option<u64> {
         match self {
-            Self::Discord => Some(DISCORD_TARGET_BYTES),
             Self::Email => Some(EMAIL_TARGET_BYTES),
-            Self::WhatsApp | Self::Smaller => None,
+            Self::Size => Some(u64::from(size_mb) * 1_000_000),
+            Self::Message | Self::Lighter => None,
         }
     }
 
-    /// Whether the shorter side is capped at 720 ("up to 720p"); Smaller keeps the picture's size.
+    /// Whether the shorter side is capped at 720 ("up to 720p"); Lighter keeps the picture's size.
     pub fn caps_720p(self) -> bool {
-        !matches!(self, Self::Smaller)
+        !matches!(self, Self::Lighter)
     }
 
     /// The `-vf` value: crop to even, then cap the shorter side at 720 for the "up to 720p"
@@ -62,8 +66,8 @@ impl VideoPreset {
     /// The AAC bitrate in bits per second.
     pub fn audio_bps(self) -> u32 {
         match self {
-            Self::WhatsApp | Self::Smaller => 128_000,
-            Self::Discord | Self::Email => 96_000,
+            Self::Message | Self::Lighter => 128_000,
+            Self::Email | Self::Size => 96_000,
         }
     }
 
@@ -88,10 +92,10 @@ impl VideoPreset {
             "medium".to_owned(),
         ];
         match self {
-            Self::WhatsApp | Self::Smaller => {
+            Self::Message | Self::Lighter => {
                 arguments.extend(["-crf".to_owned(), "28".to_owned()]);
             }
-            Self::Discord | Self::Email => {
+            Self::Email | Self::Size => {
                 arguments.push("-b:v".to_owned());
                 arguments.push(video_bitrate.to_string());
             }
@@ -108,6 +112,20 @@ pub fn target_video_bitrate(target_bytes: u64, duration_seconds: f64, audio_bps:
     (per_second - f64::from(audio_bps)).round() as i64
 }
 
+/// The bitrate a size-targeting preset encodes at, in bits per second, or `None` when the preset
+/// refuses a computed bitrate that has fallen under the watchable floor (email). `size` is best
+/// effort: it floors at [`FLOOR_BITRATE`], so the result may be larger than asked.
+pub fn size_bitrate(preset: VideoPreset, target_bytes: u64, duration_seconds: f64) -> Option<u32> {
+    let bitrate = target_video_bitrate(target_bytes, duration_seconds, preset.audio_bps());
+    if bitrate >= i64::from(FLOOR_BITRATE) {
+        return Some(u32::try_from(bitrate).unwrap_or(u32::MAX));
+    }
+    match preset {
+        VideoPreset::Size => Some(FLOOR_BITRATE),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,39 +138,24 @@ mod tests {
     }
 
     #[test]
-    fn whatsapp_is_crf_28_at_720p_with_aac_128k() {
-        assert_eq!(VideoPreset::WhatsApp.target_bytes(), None);
-        assert!(VideoPreset::WhatsApp.caps_720p());
-        assert_eq!(VideoPreset::WhatsApp.audio_bps(), 128_000);
+    fn message_is_crf_28_at_720p_with_aac_128k() {
+        assert_eq!(VideoPreset::Message.target_bytes(10), None);
+        assert!(VideoPreset::Message.caps_720p());
+        assert_eq!(VideoPreset::Message.audio_bps(), 128_000);
         assert_eq!(
-            VideoPreset::WhatsApp.audio_arguments(),
+            VideoPreset::Message.audio_arguments(),
             strings(&["-c:a", "aac", "-b:a", "128k"])
         );
-        assert!(VideoPreset::WhatsApp.filter().contains("min(iw\\,720)"));
+        assert!(VideoPreset::Message.filter().contains("min(iw\\,720)"));
         assert_eq!(
-            VideoPreset::WhatsApp.video_arguments(0),
+            VideoPreset::Message.video_arguments(0),
             strings(&["-c:v", "libx264", "-preset", "medium", "-crf", "28"])
         );
     }
 
     #[test]
-    fn discord_targets_10_mb_in_two_passes_with_aac_96k() {
-        assert_eq!(VideoPreset::Discord.target_bytes(), Some(10_000_000));
-        assert!(VideoPreset::Discord.caps_720p());
-        assert_eq!(VideoPreset::Discord.audio_bps(), 96_000);
-        assert_eq!(
-            VideoPreset::Discord.audio_arguments(),
-            strings(&["-c:a", "aac", "-b:a", "96k"])
-        );
-        assert_eq!(
-            VideoPreset::Discord.video_arguments(2_000_000),
-            strings(&["-c:v", "libx264", "-preset", "medium", "-b:v", "2000000"])
-        );
-    }
-
-    #[test]
-    fn email_targets_20_mb_in_two_passes_with_aac_96k() {
-        assert_eq!(VideoPreset::Email.target_bytes(), Some(20_000_000));
+    fn email_targets_14_mb_in_two_passes_with_aac_96k() {
+        assert_eq!(VideoPreset::Email.target_bytes(10), Some(14_000_000));
         assert!(VideoPreset::Email.caps_720p());
         assert_eq!(VideoPreset::Email.audio_bps(), 96_000);
         assert_eq!(
@@ -166,18 +169,34 @@ mod tests {
     }
 
     #[test]
-    fn smaller_keeps_the_resolution_at_crf_28_with_aac_128k() {
-        assert_eq!(VideoPreset::Smaller.target_bytes(), None);
-        assert!(!VideoPreset::Smaller.caps_720p());
-        assert_eq!(VideoPreset::Smaller.audio_bps(), 128_000);
+    fn size_targets_the_typed_megabytes_in_two_passes_with_aac_96k() {
+        assert_eq!(VideoPreset::Size.target_bytes(25), Some(25_000_000));
+        assert_eq!(VideoPreset::Size.target_bytes(10), Some(10_000_000));
+        assert!(VideoPreset::Size.caps_720p());
+        assert_eq!(VideoPreset::Size.audio_bps(), 96_000);
         assert_eq!(
-            VideoPreset::Smaller.audio_arguments(),
+            VideoPreset::Size.audio_arguments(),
+            strings(&["-c:a", "aac", "-b:a", "96k"])
+        );
+        assert_eq!(
+            VideoPreset::Size.video_arguments(2_000_000),
+            strings(&["-c:v", "libx264", "-preset", "medium", "-b:v", "2000000"])
+        );
+    }
+
+    #[test]
+    fn lighter_keeps_the_resolution_at_crf_28_with_aac_128k() {
+        assert_eq!(VideoPreset::Lighter.target_bytes(10), None);
+        assert!(!VideoPreset::Lighter.caps_720p());
+        assert_eq!(VideoPreset::Lighter.audio_bps(), 128_000);
+        assert_eq!(
+            VideoPreset::Lighter.audio_arguments(),
             strings(&["-c:a", "aac", "-b:a", "128k"])
         );
-        assert_eq!(VideoPreset::Smaller.filter(), CROP_EVEN);
-        assert!(!VideoPreset::Smaller.filter().contains("scale"));
+        assert_eq!(VideoPreset::Lighter.filter(), CROP_EVEN);
+        assert!(!VideoPreset::Lighter.filter().contains("scale"));
         assert_eq!(
-            VideoPreset::Smaller.video_arguments(0),
+            VideoPreset::Lighter.video_arguments(0),
             strings(&["-c:v", "libx264", "-preset", "medium", "-crf", "28"])
         );
     }
@@ -187,7 +206,22 @@ mod tests {
         // 10 MB over 100 seconds at 96 kb/s sound: (10_000_000 * 8 * 0.97) / 100 - 96_000.
         let bitrate = target_video_bitrate(10_000_000, 100.0, 96_000);
         assert_eq!(bitrate, 680_000);
-        // A very long video yields a bitrate below the watchable floor, so it is refused.
+        // A very long video yields a bitrate below the watchable floor.
         assert!(target_video_bitrate(10_000_000, 600.0, 96_000) < i64::from(FLOOR_BITRATE));
+    }
+
+    #[test]
+    fn size_is_best_effort_and_email_refuses_below_the_floor() {
+        // A short video: the computed bitrate stays above the floor and is used as is.
+        assert_eq!(
+            size_bitrate(VideoPreset::Size, 10_000_000, 100.0),
+            Some(680_000)
+        );
+        // A video too long for the size: size floors at the watchable bitrate, email refuses.
+        assert_eq!(
+            size_bitrate(VideoPreset::Size, 10_000_000, 600.0),
+            Some(FLOOR_BITRATE)
+        );
+        assert_eq!(size_bitrate(VideoPreset::Email, 14_000_000, 600.0), None);
     }
 }
