@@ -33,6 +33,9 @@ pub enum FileKind {
     Mp3,
     M4a,
     Wav,
+    Flac,
+    Aac,
+    Ogg,
     Zip,
     Unknown,
 }
@@ -96,6 +99,10 @@ fn read_head(path: &Path) -> io::Result<Vec<u8>> {
 /// Office, OpenDocument and EPUB files are ZIP containers, but they are documents, not archives
 /// to extract: `infer` names them first, so they fall to `Unknown`.
 pub fn detect(head: &[u8]) -> FileKind {
+    // ADTS AAC read from the bytes: `infer` knows only the two headers without a CRC.
+    if is_adts_aac(head) {
+        return FileKind::Aac;
+    }
     let Some(found) = infer::get(head) else {
         return FileKind::Unknown;
     };
@@ -116,9 +123,18 @@ pub fn detect(head: &[u8]) -> FileKind {
         "audio/mpeg" => FileKind::Mp3,
         "audio/m4a" => FileKind::M4a,
         "audio/x-wav" => FileKind::Wav,
+        "audio/x-flac" => FileKind::Flac,
+        "audio/ogg" => FileKind::Ogg,
         "application/zip" => FileKind::Zip,
         _ => FileKind::Unknown,
     }
+}
+
+/// An AAC file in ADTS form: the twelve sync bits (`0xFFF`) followed by layer bits `00`. MP3
+/// frames share the `0xFF` sync, but their layer bits are never `00` (`01`, `10` or `11`), so this
+/// cannot catch one. The ID and protection bits are left out, so every valid header is accepted.
+fn is_adts_aac(head: &[u8]) -> bool {
+    head.len() > 1 && head[0] == 0xFF && (head[1] & 0xF6) == 0xF0
 }
 
 #[cfg(test)]
@@ -177,6 +193,9 @@ mod tests {
             (b"ID3\x04\0\0\0\0\0\0".to_vec(), FileKind::Mp3),
             (iso_media(b"M4A "), FileKind::M4a),
             (b"RIFF\0\0\0\0WAVEfmt ".to_vec(), FileKind::Wav),
+            (b"fLaC\0\0\0\x22".to_vec(), FileKind::Flac),
+            (vec![0xFF, 0xF1, 0x50, 0x80, 0x01, 0x7F], FileKind::Aac),
+            (b"OggS\0\x02\0\0\0\0\0\0\0\0".to_vec(), FileKind::Ogg),
             (zip_entry(b"photos/a.jpg"), FileKind::Zip),
             (zip_entry(b"word/document.xml"), FileKind::Unknown),
             (b"plain text".to_vec(), FileKind::Unknown),
@@ -185,6 +204,23 @@ mod tests {
 
         for (head, kind) in cases {
             assert_eq!(detect(&head), kind, "first bytes {head:?}");
+        }
+    }
+
+    #[test]
+    fn adts_aac_is_detected_and_mp3_frames_are_not() {
+        // Every valid ADTS header: the 0xFFF sync word, ID and protection either way, layer 00.
+        for second in [0xF0u8, 0xF1, 0xF8, 0xF9] {
+            assert_eq!(
+                detect(&[0xFF, second]),
+                FileKind::Aac,
+                "ADTS 0xFF {second:02X}"
+            );
+        }
+        // An MP3 frame shares the 0xFF sync, but its layer bits are never 00, so it stays out.
+        for second in [0xFBu8, 0xF3, 0xF2, 0xFA] {
+            let head = [0xFF, second, 0x90, 0x64];
+            assert_ne!(detect(&head), FileKind::Aac, "MP3 0xFF {second:02X}");
         }
     }
 

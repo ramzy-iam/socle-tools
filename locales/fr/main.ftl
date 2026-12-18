@@ -57,6 +57,8 @@ tool-compress-video-name = Compresser une vidéo
 tool-compress-video-description = Pour un message, un e-mail ou une taille visée
 tool-extract-audio-name = Extraire l'audio
 tool-extract-audio-description = MP3, M4A ou WAV
+tool-convert-audio-name = Convertir un son
+tool-convert-audio-description = MP3, WAV, FLAC, AAC, OGG ou M4A
 tool-download-video-name = Télécharger un média
 tool-download-video-description = Depuis un lien vidéo ou audio
 
@@ -87,8 +89,10 @@ not-found-description = Cette page n'existe pas. Revenez à l'accueil.
 
 files-empty-video = Aucune vidéo pour l'instant. Ajoutez-en une pour commencer.
 files-empty-media = Aucune vidéo ni audio pour l'instant. Ajoutez-en un pour commencer.
+files-empty-audio = Aucun audio pour l'instant. Ajoutez-en un pour commencer.
 add-videos = Ajouter des vidéos
 add-media = Ajouter des fichiers
+add-audio = Ajouter des fichiers audio
 
 format-mp4 = MP4
 format-mov = MOV
@@ -98,6 +102,9 @@ format-avi = AVI
 format-mp3 = MP3
 format-m4a = M4A
 format-wav = WAV
+format-flac = FLAC
+format-aac = AAC
+format-ogg = OGG
 
 convert-video-action = Convertir la vidéo
 
@@ -115,6 +122,11 @@ compress-video-action = Compresser la vidéo
 
 extract-audio-format = Format
 extract-audio-action = Extraire l'audio
+
+convert-audio-format = Format
+convert-audio-action = Convertir le son
+convert-audio-lossless-note = Un format sans perte garde le son tel qu'il est et ne peut pas restaurer ce qui a été perdu.
+file-same-format = Déjà dans ce format
 
 download-video-subtitle = Depuis YouTube, TikTok, Instagram, Facebook, X, Vimeo…
 download-link-label = Lien
@@ -372,6 +384,7 @@ tool-resize-images-keywords = largeur hauteur pixels pourcentage redimensionner
 tool-convert-video-keywords = mp4 mov mkv avi webm lire appareil convertir
 tool-compress-video-keywords = plus léger whatsapp telegram signal messenger discord gmail outlook e-mail mail taille compresser
 tool-extract-audio-keywords = mp3 son musique audio extraire
+tool-convert-audio-keywords = mp3 wav flac aac ogg m4a musique chanson son convertir audio
 tool-download-video-keywords = lien youtube tiktok instagram soundcloud enregistrer vidéo audio son musique mp3 podcast télécharger média
 
 dropped-title = Que voulez-vous faire ?
@@ -571,6 +584,7 @@ error-folder-unavailable = Le dossier de destination est inaccessible. Vérifiez
 error-pdf-encrypted = { $name } est protégé par un mot de passe. Retirez d'abord le mot de passe, puis réessayez.
 error-file-damaged = { $name } semble endommagé. Essayez une autre copie du fichier.
 error-no-audio-track = { $name } n'a pas de son à extraire. Choisissez une vidéo qui contient une piste audio.
+error-same-format = { $name } est déjà dans ce format.
 error-file-missing = { $name } est introuvable. Vérifiez qu'il n'a pas été déplacé ou supprimé.
 error-permission-denied = Socle Tools n'a pas l'autorisation de lire { $name }. Vérifiez les permissions du fichier.
 error-disk-full = Il n'y a pas assez d'espace libre sur le disque. Libérez de l'espace, puis réessayez.

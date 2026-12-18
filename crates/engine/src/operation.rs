@@ -21,6 +21,9 @@ pub const OPTIONS_INVALID: &str = "options-invalid";
 pub const NOT_SMALLER: &str = "not-smaller";
 /// A file whose content the engine or a sidecar cannot read as its kind, with the file's `name`.
 pub const FILE_DAMAGED: &str = "file-damaged";
+/// A file already in the chosen output format, with the file's `name`: the operation refuses it
+/// before any work, and the interface marks it in the list or the queue.
+pub const SAME_FORMAT: &str = "same-format";
 /// The code the app already gives for a part of itself that is missing: PDFium or a sidecar.
 pub const TOOL_MISSING: &str = "tool-missing";
 

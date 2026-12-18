@@ -59,6 +59,9 @@ const MEDIA_KIND: Record<EngineFileKind, FileKind> = {
   mp3: 'audio',
   m4a: 'audio',
   wav: 'audio',
+  flac: 'audio',
+  aac: 'audio',
+  ogg: 'audio',
   zip: 'other',
   unknown: 'other',
 }

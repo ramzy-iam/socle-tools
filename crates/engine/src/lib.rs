@@ -2,6 +2,7 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+pub mod audio_convert;
 pub mod files;
 pub mod image_compress;
 pub mod image_convert;

@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use crate::files::FileKind;
 use crate::job::{JobContext, Progress};
+use crate::media;
 use crate::operation::{
     FILE_DAMAGED, Item, OpError, Operation, Resource, RunFuture, parse_options,
 };
@@ -157,22 +158,15 @@ enum InputAudio {
     Unreadable,
 }
 
-/// Reads the `Stream #` lines of FFmpeg's description and reports the first audio stream.
+/// Reads the first streams of FFmpeg's description and reports the first audio stream.
 fn input_audio(description: &str) -> InputAudio {
-    let streams: Vec<&str> = description
-        .lines()
-        .filter(|line| line.trim_start().starts_with("Stream #"))
-        .collect();
-    if streams.is_empty() {
-        return InputAudio::Unreadable;
-    }
-    match streams
-        .iter()
-        .find_map(|line| line.split_once(": Audio: "))
-        .and_then(|(_, rest)| rest.split([' ', ',']).next())
-    {
-        Some(codec) => InputAudio::Codec(codec.to_owned()),
-        None => InputAudio::Missing,
+    let streams = media::streams(description);
+    match (streams.audio, streams.video) {
+        (Some(codec), _) => InputAudio::Codec(codec),
+        // A readable input with a picture but no sound.
+        (None, Some(_)) => InputAudio::Missing,
+        // No stream at all: FFmpeg could not read the input as a video.
+        (None, None) => InputAudio::Unreadable,
     }
 }
 

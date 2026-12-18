@@ -4,6 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
+use socle_engine::audio_convert::AudioConvertOptions;
 use socle_engine::image_compress::CompressOptions;
 use socle_engine::image_convert::ConvertOptions;
 use socle_engine::image_resize::ResizeOptions;
@@ -150,6 +151,7 @@ fn visit_option_types(visitor: &mut impl TypeVisitor) {
     visitor.visit::<PdfToImagesOptions>();
     visitor.visit::<MediaConvertOptions>();
     visitor.visit::<ExtractAudioOptions>();
+    visitor.visit::<AudioConvertOptions>();
     visitor.visit::<VideoCompressOptions>();
     visitor.visit::<MediaDownloadOptions>();
 }
@@ -181,6 +183,7 @@ option_defaults! {
     PdfToImagesOptions,
     MediaConvertOptions,
     ExtractAudioOptions,
+    AudioConvertOptions,
     VideoCompressOptions,
     MediaDownloadOptions,
 }
@@ -565,6 +568,10 @@ mod tests {
         assert!(bindings.contains("export type MediaConvertOptions = { format?: VideoFormat, };"));
         assert!(bindings.contains("export type AudioFormat = \"mp3\" | \"m4a\" | \"wav\";"));
         assert!(bindings.contains("export type ExtractAudioOptions = { format?: AudioFormat, };"));
+        assert!(bindings.contains(
+            "export type AudioTarget = \"mp3\" | \"wav\" | \"flac\" | \"aac\" | \"ogg\" | \"m4a\";"
+        ));
+        assert!(bindings.contains("export type AudioConvertOptions = { format?: AudioTarget, };"));
         assert!(bindings.contains(
             "export type VideoPreset = \"message\" | \"email\" | \"size\" | \"lighter\";"
         ));

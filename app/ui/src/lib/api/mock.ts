@@ -31,6 +31,7 @@ const MOCK_TOOLS: ToolDescriptor[] = [
   { id: 'convert-video', accepts: ['video'] },
   { id: 'compress-video', accepts: ['video'] },
   { id: 'extract-audio', accepts: ['video'] },
+  { id: 'convert-audio', accepts: ['audio'] },
   { id: 'download-video', accepts: ['other'] },
 ]
 
@@ -61,6 +62,11 @@ const MOCK_SAMPLES: Omit<ClassifiedFile, 'error' | 'format'>[] = [
   },
   { path: '/home/you/Videos/interview.mp4', kind: 'video', width: 1280, height: 720, bytes: 24_000_000 },
   { path: '/home/you/Videos/episode.mp3', kind: 'audio', bytes: 5_000_000 },
+  { path: '/home/you/Music/song.wav', kind: 'audio', bytes: 21_000_000 },
+  { path: '/home/you/Music/album.flac', kind: 'audio', bytes: 28_000_000 },
+  { path: '/home/you/Music/jingle.aac', kind: 'audio', bytes: 1_800_000 },
+  { path: '/home/you/Music/voice.ogg', kind: 'audio', bytes: 2_400_000 },
+  { path: '/home/you/Music/podcast.m4a', kind: 'audio', bytes: 6_300_000 },
 ]
 
 const FAILING_PATHS: { pattern: RegExp; code: string }[] = [

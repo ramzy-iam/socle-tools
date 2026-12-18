@@ -22,7 +22,7 @@ describe('criterion 3: the compressing tools are listed once', () => {
 const EXPECTED_TOOLS: [string, readonly string[]][] = [
   ['pdf', ['merge-pdf', 'split-pdf', 'compress-pdf', 'pdf-images', 'images-pdf']],
   ['images', ['convert-images', 'compress-images', 'resize-images']],
-  ['video', ['convert-video', 'compress-video', 'extract-audio', 'download-video']],
+  ['video', ['convert-video', 'compress-video', 'extract-audio', 'convert-audio', 'download-video']],
 ]
 
 describe('START-03 criterion 5: a tool from a later version is not shown', () => {

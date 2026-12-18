@@ -7,6 +7,7 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { Slider, Switch } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { ToolFile } from '@/components/tool/file-meta'
 import type { ConvertOptions, Format } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
@@ -14,10 +15,25 @@ const FORMATS: Format[] = ['jpg', 'png', 'webp', 'avif', 'tiff', 'bmp']
 const LOSSY_FORMATS: Format[] = ['jpg', 'avif']
 const BACKGROUND_FORMATS: Format[] = ['jpg', 'bmp']
 
+// The engine names a JPEG `jpeg`; the target the screen writes is `jpg`. Every other target keeps
+// the engine's name.
+const FORMAT_BY_KIND: Record<string, Format> = {
+  jpeg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  avif: 'avif',
+  tiff: 'tiff',
+  bmp: 'bmp',
+}
+
+function isSameFormat(file: ToolFile, format: Format): boolean {
+  return file.format !== null && FORMAT_BY_KIND[file.format] === format
+}
+
 export function ConvertImagesPage() {
   const { t } = useFluent()
-  const tool = useToolJob('convert-images', ['image'])
   const [format, setFormat] = useState<Format>('jpg')
+  const tool = useToolJob('convert-images', ['image'], (file) => !isSameFormat(file, format))
   const [quality, setQuality] = useState(85)
   const [keepMetadata, setKeepMetadata] = useState(false)
   const [background, setBackground] = useState('#ffffff')
@@ -40,6 +56,7 @@ export function ConvertImagesPage() {
             files={tool.files}
             empty={t('files-empty-image')}
             addLabel={t('add-images')}
+            unsupportedMessage={(file) => (isSameFormat(file, format) ? t('file-same-format') : null)}
             onAdd={() => {
               void tool.addFiles()
             }}

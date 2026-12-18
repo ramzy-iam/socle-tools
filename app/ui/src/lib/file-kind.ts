@@ -22,6 +22,7 @@ const KIND_BY_EXTENSION: Record<string, FileKind> = {
   mp3: 'audio',
   wav: 'audio',
   flac: 'audio',
+  aac: 'audio',
   m4a: 'audio',
   ogg: 'audio',
 }
