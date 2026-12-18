@@ -58,12 +58,6 @@ const UNTITLED: &str = "video";
 /// gets its lowest quality, as the screen recommends.
 const BEST_UP_TO_1080: &str = "bv*[height<=?1080][ext=mp4]+ba[ext=m4a]/b[height<=?1080][ext=mp4]/bv*[height<=?1080]+ba/b[height<=?1080]/wv*+ba/w";
 
-/// Among the formats a selector allows, H.264 picture and AAC sound first: every player opens
-/// them, QuickTime included, which refuses the AV1, VP9 and Opus that yt-dlp prefers by default,
-/// even inside MP4. A site that offers no H.264 at that height (YouTube above 1080p) still gives
-/// its best format.
-const PLAYS_EVERYWHERE_FIRST: &str = "vcodec:h264,acodec:aac";
-
 /// The best sound, whatever container the site gives, made MP3 afterwards.
 const BEST_AUDIO: &str = "ba/b";
 
@@ -358,8 +352,11 @@ fn download_invocation(link: &str, destination: &Path, stem: &str, quality: Qual
         .arg(quality.format_selector());
     let invocation = match quality {
         Quality::Best1080 | Quality::Height(_) => invocation
+            // H.264 and AAC first, which QuickTime plays, unlike the AV1, VP9 and Opus yt-dlp
+            // prefers by default even inside MP4; a site with no H.264 at that height still gives
+            // its best format.
             .arg("--format-sort")
-            .arg(PLAYS_EVERYWHERE_FIRST)
+            .arg(socle_sidecar::YT_DLP_FORMAT_SORT)
             .arg("--merge-output-format")
             .arg("mp4")
             .arg("--remux-video")
@@ -554,7 +551,7 @@ impl Format {
         self.acodec.as_deref() != Some("none")
     }
 
-    /// H.264 for a picture, AAC for a sound alone: what `PLAYS_EVERYWHERE_FIRST` prefers.
+    /// H.264 for a picture, AAC for a sound alone: what `YT_DLP_FORMAT_SORT` puts first.
     fn plays_everywhere(&self) -> bool {
         let codec = if self.has_video() {
             self.vcodec.as_deref()

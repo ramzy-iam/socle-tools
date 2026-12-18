@@ -7,6 +7,7 @@ mod runner;
 mod tool;
 
 pub use error::{LinkProblem, SidecarError};
+pub use guard::YT_DLP_FORMAT_SORT;
 pub use invocation::Invocation;
 pub use pins::Pins;
 pub use runner::Runner;

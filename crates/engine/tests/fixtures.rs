@@ -173,7 +173,8 @@ async fn image_operations_run_on_the_image_fixtures_and_leave_them_unchanged() {
         (
             "image_convert",
             Box::new(ImageConvert) as Box<dyn Operation>,
-            json!({ "format": "png" }),
+            // WEBP: no fixture is one, so none is skipped as already in that format.
+            json!({ "format": "webp" }),
             all.clone(),
         ),
         (
@@ -217,7 +218,8 @@ async fn video_operations_run_on_the_video_fixtures_and_leave_them_unchanged() {
         (
             "media_convert",
             Box::new(MediaConvert) as Box<dyn Operation>,
-            json!({ "format": "mp4" }),
+            // MKV: the H.264 MP4 fixture converted to MP4 would be skipped as the same format.
+            json!({ "format": "mkv" }),
         ),
         (
             "media_extract_audio",
