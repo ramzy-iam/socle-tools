@@ -1,12 +1,16 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { api, type Job } from '@/lib/api/api'
 import type { MediaDownloadOptions } from '@/lib/bindings'
 import { loadJobs } from '@/lib/api/bridge'
 import { useJobsStore } from '@/lib/stores/jobs'
+import { useDownloadSession } from './session'
 
-/** The download screen starts a job from a link instead of picked files, so it cannot use useToolJob. */
+/**
+ * The download screen starts a job from a link instead of picked files, so it cannot use useToolJob.
+ * The job id lives in the session, so the screen finds its download again after leaving it.
+ */
 export function useDownloadJob() {
-  const [jobId, setJobId] = useState<string | null>(null)
+  const jobId = useDownloadSession((state) => state.jobId)
 
   const job = useJobsStore(
     useCallback(
@@ -25,7 +29,7 @@ export function useDownloadJob() {
         outputFolder,
       })
       useJobsStore.getState().addJob({ ...started, title })
-      setJobId(started.id)
+      useDownloadSession.getState().update({ jobId: started.id })
     },
     [],
   )
