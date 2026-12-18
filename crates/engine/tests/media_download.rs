@@ -377,7 +377,7 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
     assert_eq!(probed.audio, ["aac"]);
     assert_eq!(probed.height, HEIGHT);
     assert_eq!(files_in(downloads.path()), [format!("{TITLE}.mp4")]);
-    let percents: Vec<u8> = recorder
+    let progress: Vec<Progress> = recorder
         .events()
         .into_iter()
         .filter_map(|(_, event)| match event {
@@ -385,19 +385,27 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
             _ => None,
         })
         .flat_map(|progress| progress.items)
-        .filter_map(|item| match item.progress {
-            Progress::Percent(percent) => Some(percent),
-            Progress::Downloading { percent, .. } => Some(percent),
+        .map(|item| item.progress)
+        .collect();
+    // Progress moves past 0 while the file downloads, or reaches the finishing step: from a local
+    // server the whole download can fit in one progress interval, where finishing replaces the
+    // last percentage. No progress is sent after an item's final state (ARCHITECTURE §5.3);
+    // `JobState::Done` above is what says it finished.
+    assert!(
+        progress.iter().any(|step| match step {
+            Progress::Percent(percent) | Progress::Downloading { percent, .. } => *percent > 0,
+            Progress::Finishing => true,
+            Progress::Unknown => false,
+        }),
+        "{progress:?}"
+    );
+    let percents: Vec<u8> = progress
+        .iter()
+        .filter_map(|step| match step {
+            Progress::Percent(percent) | Progress::Downloading { percent, .. } => Some(*percent),
             Progress::Unknown | Progress::Finishing => None,
         })
         .collect();
-    // Progress rises while the file downloads. The last value is not checked: a download can end
-    // within one progress interval, and no progress is sent after an item's final state
-    // (ARCHITECTURE §5.3); `JobState::Done` above is what says it finished.
-    assert!(
-        percents.last().is_some_and(|last| *last > 0),
-        "{percents:?}"
-    );
     assert!(
         percents.windows(2).all(|pair| pair[0] <= pair[1]),
         "{percents:?}"
