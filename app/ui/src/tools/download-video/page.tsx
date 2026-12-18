@@ -6,7 +6,7 @@ import { OutputRow, Panel } from '@/components/tool/tool-page'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { api, type DownloadQuality, type EngineError, type LinkAnalysis } from '@/lib/api/api'
+import { api, type DownloadQuality, type EngineError } from '@/lib/api/api'
 import { errorArgs, errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
@@ -15,6 +15,7 @@ import { useSettingsStore } from '@/lib/stores/settings'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatTimestamp } from './format'
 import { qualityLabelKey, recommendedQualityId, sortQualities } from './qualities'
+import { useDownloadSession } from './session'
 import { useDownloadJob } from './use-download-job'
 
 function qualityTitle(quality: DownloadQuality, translator: Translator): string {
@@ -69,12 +70,13 @@ export function DownloadVideoPage() {
   const translator = useFluent()
   const t = translator.t
   const download = useDownloadJob()
-  const [url, setUrl] = useState('')
+  const url = useDownloadSession((state) => state.url)
+  const analysis = useDownloadSession((state) => state.analysis)
+  const selectedId = useDownloadSession((state) => state.selectedId)
+  const outputFolder = useDownloadSession((state) => state.outputFolder)
+  const updateSession = useDownloadSession((state) => state.update)
   const linkInput = useRef<HTMLInputElement>(null)
-  const [analysis, setAnalysis] = useState<LinkAnalysis | null>(null)
   const [checking, setChecking] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [outputFolder, setOutputFolder] = useState<string | null>(null)
   const [showReminder, setShowReminder] = useState(false)
   const [runtime, setRuntime] = useState<RuntimeState | null>(null)
   const [runtimeDismissed, setRuntimeDismissed] = useState(false)
@@ -103,8 +105,10 @@ export function DownloadVideoPage() {
     setRuntimeDismissed(false)
     try {
       const result = await api.analyze_link(link)
-      setAnalysis(result)
-      setSelectedId(result.ok ? recommendedQualityId(result.info.qualities) : null)
+      updateSession({
+        analysis: result,
+        selectedId: result.ok ? recommendedQualityId(result.info.qualities) : null,
+      })
       if (result.ok && !useSettingsStore.getState().settings.downloadReminderSeen) {
         setShowReminder(true)
         useSettingsStore.getState().update({ downloadReminderSeen: true })
@@ -113,8 +117,7 @@ export function DownloadVideoPage() {
         await offerRuntime()
       }
     } catch {
-      setAnalysis({ ok: false, error: { code: 'unknown', args: {} } })
-      setSelectedId(null)
+      updateSession({ analysis: { ok: false, error: { code: 'unknown', args: {} } }, selectedId: null })
     } finally {
       setChecking(false)
     }
@@ -125,8 +128,7 @@ export function DownloadVideoPage() {
       const status = await api.get_js_runtime()
       setRuntime({ phase: 'asking', downloadBytes: status.downloadBytes })
     } catch (rejection) {
-      setAnalysis({ ok: false, error: rejectionError(rejection) })
-      setSelectedId(null)
+      updateSession({ analysis: { ok: false, error: rejectionError(rejection) }, selectedId: null })
     }
   }
 
@@ -160,9 +162,7 @@ export function DownloadVideoPage() {
   }
 
   function changeLink(value: string): void {
-    setUrl(value)
-    setAnalysis(null)
-    setSelectedId(null)
+    updateSession({ url: value, analysis: null, selectedId: null })
     setRuntime(null)
     setRuntimeDismissed(false)
   }
@@ -183,7 +183,7 @@ export function DownloadVideoPage() {
       if (!text) {
         return
       }
-      setUrl(text.trim())
+      updateSession({ url: text.trim() })
       await analyse(text)
     } catch {
       // The clipboard can be refused; typing the link still works.
@@ -282,7 +282,7 @@ export function DownloadVideoPage() {
                       name="quality"
                       value={quality.id}
                       checked={checked}
-                      onChange={() => setSelectedId(quality.id)}
+                      onChange={() => updateSession({ selectedId: quality.id })}
                       className="sr-only"
                     />
                     <span
@@ -328,7 +328,7 @@ export function DownloadVideoPage() {
 
           <OutputRow
             outputFolder={outputFolder}
-            onChoose={setOutputFolder}
+            onChoose={(folder) => updateSession({ outputFolder: folder })}
             emptyLabel={t('download-saved')}
           />
 

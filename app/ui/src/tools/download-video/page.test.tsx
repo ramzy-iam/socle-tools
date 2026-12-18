@@ -167,6 +167,36 @@ describe('criterion DL-04: download the audio only', () => {
     expect(input.options).toEqual({ quality: 'audio-only' })
   })
 
+  it('DL-04: an audio download is in the Queue and the screen finds it again after leaving', async () => {
+    mockStartJob()
+    mockAnalysis([
+      { id: '1080', height: 1080, format: 'mp4', sizeBytes: 310_000_000 },
+      { id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 },
+    ])
+    const { router } = await openDownload()
+    submitLink(LINK)
+    await screen.findByText('How to build a stone wall that lasts')
+    fireEvent.click(screen.getByRole('radio', { name: /^Audio only/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download audio · 5 MB' }))
+    await screen.findByRole('progressbar', { name: 'Download video progress' })
+
+    await act(async () => {
+      await router.navigate({ to: '/queue' })
+    })
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+
+    await act(async () => {
+      await router.navigate({
+        to: '/tools/$categoryId/$toolId',
+        params: { categoryId: 'video', toolId: 'download-video' },
+      })
+    })
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'Download video progress' })).toBeTruthy()
+    expect((screen.getByRole('radio', { name: /^Audio only/ }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('textbox', { name: 'Video link' }) as HTMLInputElement).value).toBe(LINK)
+  })
+
   it('DL-04 criterion 2: a link without video offers only Audio only, selected', async () => {
     mockAnalysis(
       [{ id: 'audio-only', height: null, format: 'mp3', sizeBytes: 5_000_000 }],
