@@ -136,7 +136,7 @@ export function QueueScreen() {
                   {t('queue-section-progress')}
                 </h2>
               </div>
-              <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">{rows(active)}</ul>
+              <ul className={JOB_LIST}>{rows(active)}</ul>
             </section>
           ) : null}
 
@@ -152,7 +152,7 @@ export function QueueScreen() {
                   </Button>
                 ) : null}
               </div>
-              <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">{rows(finished)}</ul>
+              <ul className={JOB_LIST}>{rows(finished)}</ul>
             </section>
           ) : null}
         </div>
@@ -160,6 +160,11 @@ export function QueueScreen() {
     </Page>
   )
 }
+
+// Every row shares these columns (subgrid): the inset, the tile, the title, the state, the actions and
+// the end inset. State and actions take the width of their content, so longer languages never overlap.
+const JOB_LIST =
+  'grid grid-cols-[4px_36px_minmax(0,1fr)_auto_auto_0px] gap-x-4 overflow-hidden rounded-xl bg-surface ring-1 ring-border'
 
 // Rust rejects with a bare error code; the row translates it with Fluent.
 function rejectedError(rejection: unknown): EngineError {

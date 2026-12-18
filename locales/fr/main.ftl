@@ -578,10 +578,7 @@ queue-time-left = { $count ->
   }
 queue-progress = { $percent }%
 queue-progress-label = Progression de { $tool }
-queue-outputs = { $count ->
-    [one] 1 résultat
-   *[other] { $count } résultats
-  }
+queue-size-gain = −{ $percent } %
 error-file-unreadable = Socle Tools n'a pas pu lire { $name }. Vérifiez que le fichier s'ouvre toujours, puis réessayez.
 error-path-not-local = { $name } désigne un périphérique, pas un fichier dans un dossier. Choisissez un fichier dans un dossier, puis réessayez.
 error-file-not-regular = { $name } n'est pas un fichier que Socle Tools peut traiter. Choisissez un fichier plutôt qu'un dossier ou un périphérique.

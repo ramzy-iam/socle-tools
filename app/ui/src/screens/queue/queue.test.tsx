@@ -194,7 +194,7 @@ describe('criterion JOB-01: follow every job in the queue', () => {
     expect(screen.getByText('report.pdf')).toBeTruthy()
     expect(screen.getByText('IMG_0001.HEIC')).toBeTruthy()
     expect(screen.getByText('Convert images')).toBeTruthy()
-    expect(screen.getByText('Queued')).toBeTruthy()
+    expect(screen.getByText('Waiting')).toBeTruthy()
   })
 })
 
@@ -352,8 +352,9 @@ describe('criterion JOB-03: find the result of a job', () => {
       }),
     ])
 
-    expect(screen.getByText('7 results')).toBeTruthy()
     expect(screen.getByText('report-page-01.pdf')).toBeTruthy()
+    expect(screen.queryByText('report-page-07.pdf')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'and 4 more' }))
     expect(screen.getByText('report-page-07.pdf')).toBeTruthy()
     expect(screen.queryByText(/→/)).toBeNull()
 
@@ -493,20 +494,20 @@ describe('criterion JOB-05: understand an error and what to do', () => {
     expect(screen.getByText(/Code: file-damaged/)).toBeTruthy()
   })
 
-  it('FEED-04: a failed job report opens a prefilled issue with the error code', async () => {
+  it('FEED-04: an unexpected failure offers a report that opens a prefilled issue with the error code', async () => {
     const open = vi.spyOn(api, 'open_external').mockResolvedValue(undefined)
     await showQueue([
       job({
         id: 'report',
         toolId: 'merge-pdf',
         state: 'failed',
-        error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+        error: { code: 'job-failed', args: {} },
         items: [
           item({
             path: '/docs/contract.pdf',
             state: 'failed',
             progress: null,
-            error: { code: 'pdf-encrypted', args: { name: 'contract.pdf' } },
+            error: { code: 'job-failed', args: {} },
           }),
         ],
       }),
@@ -521,7 +522,7 @@ describe('criterion JOB-05: understand an error and what to do', () => {
     expect(reportUrl).toContain('/issues/new?template=bug_report.yml')
     expect(reportUrl).toContain('version=0.1.0')
     expect(reportUrl).toContain(`system=${encodeURIComponent('windows x86_64')}`)
-    expect(reportUrl).toContain('error=pdf-encrypted')
+    expect(reportUrl).toContain('error=job-failed')
     // The report carries the error code, never the file name or path.
     expect(reportUrl).not.toContain('contract.pdf')
     expect(reportUrl).not.toContain('/docs')
@@ -569,7 +570,7 @@ describe('criterion JOB-06: process a batch where some files fail', () => {
 
     expect(screen.getByText('and 19 more')).toBeTruthy()
     expect(screen.getByText('2 of 20 skipped')).toBeTruthy()
-    expect(screen.getByText('18 results')).toBeTruthy()
+    expect(screen.getByText('and 15 more')).toBeTruthy()
 
     const body = openBatch()
     expect(within(body).getByText(/IMG_4031.HEIC seems damaged/)).toBeTruthy()
@@ -687,7 +688,7 @@ describe('JOB-10 one simple queue for every tool', () => {
     expect(name.parentElement?.className).toContain('whitespace-nowrap')
   })
 
-  it('JOB-10 criterion 3: Done is plain, only problems are coloured, and a second line appears only for a problem, the progress or a size gain', async () => {
+  it('JOB-10 criterion 3: Done is plain, only problems and the size gained are coloured, and a failure explains itself under the row', async () => {
     await showQueue([
       job({
         id: 'compressed',
@@ -733,15 +734,15 @@ describe('JOB-10 one simple queue for every tool', () => {
       }),
     ])
 
-    const gain = screen.getByText('4.2 MB → 1.1 MB')
+    expect(screen.getByText('4.2 MB → 1.1 MB').className).toContain('text-muted-foreground')
+    const gain = screen.getByText('−74%')
     expect(gain.className).toContain('text-success-text')
-    expect(gain.parentElement?.children).toHaveLength(2)
 
     const failed = screen.getByText('Failed')
     expect(failed.className).toContain('text-destructive-text')
     const problem = screen.getByText(/contract.pdf is protected by a password/)
-    expect(problem.className).toContain('text-destructive-text')
-    expect(problem.parentElement?.children).toHaveLength(2)
+    expect(problem.className).toContain('text-foreground')
+    expect(problem.className).not.toContain('text-destructive-text')
 
     const plainRow = screen.getByText('Split PDF').closest('li') as HTMLElement
     const done = within(plainRow).getByText('Done')
@@ -1185,5 +1186,145 @@ describe('NO-MCP: AI assistants are not part of the app', () => {
     expect(within(row).queryByText('Assistant')).toBeNull()
     expect(within(row).getByText('IMG_5101.HEIC')).toBeTruthy()
     expect(within(row).getByRole('button', { name: 'Cancel' })).toBeTruthy()
+  })
+})
+
+describe('JOB-14 read the queue at a glance', () => {
+  function rowOf(toolName: string): HTMLElement {
+    return screen.getByText(toolName).closest('li') as HTMLElement
+  }
+
+  function failedJob(id: string, toolId: string, code: string): Job {
+    const error = { code, args: { name: 'report.pdf' } }
+    return job({
+      id,
+      toolId,
+      state: 'failed',
+      error,
+      items: [item({ path: '/docs/report.pdf', state: 'failed', progress: null, error })],
+    })
+  }
+
+  it('JOB-14 criterion 1: the tool name leads, and state and actions sit in content-sized columns shared by every row', async () => {
+    await showQueue([
+      job({
+        id: 'done',
+        toolId: 'split-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/annual.pdf',
+            state: 'done',
+            progress: 100,
+            output: '/docs/annual-page-01.pdf',
+          }),
+        ],
+      }),
+    ])
+
+    const row = rowOf('Split PDF')
+    expect(row.className).toContain('grid-cols-subgrid')
+    const list = row.parentElement as HTMLElement
+    expect(list.className).toContain('grid-cols-[4px_36px_minmax(0,1fr)_auto_auto_0px]')
+    expect(screen.getByText('Split PDF').className).toContain('text-[length:var(--text-md)]')
+    // No fixed width anywhere in the row: "Afficher dans le dossier" must fit as well as "Show in folder".
+    expect(row.querySelector('[class*="w-44"]')).toBeNull()
+    expect(within(row).getByRole('button', { name: 'Show in folder' })).toBeTruthy()
+  })
+
+  it('JOB-14 criterion 2: each state has an icon; Done keeps normal text with a green check, Waiting and Cancelled are grey, a running job is Pine', async () => {
+    await showQueue([
+      job({
+        id: 'running',
+        toolId: 'compress-pdf',
+        items: [item({ path: '/docs/report.pdf', state: 'running', progress: 40 })],
+      }),
+      job({
+        id: 'waiting',
+        toolId: 'convert-images',
+        state: 'queued',
+        items: [item({ path: '/photos/IMG_0001.HEIC', state: 'queued' })],
+      }),
+      job({
+        id: 'done',
+        toolId: 'split-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/annual.pdf',
+            state: 'done',
+            progress: 100,
+            output: '/docs/annual-page-01.pdf',
+          }),
+        ],
+      }),
+      job({
+        id: 'cancelled',
+        toolId: 'merge-pdf',
+        state: 'cancelled',
+        items: [item({ path: '/docs/a.pdf', state: 'cancelled', progress: null })],
+      }),
+    ])
+
+    const done = within(rowOf('Split PDF')).getByText('Done')
+    expect(done.className).toContain('text-foreground')
+    expect(done.querySelector('svg')?.getAttribute('class')).toContain('text-success')
+
+    for (const label of ['Waiting', 'Cancelled']) {
+      const state = screen.getByText(label)
+      expect(state.className).toContain('text-muted-foreground')
+      expect(state.querySelector('svg')).toBeTruthy()
+    }
+
+    const runningTile = rowOf('Compress PDF').firstElementChild as HTMLElement
+    expect(runningTile.className).toContain('bg-primary-soft')
+    const doneTile = rowOf('Split PDF').firstElementChild as HTMLElement
+    expect(doneTile.className).not.toContain('bg-primary-soft')
+  })
+
+  it('JOB-14 criterion 3: a known error shows its fix with Retry and Details, and only an unexpected one offers a report', async () => {
+    await showQueue([
+      failedJob('known', 'merge-pdf', 'pdf-encrypted'),
+      failedJob('unexpected', 'compress-pdf', 'job-failed'),
+    ])
+
+    const known = rowOf('Merge PDF')
+    expect(within(known).getByText(/report.pdf is protected by a password/)).toBeTruthy()
+    expect(within(known).getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(within(known).getByText('Details')).toBeTruthy()
+    expect(within(known).queryByRole('button', { name: 'Report this problem' })).toBeNull()
+
+    const unexpected = rowOf('Compress PDF')
+    expect(within(unexpected).getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(within(unexpected).getByRole('button', { name: 'Report this problem' })).toBeTruthy()
+  })
+
+  it('JOB-14 criterion 4: a job that produced 12 files lists 3, then "and 9 more"', async () => {
+    const pages = Array.from({ length: 12 }, (_, index) => ({
+      path: `/docs/report/report-page-${String(index + 1).padStart(2, '0')}.pdf`,
+      size: 1_000,
+      keptOriginal: false,
+    }))
+    await showQueue([
+      job({
+        id: 'split',
+        toolId: 'split-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/report.pdf',
+            state: 'done',
+            progress: 100,
+            output: pages[0].path,
+            outputs: pages,
+            outputSize: 12_000,
+          }),
+        ],
+      }),
+    ])
+
+    expect(screen.getByText('report-page-03.pdf')).toBeTruthy()
+    expect(screen.queryByText('report-page-04.pdf')).toBeNull()
+    expect(screen.getByRole('button', { name: 'and 9 more' })).toBeTruthy()
   })
 })

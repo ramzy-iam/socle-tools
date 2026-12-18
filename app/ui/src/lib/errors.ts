@@ -66,6 +66,20 @@ export function errorMessageKey(code: string): string {
   return isErrorCode(code) ? `error-${code}` : 'error-unknown'
 }
 
+// Failures the user cannot fix or explain from the message: a report helps us find them (JOB-05).
+// A site that changed often shows as a failed download, so that one is reported too.
+const UNEXPECTED_ERROR_CODES: readonly ErrorCode[] = [
+  'job-failed',
+  'operation-panicked',
+  'tool-missing',
+  'component-damaged',
+  'download-failed',
+]
+
+export function isUnexpectedError(code: string): boolean {
+  return !isErrorCode(code) || UNEXPECTED_ERROR_CODES.includes(code)
+}
+
 function isErrorCode(code: string): code is ErrorCode {
   return (ERROR_CODES as readonly string[]).includes(code)
 }

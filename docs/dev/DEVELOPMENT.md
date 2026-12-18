@@ -160,6 +160,8 @@ The principles are in `AGENTS.md` (Writing code); this section holds the concret
 - Texts: every visible string is a Fluent key in `locales/en/main.ftl` and `locales/fr/main.ftl`. Keys are kebab case, prefixed by area: `home-title`, `tool-pdf-compress-title`, `error-pdf-encrypted`.
 - Colours, sizes and radii come from the tokens in `app/ui/src/styles/`, through Tailwind classes or CSS variables.
 - Logical CSS properties (`ms-2`, `margin-inline-start`), never left or right, so right-to-left languages work.
+- No fixed width on anything that holds text: columns and buttons take the width of their content, so longer languages (French, German) never overlap.
+- Long text: a file or video name is cut in the middle with its extension kept, and shows in full on hover; a button or state label is never cut (when space runs out, the button becomes an icon with a tooltip and an accessible name); a message wraps.
 - Icons from Lucide, imported one by one.
 - The interface starts from `docs/dev/prototype.html`; when a screen may differ from it is set in `AGENTS.md` (Keeping things aligned).
 
