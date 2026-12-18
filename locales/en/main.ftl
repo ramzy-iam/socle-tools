@@ -206,6 +206,7 @@ job-done = { $count ->
     [one] Done. { $count } file saved
    *[other] Done. { $count } files saved
   }
+job-status-dismiss = Close
 job-cancelled = Cancelled. Nothing was written.
 job-failed-title = This job stopped
 job-announce-progress = { $tool }: { $progress }%

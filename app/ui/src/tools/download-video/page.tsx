@@ -114,7 +114,7 @@ export function DownloadVideoPage() {
     // A new link replaces what the last one showed, an error included, before it is read.
     const request = ++latestAnalysis.current
     const isLatest = () => request === latestAnalysis.current
-    updateSession({ analysis: null, selectedId: null })
+    updateSession({ analysis: null, selectedId: null, jobId: null })
     setChecking(true)
     setShowReminder(false)
     setRuntime(null)
@@ -188,7 +188,7 @@ export function DownloadVideoPage() {
     // A link being read no longer matters once the field changes.
     latestAnalysis.current += 1
     setChecking(false)
-    updateSession({ url: value, analysis: null, selectedId: null })
+    updateSession({ url: value, analysis: null, selectedId: null, jobId: null })
     setRuntime(null)
     setRuntimeDismissed(false)
   }
@@ -404,7 +404,11 @@ export function DownloadVideoPage() {
             emptyLabel={t('download-saved')}
           />
 
-          <JobStatus job={download.job} onCancel={() => void download.cancel()} />
+          <JobStatus
+            job={download.job}
+            onCancel={() => void download.cancel()}
+            onDismiss={download.dismiss}
+          />
 
           <div className="flex items-center gap-3 pt-1">
             <span className="flex-1" />

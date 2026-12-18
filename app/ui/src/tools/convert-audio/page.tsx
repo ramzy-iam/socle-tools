@@ -59,7 +59,7 @@ export function ConvertAudioPage() {
             <p className="text-sm text-muted-foreground">{t('convert-audio-lossless-note')}</p>
           ) : null}
           <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
             disabled={supported === 0 || tool.running}

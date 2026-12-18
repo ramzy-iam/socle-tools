@@ -101,6 +101,10 @@ export function useToolJob(
     [outputFolder, supported, toolId],
   )
 
+  const dismiss = useCallback(() => {
+    setJobId(null)
+  }, [])
+
   const cancel = useCallback(async () => {
     if (!jobId) {
       return
@@ -121,5 +125,6 @@ export function useToolJob(
     moveFile,
     start,
     cancel,
+    dismiss,
   }
 }

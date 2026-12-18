@@ -34,6 +34,10 @@ export function useDownloadJob() {
     [],
   )
 
+  const dismiss = useCallback(() => {
+    useDownloadSession.getState().update({ jobId: null })
+  }, [])
+
   const cancel = useCallback(async () => {
     if (!jobId) {
       return
@@ -47,5 +51,6 @@ export function useDownloadJob() {
     running: job?.state === 'queued' || job?.state === 'running',
     start,
     cancel,
+    dismiss,
   }
 }
