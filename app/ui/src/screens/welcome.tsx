@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Check, RotateCcw, ShieldCheck, WifiOff, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { Check, ShieldCheck, WifiOff, type LucideIcon } from 'lucide-react'
 import motionDark from '@/assets/brand/animated-on-dark.svg'
 import motionLight from '@/assets/brand/animated-on-light.svg'
 import symbolColour from '@/assets/brand/socle-symbol-colour.svg'
@@ -23,7 +22,6 @@ export function WelcomeScreen() {
   const saveError = useSettingsStore((state) => state.saveError)
   const resolvedTheme = useResolvedTheme()
   const reducedMotion = usePrefersReducedMotion()
-  const [replay, setReplay] = useState(0)
 
   const dark = resolvedTheme === 'dark'
   const lockup = dark ? lockupReversed : lockupColour
@@ -46,23 +44,10 @@ export function WelcomeScreen() {
           />
         ) : (
           <img
-            key={replay}
             src={animation}
             alt={t('welcome-animation-alt')}
             className="w-[min(78%,420px)] drop-shadow-[0_24px_40px_color-mix(in_srgb,var(--pine-950)_18%,transparent)]"
           />
-        )}
-        {reducedMotion ? null : (
-          <button
-            type="button"
-            onClick={() => {
-              setReplay((value) => value + 1)
-            }}
-            className="absolute start-4 bottom-4 inline-flex h-[30px] items-center gap-1.5 rounded-full bg-pine-50/70 px-3 text-xs font-semibold text-pine-800 backdrop-blur-[6px] hover:bg-pine-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:bg-pine-100/10 dark:text-pine-50 dark:hover:bg-pine-100/20"
-          >
-            <RotateCcw className="size-3.5" aria-hidden />
-            {t('welcome-replay')}
-          </button>
         )}
       </div>
 

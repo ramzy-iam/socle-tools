@@ -419,7 +419,6 @@ welcome-promise-originals = Originals are never changed
 welcome-promise-offline = Works offline, no account
 welcome-get-started = Get started
 welcome-drop-hint = or drop files anywhere
-welcome-replay = Replay
 welcome-animation-alt = The Socle mark: the block falls and the pink cornerstone rises to hold it
 language-trigger = Language: { $language }
 language-menu = Language

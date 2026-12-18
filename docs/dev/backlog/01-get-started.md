@@ -39,7 +39,7 @@ Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-08
 
 As a new user, I see a short welcome on first launch, so that I understand what the app does and that my files stay on my computer.
 
-- Given a first launch, when the app opens, then the welcome screen plays the Socle animation once on the brand panel (the gradient is used on this screen only), with a Replay button, and shows the Socle Tools lockup, one sentence on what the app does and three promises: files never leave the computer, originals are never changed, works offline with no account.
+- Given a first launch, when the splash has played, then the welcome screen plays the Socle animation once on the brand panel (the gradient is used on this screen only), without a Replay button, and shows the Socle Tools lockup, one sentence on what the app does and three promises: files never leave the computer, originals are never changed, works offline with no account.
 - Given the welcome screen, when I look for the language, then a language menu sits in its top-right corner, before anything else needs reading.
 - Given the welcome screen, when I want a light or dark look, then a light/dark switch next to the language menu changes the theme at once and saves it.
 - Given the welcome screen, when I click "Get started" or drop files, then I reach Home (or the tools for those files) and the welcome does not appear again.
@@ -138,10 +138,10 @@ Refs: PLAN §5 · ARCHITECTURE §7.2, §12
 ### START-11 See a splash screen when the app opens
 Release: 0.1 · Persona: everyone · Status: done · Depends on: START-02
 
-As a user, I see a short splash while the app opens, from the second launch on, so that the start feels calm and I know it is loading.
+As a user, I see a short splash every time the app opens, the first time included, so that the start feels calm and I know it is loading.
 
-- Given the welcome was closed once with "Get started", when the app starts again, then it opens on the splash, not the welcome: the animated logo in the centre, on a blueprint grid with corner marks, in the light or dark theme.
-- Given the splash, when about 2.8 s have passed, then it fades out to Home; if the app is still loading, it waits on the last frame; it cannot be skipped.
+- Given any launch, the first included, when the app starts, then it opens on the splash: the animated logo in the centre, on a blueprint grid with corner marks, in the light or dark theme.
+- Given the splash, when about 2.8 s have passed, then it fades out to Home, or to the welcome screen on the first launch; if the app is still loading, it waits on the last frame; it cannot be skipped.
 - Given reduced motion, when the splash shows, then the logo appears without animation.
 
 Refs: PLAN §5 · ARCHITECTURE §7.2 · prototype: Splash

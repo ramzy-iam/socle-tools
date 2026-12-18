@@ -119,7 +119,8 @@ A module installs the first time the user opens the matching feature. The featur
 
 What every feature relies on, delivered in 0.1:
 
-- **Welcome** (first launch only): the Socle animation on the brand panel, what the app does, three promises, the language in the top-right corner.
+- **Splash** (every launch, the first included): the animated logo for about 2.8 s, then Home, or Welcome on the first launch.
+- **Welcome** (first launch only, after the splash): the Socle animation, played once on the brand panel, what the app does, three promises, the language in the top-right corner.
 - **Home**: one place to start: a drop zone and a "What do you want to do?" field that understands everyday words, four common tasks as shortcuts, and "Browse all tools". Dropping files suggests the tools that fit their type. Every tool is also in the sidebar, by category.
 - **Navigation**: a collapsible sidebar (Home, Queue, the tool categories, Settings), a Back button on tool screens that names where it returns, and the command palette (Ctrl/Cmd+K).
 - **Tool screen**: the files, a few clear options with sensible defaults, the output folder, one action button.

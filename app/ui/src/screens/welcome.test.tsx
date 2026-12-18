@@ -63,7 +63,7 @@ function recordAddedText(): { text: string[]; observer: MutationObserver } {
 }
 
 describe('criterion 1: a first launch plays the Socle animation and shows the lockup, one sentence and three promises', () => {
-  it('shows the animation with a Replay button, the lockup, one sentence and the three promises', async () => {
+  it('shows the animation without a Replay button, the lockup, one sentence and the three promises', async () => {
     resetStores({ welcomeSeen: false })
     renderApp('/')
 
@@ -86,9 +86,7 @@ describe('criterion 1: a first launch plays the Socle animation and shows the lo
     const animation = screen.getByRole('img', { name: ANIMATION })
     expect(animation.getAttribute('src')).toContain('animated-on-light')
 
-    const replay = screen.getByRole('button', { name: 'Replay' })
-    fireEvent.click(replay)
-    expect(screen.getByRole('img', { name: ANIMATION })).not.toBe(animation)
+    expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull()
   })
 
   it('plays the animation once, in both the light and dark versions', () => {

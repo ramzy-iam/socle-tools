@@ -19,7 +19,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('START-11 criterion 1: from the second launch the app opens on the splash', () => {
+describe('START-11 criterion 1: every launch, the first included, opens on the splash', () => {
   it('START-11 criterion 1: shows the animated logo, not the welcome, once the welcome was closed', async () => {
     startLaunch({ welcomeSeen: true })
     renderApp('/')
@@ -39,10 +39,17 @@ describe('START-11 criterion 1: from the second launch the app opens on the spla
     expect(logo.getAttribute('src')).toContain('animated-tools-on-dark')
   })
 
-  it('START-11 criterion 1: opens on the welcome, with no splash, on the first launch and after Get started', async () => {
+  it('START-11 criterion 1: on the first launch plays the splash, then the welcome, then Home after Get started', async () => {
     startLaunch({ welcomeSeen: false })
     renderApp('/')
 
+    const logo = await screen.findByRole('img', { name: 'Socle Tools' })
+    expect(logo.getAttribute('src')).toContain('animated-tools-on-light')
+    expect(screen.queryByRole('heading', { name: 'Everyday files, done on your computer.' })).toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(3100)
+    })
     expect(
       await screen.findByRole('heading', { name: 'Everyday files, done on your computer.' }),
     ).toBeTruthy()

@@ -41,9 +41,9 @@ export function AppShell() {
 
   useEffect(() => {
     if (hydrated) {
-      useSplashStore.getState().begin(welcomeSeen)
+      useSplashStore.getState().begin()
     }
-  }, [hydrated, welcomeSeen])
+  }, [hydrated])
 
   useEffect(() => {
     pathnameRef.current = pathname
