@@ -54,7 +54,7 @@ tool-resize-images-description = Par largeur, hauteur ou pourcentage
 tool-convert-video-name = Convertir une vidéo
 tool-convert-video-description = MP4, MOV, MKV, AVI, WEBM
 tool-compress-video-name = Compresser une vidéo
-tool-compress-video-description = WhatsApp, Discord, e-mail
+tool-compress-video-description = Pour un message, un e-mail ou une taille visée
 tool-extract-audio-name = Extraire l'audio
 tool-extract-audio-description = MP3, M4A ou WAV
 tool-download-video-name = Télécharger un média
@@ -102,14 +102,15 @@ format-wav = WAV
 convert-video-action = Convertir la vidéo
 
 compress-video-preset = Préréglage
-compress-video-whatsapp = WhatsApp
-compress-video-whatsapp-detail = 720p, bonne qualité
-compress-video-discord = Discord
-compress-video-discord-detail = 10 Mo maximum
-compress-video-email = E-mail
-compress-video-email-detail = 20 Mo maximum
-compress-video-smaller = Plus léger
-compress-video-smaller-detail = Même définition, plus léger
+compress-video-message = Pour un message
+compress-video-message-detail = Jusqu'à 720p · WhatsApp, Telegram, Signal, Messenger
+compress-video-email = Pour un e-mail
+compress-video-email-detail = 18 Mo maximum · Gmail, Outlook
+compress-video-size = Taille visée
+compress-video-size-detail = Jusqu'à 720p · Discord, la limite d'un formulaire
+compress-video-size-label = Taille en Mo
+compress-video-lighter = Plus léger, même résolution
+compress-video-lighter-detail = Garde la définition
 compress-video-action = Compresser la vidéo
 
 extract-audio-format = Format
@@ -164,7 +165,7 @@ duration-minutes-seconds = { $minutes } min { $seconds } s
 
 ## MEDIA-02
 
-error-video-too-long-for-preset = { $name } est trop longue pour atteindre cette taille avec une qualité suffisante. Raccourcissez-la d'abord, ou choisissez « Plus léger ».
+error-video-too-long-for-preset = { $name } est trop longue pour atteindre cette taille avec une qualité suffisante. Raccourcissez-la d'abord, ou choisissez « Plus léger, même résolution ».
 
 ## IMG-01
 
@@ -337,7 +338,7 @@ home-results-label = Outils correspondants
 home-common-tasks = Tâches courantes
 home-shortcut-compress-pdf = Rendre un PDF plus léger
 home-shortcut-convert-images = Photos d'iPhone en JPG
-home-shortcut-compress-video = Une vidéo pour WhatsApp
+home-shortcut-compress-video = Vidéo pour un message
 home-shortcut-download-video = Enregistrer une vidéo ou un son depuis un lien
 home-looking-for = Vous cherchez autre chose ?
 home-browse-all = Parcourir tous les outils
@@ -369,7 +370,7 @@ tool-convert-images-keywords = heic iphone jpg png webp avif photo convertir
 tool-compress-images-keywords = plus léger réduire photo compresser
 tool-resize-images-keywords = largeur hauteur pixels pourcentage redimensionner
 tool-convert-video-keywords = mp4 mov mkv avi webm lire appareil convertir
-tool-compress-video-keywords = plus léger whatsapp discord e-mail taille compresser
+tool-compress-video-keywords = plus léger whatsapp telegram signal messenger discord gmail outlook e-mail mail taille compresser
 tool-extract-audio-keywords = mp3 son musique audio extraire
 tool-download-video-keywords = lien youtube tiktok instagram soundcloud enregistrer vidéo audio son musique mp3 podcast télécharger média
 

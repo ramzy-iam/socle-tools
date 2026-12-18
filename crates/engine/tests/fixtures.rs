@@ -227,7 +227,7 @@ async fn video_operations_run_on_the_video_fixtures_and_leave_them_unchanged() {
         (
             "video_compress",
             Box::new(VideoCompress),
-            json!({ "preset": "smaller" }),
+            json!({ "preset": "lighter" }),
         ),
     ] {
         let queue = queue(vec![operation], &Recorder::default());

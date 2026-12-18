@@ -25,22 +25,22 @@ fn queue(recorder: &Recorder) -> Queue {
     Queue::new(Arc::new(registry), recorder.sink())
 }
 
-async fn submit(queue: &Queue, path: &Path, preset: &str) -> String {
+async fn submit(queue: &Queue, path: &Path, options: serde_json::Value) -> String {
     queue
         .submit(
             "video_compress",
             JobOrigin::User,
             vec![path.to_path_buf()],
-            json!({ "preset": preset }),
+            options,
             None,
         )
         .await
         .unwrap()
 }
 
-async fn compress(path: &Path, preset: &str) -> Job {
+async fn compress(path: &Path, options: serde_json::Value) -> Job {
     let queue = queue(&Recorder::default());
-    let job_id = submit(&queue, path, preset).await;
+    let job_id = submit(&queue, path, options).await;
     wait_for_end(&queue, &job_id).await
 }
 
@@ -62,19 +62,19 @@ fn percents(recorder: &Recorder) -> Vec<u8> {
 }
 
 #[tokio::test]
-async fn discord_gives_at_most_10_mb_at_720p_in_two_passes() {
+async fn email_gives_at_most_14_mb_at_720p_in_two_passes() {
     let folder = tempfile::tempdir().unwrap();
     let mov = phone_mov(folder.path(), 1920, 1080, 10, 6);
     let recorder = Recorder::default();
     let queue = queue(&recorder);
 
-    let job_id = submit(&queue, &mov, "discord").await;
+    let job_id = submit(&queue, &mov, json!({ "preset": "email" })).await;
     let job = wait_for_end(&queue, &job_id).await;
 
     let output = output_path(&job);
     assert_eq!(output, folder.path().join("IMG_0001-compressed.mp4"));
     let size = fs::metadata(output).unwrap().len();
-    assert!(size <= 10 * 1024 * 1024, "output is {size} bytes");
+    assert!(size <= 18_000_000, "output is {size} bytes");
     let converted = probe(output);
     assert_eq!(converted.video, ["h264"]);
     assert_eq!(converted.audio, ["aac"]);
@@ -92,28 +92,28 @@ async fn discord_gives_at_most_10_mb_at_720p_in_two_passes() {
 }
 
 #[tokio::test]
-async fn email_gives_at_most_20_mb() {
+async fn size_gives_at_most_5_mb_at_720p_in_two_passes() {
     let folder = tempfile::tempdir().unwrap();
     let mov = phone_mov(folder.path(), 1920, 1080, 10, 6);
 
-    let job = compress(&mov, "email").await;
+    let job = compress(&mov, json!({ "preset": "size", "size_mb": 5 })).await;
 
     let output = output_path(&job);
     assert_eq!(output, folder.path().join("IMG_0001-compressed.mp4"));
     let size = fs::metadata(output).unwrap().len();
-    assert!(size <= 20 * 1024 * 1024, "output is {size} bytes");
+    assert!(size <= 5_000_000, "output is {size} bytes");
     let converted = probe(output);
     assert!(converted.height <= 720, "height is {}", converted.height);
 }
 
 #[tokio::test]
-async fn a_video_too_long_for_the_preset_gives_a_warning_to_trim_first() {
+async fn a_video_too_long_for_an_email_gives_a_warning_to_trim_first() {
     let folder = tempfile::tempdir().unwrap();
-    // Six minutes at one frame per second: long enough that a 10 MB target falls below the
-    // watchable floor, but quick to make because it has few frames.
-    let mov = phone_mov(folder.path(), 320, 180, 1, 360);
+    // Twelve minutes at one frame per second: long enough that an 18 MB target falls below the
+    // watchable floor (about 9.5 minutes), but quick to make because it has few frames.
+    let mov = phone_mov(folder.path(), 320, 180, 1, 720);
 
-    let job = compress(&mov, "discord").await;
+    let job = compress(&mov, json!({ "preset": "email" })).await;
 
     assert_eq!(job.state, JobState::Failed);
     let ItemState::Failed { error } = &job.items[0].state else {
@@ -129,13 +129,19 @@ async fn each_preset_builds_its_arguments_and_makes_a_valid_file() {
     let folder = tempfile::tempdir().unwrap();
     let mov = phone_mov(folder.path(), 640, 360, 30, 2);
 
-    for preset in ["whatsapp", "discord", "email", "smaller"] {
-        let job = compress(&mov, preset).await;
+    let cases = [
+        ("message", json!({ "preset": "message" })),
+        ("email", json!({ "preset": "email" })),
+        ("size", json!({ "preset": "size", "size_mb": 10 })),
+        ("lighter", json!({ "preset": "lighter" })),
+    ];
+    for (label, options) in cases {
+        let job = compress(&mov, options).await;
 
         let output = output_path(&job);
         let converted = probe(output);
-        assert_eq!(converted.video, ["h264"], "{preset}");
-        assert_eq!(converted.audio, ["aac"], "{preset}");
+        assert_eq!(converted.video, ["h264"], "{label}");
+        assert_eq!(converted.audio, ["aac"], "{label}");
     }
 }
 

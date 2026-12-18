@@ -41,6 +41,20 @@ export const events = {
   js_runtime_progress: (handler: (payload: JsRuntimeProgress) => void) => listen<JsRuntimeProgress>('js-runtime-progress', (event) => handler(event.payload)),
 };
 
+export const optionDefaults = {
+  ConvertOptions: {"format":"jpg","quality":85,"background":"#ffffff","keep_metadata":false},
+  CompressOptions: {"level":"recommended","lossy_png":false,"keep_metadata":false},
+  ResizeOptions: {"mode":"longest-side","value":1920,"do_not_enlarge":true,"format":null,"quality":85},
+  ImagesToPdfOptions: {"page_size":"a4","margin_mm":10},
+  MergeOptions: {"bookmarks":true},
+  PdfCompressOptions: {"level":"recommended"},
+  PdfToImagesOptions: {"format":"png","dpi":150,"quality":85},
+  MediaConvertOptions: {"format":"mp4"},
+  ExtractAudioOptions: {"format":"mp3"},
+  VideoCompressOptions: {"preset":"message","size_mb":10},
+  MediaDownloadOptions: {"quality":"best-1080"},
+} as const;
+
 export type AudioFormat = "mp3" | "m4a" | "wav";
 
 /**
@@ -328,11 +342,15 @@ export type Theme = "system" | "light" | "dark";
 
 export type ToolInfo = { id: string, accepts: Array<FileKind>, options_schema: unknown, resource: Resource, };
 
-export type VideoCompressOptions = { preset?: VideoPreset, };
+export type VideoCompressOptions = { preset?: VideoPreset, 
+/**
+ * The target size in decimal megabytes, read only by the `size` preset.
+ */
+size_mb?: number, };
 
 export type VideoFormat = "mp4" | "mov" | "mkv" | "avi" | "webm";
 
 /**
- * A ready-made compression recipe for where the video will be sent (ARCHITECTURE §8).
+ * A ready-made compression recipe for what the video is for (ARCHITECTURE §8).
  */
-export type VideoPreset = "whatsapp" | "discord" | "email" | "smaller";
+export type VideoPreset = "message" | "email" | "size" | "lighter";

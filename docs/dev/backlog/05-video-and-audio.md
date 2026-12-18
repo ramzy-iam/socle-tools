@@ -6,7 +6,7 @@ Goal: convert, shrink and cut media for messaging apps, email and the web, with 
 | ID | Story | Release |
 | --- | --- | --- |
 | MEDIA-01 | Convert a video | 0.1 |
-| MEDIA-02 | Compress a video with a preset | 0.1 |
+| MEDIA-02 | Compress a video by what I want to do with it | 0.1 |
 | MEDIA-03 | Extract the audio of a video | 0.1 |
 | MEDIA-04 | Compress a video with my own settings | 0.2 |
 | MEDIA-05 | Trim a video or audio clip | 0.2 |
@@ -25,14 +25,16 @@ As a user, I convert videos to MP4, MOV, MKV, AVI or WEBM, so that they play on 
 
 Refs: PLAN §4 · ARCHITECTURE §8
 
-### MEDIA-02 Compress a video with a preset
+### MEDIA-02 Compress a video by what I want to do with it
 Release: 0.1 · Persona: everyone · Status: done · Depends on: MEDIA-01
 
-As a user, I pick WhatsApp, Discord, Email or Smaller, so that my video fits where I want to send it without settings.
+As a user, I compress a video for a message, an email or a target size, so that it fits where I want to send it without settings.
 
-- Given a 3-minute 1080p video, when I choose Discord, then the result is at most 10 MB, 720p at most, made in two passes.
-- Given Email, when the job ends, then the result is at most 20 MB.
-- Given a video too long to reach the target with watchable quality, when I choose the preset, then a warning suggests trimming first.
+- Given the compress screen, when I open it, then four presets are named by intention — For a message, For an email, Target size and Lighter, same resolution — with platform names only as examples and search words; For a message is the default, from the engine.
+- Given a 3-minute 1080p video, when I choose For an email, then the result is at most 18 MB (under Gmail's 25 MB once sent), 720p at most, made in two passes.
+- Given Target size, when I type a size in MB (1 to 4000, default 10), then the result aims at it in two passes; a video too long for it is still made, at the lowest watchable quality, and may be larger.
+- Given For an email, when a video is too long for 18 MB at watchable quality (about 9.5 minutes), then it is refused with a message suggesting trimming or Lighter, same resolution.
+- Given Lighter, same resolution, when I choose it, then the result keeps the picture size.
 - Given each preset, when tests run, then its arguments match ARCHITECTURE §8 and produce a valid file.
 
 Refs: PLAN §4 · ARCHITECTURE §8
