@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
+import { Download, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import lockup from '@/assets/brand/socle-tools-reversed.svg'
 import symbol from '@/assets/brand/socle-symbol-reversed.svg'
@@ -10,6 +10,7 @@ import { CATEGORIES } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
 import { useFluent } from '@/lib/i18n/context'
 import { shortcutModifier } from '@/lib/shortcuts'
+import { useAppUpdateStore } from '@/lib/stores/app-update'
 import { activeJobCount, useJobsStore } from '@/lib/stores/jobs'
 import { useSettingsStore } from '@/lib/stores/settings'
 
@@ -93,6 +94,10 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
   const jobs = useJobsStore((state) => state.jobs)
   const running = activeJobCount(jobs)
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose
+  const update = useAppUpdateStore((state) => state.update)
+  const dismissedVersion = useAppUpdateStore((state) => state.dismissedVersion)
+  const openUpdateDialog = useAppUpdateStore((state) => state.openDialog)
+  const showUpdate = update !== null && update.version !== dismissedVersion
 
   return (
     <aside
@@ -201,6 +206,25 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
       <div className="flex-1" />
 
       <nav aria-label={t('nav-settings')} className="flex flex-col gap-0.5">
+        {showUpdate ? (
+          <NavTooltip label={t('update-available')} collapsed={collapsed}>
+            <button type="button" onClick={openUpdateDialog} className={navClass(false, collapsed)}>
+              <span className="relative shrink-0">
+                <Download className="size-4" aria-hidden />
+                {collapsed ? (
+                  <span
+                    aria-hidden
+                    className="absolute -top-1 -end-1 size-1.5 rounded-full bg-sidebar-foreground"
+                  />
+                ) : null}
+              </span>
+              <span className={cn('truncate', collapsed && 'sr-only')}>{t('update-available')}</span>
+              {!collapsed ? (
+                <span aria-hidden className="ms-auto size-1.5 rounded-full bg-sidebar-foreground" />
+              ) : null}
+            </button>
+          </NavTooltip>
+        ) : null}
         <NavTooltip label={t('nav-settings')} collapsed={collapsed}>
           <Link
             to="/settings"

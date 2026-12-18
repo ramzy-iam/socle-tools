@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/dom'
 import { describe, expect, it } from 'vitest'
-import type { FileDragEvent, Job, JsRuntimeProgressEvent } from './api'
+import type { AppUpdateProgressEvent, FileDragEvent, Job, JsRuntimeProgressEvent } from './api'
 import { createMockApi } from './mock'
 
 describe('START-04: in a browser the mock turns DOM file drags into file-drag events', () => {
@@ -73,6 +73,41 @@ describe('DL-03: the mock shows the extra component some sites need', () => {
     const installing = cancelling.install_js_runtime()
     await cancelling.cancel_js_runtime_install()
     await expect(installing).rejects.toBe('cancelled')
+  })
+})
+
+describe('UPD-01: the mock simulates an app update', () => {
+  it('checks, streams progress, then installs', async () => {
+    const client = createMockApi()
+    client.simulateAppUpdate({ steps: 2, stepMs: 0 })
+    const progress: AppUpdateProgressEvent[] = []
+    const off = client.subscribe('app-update-progress', (event) => progress.push(event))
+
+    expect(await client.check_app_update()).toEqual({
+      version: '0.2.0',
+      notes: 'Faster PDF compression and a clearer queue.',
+      sizeBytes: 24_000_000,
+      installable: true,
+    })
+
+    await client.download_app_update()
+
+    expect(progress).toEqual([
+      { receivedBytes: 12_000_000, totalBytes: 24_000_000 },
+      { receivedBytes: 24_000_000, totalBytes: 24_000_000 },
+    ])
+    await expect(client.install_app_update()).resolves.toBeUndefined()
+    off()
+  })
+
+  it('reports the latest version and a failed download with its code', async () => {
+    const client = createMockApi()
+    client.simulateAppUpdate({ update: null })
+    await expect(client.check_app_update()).resolves.toBeNull()
+
+    const failing = createMockApi()
+    failing.simulateAppUpdate({ failure: 'update-signature-invalid' })
+    await expect(failing.download_app_update()).rejects.toBe('update-signature-invalid')
   })
 })
 

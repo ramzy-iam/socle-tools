@@ -22,6 +22,7 @@ use socle_store::settings::SettingsChanges;
 use tauri::{AppHandle, Emitter};
 use ts_rs::{Config, TS, TypeVisitor};
 
+use crate::app_update::{AppUpdate, AppUpdateProgress};
 use crate::files::ClassifiedFile;
 use crate::js_runtime::{JsRuntimeProgress, JsRuntimeStatus};
 use crate::settings::SettingsView;
@@ -78,6 +79,9 @@ commands! {
     app_version::app_version() -> String;
     app_version::system_info() -> String;
     app_version::download_support_version() -> String;
+    app_update::check_app_update() -> Option<AppUpdate>;
+    app_update::download_app_update() -> ();
+    app_update::install_app_update() -> ();
     clipboard::read_clipboard_text() -> String;
     dialogs::pick_files() -> Vec<PathBuf>;
     dialogs::pick_folder() -> Option<PathBuf>;
@@ -134,6 +138,8 @@ events! {
     JobDone => "job-done";
     JobFailed => "job-failed";
     JsRuntimeProgress => "js-runtime-progress";
+    AppUpdateProgress => "app-update-progress";
+    AppUpdate => "app-update-available";
 }
 
 pub fn emit<E: Event>(app: &AppHandle, payload: E) -> tauri::Result<()> {

@@ -7,6 +7,7 @@ import { api } from '@/lib/api/api'
 import { errorMessageKey } from '@/lib/errors'
 import { useFluent } from '@/lib/i18n/context'
 import { openReport, REPOSITORY_URL } from '@/lib/report'
+import { useAppUpdateStore } from '@/lib/stores/app-update'
 import { useResolvedTheme } from '@/lib/theme'
 
 export function AboutScreen() {
@@ -16,6 +17,11 @@ export function AboutScreen() {
   const [version, setVersion] = useState<string | null>(null)
   const [downloadSupport, setDownloadSupport] = useState<string | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [updateResult, setUpdateResult] = useState<
+    { kind: 'latest' } | { kind: 'found'; version: string } | { kind: 'error'; code: string } | null
+  >(null)
+  const openUpdateDialog = useAppUpdateStore((state) => state.openDialog)
 
   useEffect(() => {
     let active = true
@@ -64,6 +70,27 @@ export function AboutScreen() {
     }
   }
 
+  async function checkForUpdates(): Promise<void> {
+    setCheckingUpdate(true)
+    setUpdateResult(null)
+    try {
+      const update = await api.check_app_update()
+      if (update === null) {
+        setUpdateResult({ kind: 'latest' })
+        return
+      }
+      useAppUpdateStore.getState().announce(update)
+      setUpdateResult({ kind: 'found', version: update.version })
+    } catch (rejection) {
+      setUpdateResult({
+        kind: 'error',
+        code: typeof rejection === 'string' ? rejection : 'update-check-failed',
+      })
+    } finally {
+      setCheckingUpdate(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]">
@@ -95,6 +122,35 @@ export function AboutScreen() {
             {t('about-source-code')}
           </Button>
         </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={checkingUpdate}
+            onClick={() => void checkForUpdates()}
+          >
+            {t('update-check')}
+          </Button>
+        </div>
+        {updateResult?.kind === 'latest' ? (
+          <p role="status" className="text-sm text-success-text">
+            {t('update-latest')}
+          </p>
+        ) : null}
+        {updateResult?.kind === 'found' ? (
+          <button
+            type="button"
+            onClick={openUpdateDialog}
+            className="text-start text-sm text-primary underline-offset-4 hover:underline"
+          >
+            {t('update-found', { version: updateResult.version })}
+          </button>
+        ) : null}
+        {updateResult?.kind === 'error' ? (
+          <p role="alert" className="text-sm text-destructive-text">
+            {t(errorMessageKey(updateResult.code))}
+          </p>
+        ) : null}
         {licenceError ? (
           <p role="alert" className="text-sm text-destructive-text">
             {t(errorMessageKey(licenceError))}

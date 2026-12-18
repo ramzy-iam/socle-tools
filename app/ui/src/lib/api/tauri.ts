@@ -1,5 +1,6 @@
 import { getCurrentWebview, type DragDropEvent } from '@tauri-apps/api/webview'
 import type {
+  AppUpdate as AppUpdateBinding,
   ClassifiedFile as ClassifiedFileBinding,
   DownloadInfo as DownloadInfoBinding,
   FileKind as EngineFileKind,
@@ -19,6 +20,8 @@ import { fileName } from '../file-drop'
 import type {
   AppApi,
   AppEvents,
+  AppUpdate,
+  AppUpdateProgressEvent,
   ClassifiedFile,
   DownloadInfo,
   DownloadQuality,
@@ -241,6 +244,19 @@ export function createTauriApi(fallback: AppApi): AppApi {
       await commands.cancel_js_runtime_install()
     },
 
+    async check_app_update(): Promise<AppUpdate | null> {
+      const update = await commands.check_app_update()
+      return update === null ? null : toAppUpdate(update)
+    },
+
+    async download_app_update(): Promise<void> {
+      await commands.download_app_update()
+    },
+
+    async install_app_update(): Promise<void> {
+      await commands.install_app_update()
+    },
+
     async start_job(input: StartJobInput): Promise<Job> {
       const operation = operationOf(input.toolId)
       if (operation === undefined) {
@@ -404,6 +420,23 @@ export function createTauriApi(fallback: AppApi): AppApi {
             }),
           )
         }
+        case 'app-update-progress': {
+          const onProgress = handler as (event: AppUpdateProgressEvent) => void
+          return attach('app-update-progress', () =>
+            events.app_update_progress((payload) =>
+              onProgress({
+                receivedBytes: payload.received_bytes,
+                totalBytes: payload.total_bytes,
+              }),
+            ),
+          )
+        }
+        case 'app-update-available': {
+          const onAvailable = handler as (event: AppUpdate) => void
+          return attach('app-update-available', () =>
+            events.app_update_available((payload) => onAvailable(toAppUpdate(payload))),
+          )
+        }
         default:
           return fallback.subscribe(event, handler)
       }
@@ -558,6 +591,15 @@ function toJsRuntimeStatus(status: JsRuntimeStatusBinding): JsRuntimeStatus {
   }
 }
 
+function toAppUpdate(update: AppUpdateBinding): AppUpdate {
+  return {
+    version: update.version,
+    notes: update.notes,
+    sizeBytes: update.size_bytes,
+    installable: update.installable,
+  }
+}
+
 // The command rejects with a bare error code, as start_job does.
 function analyzeError(rejection: unknown): EngineError {
   return { code: typeof rejection === 'string' ? rejection : 'download-failed', args: {} }
@@ -572,6 +614,7 @@ function toSettings(view: SettingsViewBinding): Settings {
     outputFolder: view.output_folder,
     welcomeSeen: view.welcome_seen,
     downloadReminderSeen: view.download_reminder_seen,
+    dismissedUpdateVersion: view.dismissed_update_version,
   }
 }
 
@@ -586,6 +629,9 @@ function toSettingsChanges(changes: SettingsChanges): SettingsChangesBinding {
   if (changes.sidebarCollapsed !== undefined) result.sidebar_collapsed = changes.sidebarCollapsed
   if (changes.downloadReminderSeen !== undefined) {
     result.download_reminder_seen = changes.downloadReminderSeen
+  }
+  if (changes.dismissedUpdateVersion !== undefined) {
+    result.dismissed_update_version = changes.dismissedUpdateVersion
   }
   return result
 }

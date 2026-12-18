@@ -106,4 +106,14 @@ describe('About', () => {
     )
     openLicences.mockRestore()
   })
+
+  it('UPD-01: Check for updates says when there is the latest version', async () => {
+    resetStores()
+    renderApp('/settings/about')
+    await screen.findByRole('heading', { name: 'Settings' })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
+
+    expect(await screen.findByText('You have the latest version.')).toBeTruthy()
+  })
 })

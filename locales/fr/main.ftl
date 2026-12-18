@@ -630,3 +630,23 @@ error-job-unknown = Cette tâche n'est plus dans la file d'attente.
 error-job-not-finished = Cette tâche est encore en cours. Annulez-la ou attendez qu'elle se termine.
 error-path-not-allowed = Socle Tools ne peut ouvrir que les fichiers que vous avez ajoutés et les résultats qu'il a créés. Ajoutez de nouveau le fichier, puis réessayez.
 error-output-missing = Ce résultat est introuvable. Vérifiez qu'il n'a pas été déplacé ou supprimé.
+
+## UPD-01 / UPD-07
+
+update-available = Mise à jour disponible
+update-title = Socle Tools { $version } est disponible
+update-size = { $size }
+update-action = Mettre à jour
+update-later = Plus tard
+update-downloading = Téléchargement de la mise à jour… { $progress }%
+update-downloading-label = Téléchargement de la mise à jour
+update-ready = La mise à jour est prête.
+update-restart = Redémarrer pour mettre à jour
+update-retry = Réessayer
+update-manual = Ouvrir la page de téléchargement
+update-check = Vérifier les mises à jour
+update-latest = Vous avez la dernière version.
+update-found = La version { $version } est disponible.
+error-update-check-failed = La mise à jour n'a pas pu être vérifiée. Vérifiez votre connexion, puis réessayez.
+error-update-download-failed = La mise à jour n'a pas pu être téléchargée. Vérifiez votre connexion, puis réessayez.
+error-update-signature-invalid = Cette mise à jour n'a pas passé son contrôle de sécurité et a été refusée. Rien n'a été installé.

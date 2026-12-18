@@ -4,8 +4,9 @@ import { CommandPalette } from '@/components/command-palette'
 import { DroppedNotice } from '@/components/dropped-notice'
 import { JobAnnouncer } from '@/components/job-announcer'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { UpdateDialog } from '@/components/update-dialog'
 import { api } from '@/lib/api/api'
-import { connectJobEvents, loadJobs } from '@/lib/api/bridge'
+import { connectAppUpdateEvents, connectJobEvents, loadJobs } from '@/lib/api/bridge'
 import { findTool } from '@/lib/catalog'
 import { classifyDroppedFiles } from '@/lib/dropped-files'
 import { useFluent } from '@/lib/i18n/context'
@@ -83,9 +84,11 @@ export function AppShell() {
 
   useEffect(() => {
     const disconnectJobs = connectJobEvents()
+    const disconnectUpdates = connectAppUpdateEvents()
     void loadJobs()
     return () => {
       disconnectJobs()
+      disconnectUpdates()
     }
   }, [])
 
@@ -215,6 +218,7 @@ export function AppShell() {
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <DroppedNotice toolId={activeToolId} />
+      <UpdateDialog />
     </TooltipProvider>
   )
 }

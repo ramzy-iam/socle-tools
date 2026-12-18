@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   outputFolder: null,
   welcomeSeen: false,
   downloadReminderSeen: false,
+  dismissedUpdateVersion: null,
 }
 
 interface SettingsState {
@@ -84,6 +85,12 @@ function changedFields(current: Settings, changes: SettingsChanges): SettingsCha
     changes.downloadReminderSeen !== current.downloadReminderSeen
   ) {
     result.downloadReminderSeen = changes.downloadReminderSeen
+  }
+  if (
+    changes.dismissedUpdateVersion !== undefined &&
+    changes.dismissedUpdateVersion !== current.dismissedUpdateVersion
+  ) {
+    result.dismissedUpdateVersion = changes.dismissedUpdateVersion
   }
   return result
 }

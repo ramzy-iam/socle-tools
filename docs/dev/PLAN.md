@@ -187,11 +187,13 @@ A module may only contain a model file or a tool published by the project, and t
 | Flaw in a model reader | Libraries kept up to date; `cargo-deny` and Dependabot report known flaws |
 | Privacy | A download request reveals only the IP address and the module name. No user file is sent. |
 
-### Updates (0.2)
+### Updates
 
-- **By parts**: the app, FFmpeg, yt-dlp and each module have their own version. Only what changed is downloaded (often about 10 MB for the app alone).
+- **App, in 0.1**: a new version arrives as a full signed package, offered with its size from a line in the sidebar, never forced. It is downloaded, its signature is checked against the key built into the app, and it is applied only when the person chooses "Restart to update".
+- **By parts, from 0.2**: the app, FFmpeg, yt-dlp and each module have their own version, so only what changed is downloaded (often about 10 MB for the app alone). Lean update packages that exclude the sidecars come with it.
 - **Never forced**: each update is offered with its size. A "Metered connection" option pauses them; an update file can also be imported from a USB key.
 - **Signed**: updates are verified with the Tauri updater signature before install.
+- **yt-dlp**: stays automatic and silent — small, signed updates that only keep downloads working.
 
 ---
 

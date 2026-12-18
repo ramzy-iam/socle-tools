@@ -627,3 +627,23 @@ error-job-unknown = This job is no longer in the queue.
 error-job-not-finished = This job is still running. Cancel it first, or wait for it to finish.
 error-path-not-allowed = Socle Tools can only open the files you added and the results it made. Add the file again, then try again.
 error-output-missing = This result cannot be found any more. Check that it has not been moved or deleted.
+
+## UPD-01 / UPD-07
+
+update-available = Update available
+update-title = Socle Tools { $version } is available
+update-size = { $size }
+update-action = Update
+update-later = Later
+update-downloading = Downloading the update… { $progress }%
+update-downloading-label = Downloading the update
+update-ready = The update is ready.
+update-restart = Restart to update
+update-retry = Try again
+update-manual = Open the download page
+update-check = Check for updates
+update-latest = You have the latest version.
+update-found = Version { $version } is available.
+error-update-check-failed = The update could not be checked. Check your connection, then try again.
+error-update-download-failed = The update could not be downloaded. Check your connection, then try again.
+error-update-signature-invalid = This update did not pass its security check and was refused. Nothing was installed.
