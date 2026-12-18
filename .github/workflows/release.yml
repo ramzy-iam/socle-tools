@@ -1,7 +1,8 @@
 # Builds and publishes a version from its tag (docs/dev/ARCHITECTURE.md §14): one installer per
 # system and processor, each with FFmpeg, qpdf and yt-dlp next to the app (`externalBin`) and
 # PDFium in its resources, then a GitHub release with SHA256SUMS, THIRD_PARTY_LICENSES.txt and
-# notes that explain how to open an unsigned build. Signing comes with DIST-03.
+# notes that explain how to open an unsigned build, plus the signed update packages and latest.json
+# the app checks (UPD-07, docs/dev/UPDATER-KEY.md). Signing of the installers comes with DIST-03.
 # Started by hand (workflow_dispatch), it only builds: the installers stay as artifacts of the
 # run, to try on each system before a version is tagged; nothing is published.
 
@@ -56,7 +57,12 @@ jobs:
         with:
           rust-cache-key: release
       - run: pnpm fetch-deps
-      - run: pnpm build
+      # The updater config adds the update packages and their signatures (UPD-07), signed with the
+      # updater key (docs/dev/UPDATER-KEY.md); the CI build leaves them out and needs no key.
+      - run: pnpm build --config app/src-tauri/tauri.updater.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - name: Check the sidecars and PDFium in the build
         shell: bash
         run: |
@@ -72,18 +78,34 @@ jobs:
           "$folder/yt-dlp$suffix" --version
       - name: Collect the installers and check their size
         shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
         run: |
           mkdir installers
-          for file in target/release/bundle/{nsis/*.exe,msi/*.msi,dmg/*.dmg,appimage/*.AppImage,deb/*.deb}; do
+          version="$(node -p "require('./package.json').version")"
+          arch="${MATRIX_TARGET%%-*}"
+          bundle=target/release/bundle
+          # The update packages are the NSIS installer, the AppImage and, on macOS, the app as a
+          # tar.gz, each with its .sig. Names lose their spaces (GitHub would turn them into dots and
+          # break the addresses in latest.json); the macOS package, the same name on both Macs, gets
+          # the version and the processor.
+          for file in $bundle/{nsis/*.exe,nsis/*.exe.sig,msi/*.msi,dmg/*.dmg,appimage/*.AppImage,appimage/*.AppImage.sig,deb/*.deb,macos/*.app.tar.gz,macos/*.app.tar.gz.sig}; do
             [ -f "$file" ] || continue
+            name="$(basename "$file")"
+            name="${name// /-}"
+            case "$name" in
+              *.app.tar.gz) name="${name%.app.tar.gz}_${version}_${arch}.app.tar.gz" ;;
+              *.app.tar.gz.sig) name="${name%.app.tar.gz.sig}_${version}_${arch}.app.tar.gz.sig" ;;
+            esac
             size_mb=$(( $(wc -c < "$file") / 1024 / 1024 ))
-            echo "$(basename "$file"): $size_mb MB"
+            echo "$name: $size_mb MB"
             if [ "$size_mb" -gt "$MAX_INSTALLER_MB" ]; then
-              echo "$(basename "$file") is over $MAX_INSTALLER_MB MB (PLAN §9)" >&2
+              echo "$name is over $MAX_INSTALLER_MB MB (PLAN §9)" >&2
               exit 1
             fi
-            cp "$file" installers/
+            cp "$file" "installers/$name"
           done
+          ls installers | grep -q '\.sig$' || { echo "No signed update package was built" >&2; exit 1; }
           if [ "$RUNNER_OS" = Linux ]; then
             cp target/notices/THIRD_PARTY_LICENSES.txt installers/
           fi
@@ -116,3 +138,14 @@ jobs:
           sed "s|{{SOURCES}}|$sources|" .github/release-notes.md > notes.md
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
             --title "Socle Tools ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      # The app checks a fixed address (plugins.updater.endpoints in tauri.conf.json): the `updates`
+      # release holds only latest.json, replaced at each version, so the deps and components
+      # releases never stand in its way.
+      - name: Publish the update file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/updater-manifest.js "${GITHUB_REF_NAME#v}" release "$GITHUB_REPOSITORY" > latest.json
+          gh release view updates > /dev/null 2>&1 || gh release create updates --latest=false \
+            --title "App updates" --notes "The update file installed apps check. Not an installer."
+          gh release upload updates latest.json --clobber
