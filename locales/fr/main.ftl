@@ -14,8 +14,6 @@ nav-queue-running = { $count ->
 sidebar-label = Barre latérale
 sidebar-collapse = Réduire la barre latérale
 sidebar-expand = Développer la barre latérale
-sidebar-collapse-hint = Réduire la barre latérale (Ctrl/Cmd+B)
-sidebar-expand-hint = Développer la barre latérale (Ctrl/Cmd+B)
 back-to = Retour à { $destination }
 skip-to-content = Aller au contenu
 main-label = Contenu principal
@@ -27,6 +25,7 @@ palette-key-enter = ↵
 shortcut-key-queue = J
 shortcut-key-settings = ,
 shortcut-key-search = K
+shortcut-key-sidebar = B
 
 ## Categories
 

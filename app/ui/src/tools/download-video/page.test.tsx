@@ -532,3 +532,42 @@ describe('Paste reads the clipboard through the app, not the web view', () => {
     expect(analyze).not.toHaveBeenCalled()
   })
 })
+
+describe('START-16 criterion 2: a loading skeleton stands in for the details while the link is read', () => {
+  it('shows the skeleton while analyze_link is pending, then replaces it with the details', async () => {
+    let resolveAnalysis: (value: Awaited<ReturnType<typeof api.analyze_link>>) => void = () => {}
+    vi.spyOn(api, 'analyze_link').mockImplementation(
+      () =>
+        new Promise<Awaited<ReturnType<typeof api.analyze_link>>>((resolve) => {
+          resolveAnalysis = resolve
+        }),
+    )
+    await openDownload()
+    submitLink(LINK)
+
+    const skeleton = await screen.findByTestId('download-skeleton')
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true')
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain('Checking the link')
+    expect(status.className).toContain('sr-only')
+
+    await act(async () => {
+      resolveAnalysis({
+        ok: true,
+        info: {
+          url: LINK,
+          title: 'How to build a stone wall that lasts',
+          site: 'YouTube',
+          durationSeconds: 222,
+          thumbnail: THUMBNAIL,
+          hasVideo: true,
+          qualities: ALL_QUALITIES,
+          needsJsRuntime: false,
+        },
+      })
+    })
+
+    expect(await screen.findByText('How to build a stone wall that lasts')).toBeTruthy()
+    expect(screen.queryByTestId('download-skeleton')).toBeNull()
+  })
+})

@@ -1,5 +1,5 @@
-import { Lock } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CircleCheck, Lock, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { api, type StorageCategory, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
@@ -74,6 +74,37 @@ function rejectionCode(rejection: unknown): string {
   return typeof rejection === 'string' ? rejection : 'unknown'
 }
 
+// The "cleared" confirmation is a transient toast, like the dropped-files notice.
+function StorageToast({ message, onClose }: { message: string; onClose: () => void }) {
+  const { t } = useFluent()
+
+  useEffect(() => {
+    const timer = window.setTimeout(onClose, 5000)
+    return () => window.clearTimeout(timer)
+  }, [onClose])
+
+  return (
+    <div
+      role="status"
+      className="fixed end-6 bottom-6 z-[var(--z-toast)] flex w-[360px] items-start gap-3 rounded-lg border border-border bg-popover p-3.5 shadow-[var(--shadow-lg)]"
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
+        <CircleCheck className="size-4" aria-hidden />
+      </span>
+      <b className="min-w-0 flex-1 font-semibold">{message}</b>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('dropped-notice-dismiss')}
+        onClick={onClose}
+        className="-me-1 -mt-1 text-muted-foreground"
+      >
+        <X className="size-4" aria-hidden />
+      </Button>
+    </div>
+  )
+}
+
 export function StorageScreen() {
   const translator = useFluent()
   const { t } = translator
@@ -81,6 +112,9 @@ export function StorageScreen() {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [pending, setPending] = useState<StorageCategoryId | 'all' | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const closeNotice = useCallback(() => {
+    setNotice(null)
+  }, [])
   const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
@@ -241,17 +275,9 @@ export function StorageScreen() {
           ))}
         </div>
 
-        {notice ? (
-          <p
-            role={notice.kind === 'error' ? 'alert' : 'status'}
-            className={cn(
-              'mt-4 text-sm',
-              notice.kind === 'error' ? 'text-destructive-text' : 'text-success-text',
-            )}
-          >
-            {notice.kind === 'error'
-              ? t(errorMessageKey(notice.code))
-              : t('storage-cleared', { size: formatBytes(notice.bytes, translator) })}
+        {notice?.kind === 'error' ? (
+          <p role="alert" className="mt-4 text-sm text-destructive-text">
+            {t(errorMessageKey(notice.code))}
           </p>
         ) : reclaimable === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">{t('storage-nothing-to-free')}</p>
@@ -341,6 +367,13 @@ export function StorageScreen() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {notice?.kind === 'done' ? (
+        <StorageToast
+          message={t('storage-cleared', { size: formatBytes(notice.bytes, translator) })}
+          onClose={closeNotice}
+        />
+      ) : null}
     </div>
   )
 }

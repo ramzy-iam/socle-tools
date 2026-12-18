@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, type StorageCategory, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
 import { renderApp, resetStores } from '@/test/render-app'
 
@@ -203,7 +203,7 @@ describe('JOB-09 criterion 4: files and results are never deleted', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Free up 138 MB' }))
     fireEvent.click(screen.getByRole('button', { name: 'Free up' }))
 
-    expect(await screen.findByText(/Your files and results were not touched/)).toBeTruthy()
+    expect(await screen.findByText(/138 MB freed\. Your files and results were not touched\./)).toBeTruthy()
     expect(pickFiles).not.toHaveBeenCalled()
     expect(reveal).not.toHaveBeenCalled()
   })
@@ -222,5 +222,44 @@ describe('NO-MCP: AI assistants are not part of the app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Free up 138 MB' }))
     const dialog = screen.getByRole('dialog', { name: 'Free up 138 MB?' })
     expect(dialog.textContent).not.toContain('assistant')
+  })
+})
+
+describe('START-16 criterion 3: clearing shows a toast that closes on its own or with its button', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the freed size as a toast, closing after five seconds and with its button', async () => {
+    stubbedStorage()
+    resetStores()
+    renderApp('/settings/storage')
+    await act(async () => {})
+
+    expect(screen.getByText('Socle Tools uses 307 MB')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Temporary files' }))
+    await act(async () => {})
+
+    const toast = screen.getByRole('status')
+    expect(within(toast).getByText(/41 MB freed\. Your files and results were not touched\./)).toBeTruthy()
+    expect(within(toast).getByRole('button', { name: 'Close' })).toBeTruthy()
+
+    // The close button dismisses it at once.
+    fireEvent.click(within(toast).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('status')).toBeNull()
+
+    // A second clear dismisses itself after five seconds.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Downloaded components' }))
+    await act(async () => {})
+    expect(screen.getByRole('status')).toBeTruthy()
+
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

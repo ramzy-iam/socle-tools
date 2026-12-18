@@ -4,10 +4,12 @@ import type { ReactElement } from 'react'
 import lockup from '@/assets/brand/socle-tools-reversed.svg'
 import symbol from '@/assets/brand/socle-symbol-reversed.svg'
 import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { CATEGORIES } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
 import { useFluent } from '@/lib/i18n/context'
+import { shortcutModifier } from '@/lib/shortcuts'
 import { activeJobCount, useJobsStore } from '@/lib/stores/jobs'
 import { useSettingsStore } from '@/lib/stores/settings'
 
@@ -132,7 +134,11 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
             </Button>
           </TooltipTrigger>
           <TooltipContent side={collapsed ? 'right' : 'bottom'}>
-            {collapsed ? t('sidebar-expand-hint') : t('sidebar-collapse-hint')}
+            <span className="flex items-center gap-1.5">
+              <span>{collapsed ? t('sidebar-expand') : t('sidebar-collapse')}</span>
+              <Kbd>{shortcutModifier()}</Kbd>
+              <Kbd>{t('shortcut-key-sidebar')}</Kbd>
+            </span>
           </TooltipContent>
         </Tooltip>
       </div>
