@@ -39,13 +39,10 @@ describe('DL-03: the mock shows the extra component some sites need', () => {
 
   async function needsRuntime(client: ReturnType<typeof createMockApi>): Promise<boolean> {
     const analysis = await client.analyze_link(LINK)
-    if (!analysis.ok) {
-      throw new Error('the mock should analyse a YouTube link')
-    }
-    return analysis.info.needsJsRuntime
+    return !analysis.ok && analysis.error.code === 'js-runtime-needed'
   }
 
-  it('reports the need, streams progress, installs, then analyses without the need', async () => {
+  it('fails the analysis with js-runtime-needed, streams progress, installs, then analyses', async () => {
     const client = createMockApi()
     client.simulateJsRuntime({ needed: true, steps: 2, stepMs: 0 })
     const progress: JsRuntimeProgressEvent[] = []

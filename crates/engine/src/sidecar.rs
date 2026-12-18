@@ -5,7 +5,10 @@ use socle_sidecar::{Invocation, LinkProblem, Runner, SidecarError, Tool};
 use tokio_util::sync::CancellationToken;
 
 use crate::job::{CANCELLED, JobContext, Progress};
-use crate::media_download::{DOWNLOAD_FAILED, LINK_PRIVATE, LINK_UNSUPPORTED, NETWORK_ERROR};
+use crate::media_download::{
+    DOWNLOAD_FAILED, DOWNLOAD_REFUSED, JS_RUNTIME_NEEDED, LINK_PRIVATE, LINK_UNSUPPORTED,
+    NETWORK_ERROR,
+};
 use crate::operation::{FILE_DAMAGED, OpError, TOOL_MISSING};
 use crate::queue::JOB_FAILED;
 
@@ -94,15 +97,6 @@ pub(crate) async fn describe(
         .map_err(|error| op_error(operation, &error))
 }
 
-/// Whether yt-dlp's next start gets the JavaScript runtime: installed, and its file still matches
-/// its pin. False before the runner is set.
-pub(crate) async fn js_runtime_ready() -> bool {
-    match RUNNER.get() {
-        Some(runner) => runner.js_runtime_ready().await,
-        None => false,
-    }
-}
-
 fn runner(operation: &'static str) -> Result<&'static Runner, OpError> {
     RUNNER.get().ok_or_else(|| {
         tracing::error!(operation, "sidecar runner not set");
@@ -117,6 +111,8 @@ fn link_code(problem: LinkProblem) -> &'static str {
         LinkProblem::Unsupported => LINK_UNSUPPORTED,
         LinkProblem::Private | LinkProblem::Unavailable => LINK_PRIVATE,
         LinkProblem::Network => NETWORK_ERROR,
+        LinkProblem::NeedsJsRuntime => JS_RUNTIME_NEEDED,
+        LinkProblem::Refused => DOWNLOAD_REFUSED,
     }
 }
 
@@ -167,6 +163,16 @@ mod tests {
 
     use super::*;
     use crate::progress::ProgressThrottle;
+
+    #[test]
+    fn link_problems_map_to_their_codes() {
+        assert_eq!(link_code(LinkProblem::Unsupported), LINK_UNSUPPORTED);
+        assert_eq!(link_code(LinkProblem::Private), LINK_PRIVATE);
+        assert_eq!(link_code(LinkProblem::Unavailable), LINK_PRIVATE);
+        assert_eq!(link_code(LinkProblem::Network), NETWORK_ERROR);
+        assert_eq!(link_code(LinkProblem::NeedsJsRuntime), JS_RUNTIME_NEEDED);
+        assert_eq!(link_code(LinkProblem::Refused), DOWNLOAD_REFUSED);
+    }
 
     // The only unit test that sets the runner: it is set once per process.
     #[tokio::test]

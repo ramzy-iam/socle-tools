@@ -117,8 +117,6 @@ export interface DownloadInfo {
   /** False for a link with sound only. */
   hasVideo: boolean
   qualities: DownloadQuality[]
-  /** True when the site needs the extra component and it is not installed yet. */
-  needsJsRuntime: boolean
 }
 
 export type LinkAnalysis = { ok: true; info: DownloadInfo } | { ok: false; error: EngineError }

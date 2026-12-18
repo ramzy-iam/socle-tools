@@ -463,7 +463,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     },
 
     analyze_link(url: string): Promise<LinkAnalysis> {
-      return Promise.resolve(analyzeMockLink(url, jsRuntimeNeeded && jsRuntime.installedVersion === null))
+      if (jsRuntimeNeeded && jsRuntime.installedVersion === null) {
+        return Promise.resolve({ ok: false, error: { code: 'js-runtime-needed', args: {} } })
+      }
+      return Promise.resolve(analyzeMockLink(url))
     },
 
     get_js_runtime(): Promise<JsRuntimeStatus> {
@@ -675,7 +678,7 @@ function clone(job: Job): Job {
   }
 }
 
-function analyzeMockLink(url: string, needsJsRuntime: boolean): LinkAnalysis {
+function analyzeMockLink(url: string): LinkAnalysis {
   let host = ''
   try {
     host = new URL(url).hostname.replace(/^www\./, '')
@@ -707,7 +710,6 @@ function analyzeMockLink(url: string, needsJsRuntime: boolean): LinkAnalysis {
       qualities: MOCK_QUALITIES.filter((quality) => !audioOnly || quality.height === null).map((quality) => ({
         ...quality,
       })),
-      needsJsRuntime,
     },
   }
 }

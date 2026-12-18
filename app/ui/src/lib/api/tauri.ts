@@ -517,7 +517,6 @@ function toDownloadInfo(info: DownloadInfoBinding): DownloadInfo {
       format: quality.format,
       sizeBytes: quality.size_bytes,
     })),
-    needsJsRuntime: info.needs_js_runtime,
   }
 }
 
