@@ -7,7 +7,7 @@ describe('FEED-04 report link', () => {
     const url = reportUrl({ version: '0.1.0', system: 'windows x86_64', error: 'pdf-encrypted' })
 
     expect(url).toBe(
-      `https://github.com/ramzy-iam/socle-tools/issues/new?template=bug_report.yml&version=0.1.0&system=${encodeURIComponent(
+      `https://github.com/socle-hq/socle-tools/issues/new?template=bug_report.yml&version=0.1.0&system=${encodeURIComponent(
         'windows x86_64',
       )}&error=pdf-encrypted`,
     )

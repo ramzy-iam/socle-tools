@@ -2,7 +2,7 @@ import { api } from './api/api'
 import type { Translator } from './i18n/messages'
 
 /** The repository the app links to for source code and reports (FEED-04). */
-export const REPOSITORY_URL = 'https://github.com/ramzy-iam/socle-tools'
+export const REPOSITORY_URL = 'https://github.com/socle-hq/socle-tools'
 
 /** The download page a Linux install that cannot update itself opens (UPD-07). */
 export const RELEASES_URL = `${REPOSITORY_URL}/releases/latest`

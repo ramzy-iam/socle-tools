@@ -1232,9 +1232,9 @@ describe('the mock keeps answering everything the backend does not do yet', () =
     const api = createTauriApi(createMockApi())
     commands.open_project_page.mockResolvedValue(null)
 
-    await api.open_external('https://github.com/ramzy-iam/socle-tools/releases/latest')
+    await api.open_external('https://github.com/socle-hq/socle-tools/releases/latest')
     expect(commands.open_project_page).toHaveBeenCalledWith(
-      'https://github.com/ramzy-iam/socle-tools/releases/latest',
+      'https://github.com/socle-hq/socle-tools/releases/latest',
     )
   })
 
