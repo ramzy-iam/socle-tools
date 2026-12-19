@@ -29,7 +29,8 @@ env:
 jobs:
   build:
     strategy:
-      fail-fast: true
+      # Every system builds to the end, so one run shows all the problems; publish still needs all.
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-pc-windows-msvc
