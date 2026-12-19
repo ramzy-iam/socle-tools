@@ -44,7 +44,7 @@ struct SiteState {
     cut: bool,
     /// The `Range` header of each request for the video.
     video_ranges: Vec<Option<String>>,
-    /// Serves the video slowly, so a test can cancel while it downloads.
+    /// Serves the video slowly, so a test can cancel while it downloads or see its progress.
     throttle: bool,
 }
 
@@ -239,11 +239,22 @@ fn send_video(
                 write_body(stream, &video[start..], throttle);
             }
         }
+        (false, None) if throttle => {
+            let headers = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+                video.len()
+            );
+            stream.write_all(headers.as_bytes()).unwrap();
+            if !head {
+                write_body(stream, video, true);
+            }
+        }
         (false, None) => send(stream, head, "video/mp4", video),
     }
 }
 
-/// The video body, in small chunks when `throttle` is set so a test can cancel mid-download.
+/// The video body, in small chunks when `throttle` is set so a test can cancel mid-download or
+/// see the download span several progress intervals.
 fn write_body(stream: &mut TcpStream, body: &[u8], throttle: bool) {
     if !throttle {
         let _ = stream.write_all(body);
@@ -349,6 +360,9 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
     let scratch = tempfile::tempdir().unwrap();
     let video = video_on_site(scratch.path());
     let site = Site::start(video.clone());
+    // Served in small chunks, so the download spans several progress intervals: from a local server
+    // at full speed it could end inside the first one and send only 0%.
+    site.state.lock().unwrap().throttle = true;
     let link = site.link("/watch");
 
     let info = analyze_link(&link, &scratch.path().join("temporary"))
@@ -387,10 +401,9 @@ async fn a_supported_link_shows_title_duration_and_thumbnail_then_downloads_an_m
         .flat_map(|progress| progress.items)
         .map(|item| item.progress)
         .collect();
-    // Progress moves past 0 while the file downloads, or reaches the finishing step: from a local
-    // server the whole download can fit in one progress interval, where finishing replaces the
-    // last percentage. No progress is sent after an item's final state (ARCHITECTURE §5.3);
-    // `JobState::Done` above is what says it finished.
+    // Progress moves past 0 while the file downloads, or reaches the finishing step. No progress is
+    // sent after an item's final state (ARCHITECTURE §5.3); `JobState::Done` above is what says it
+    // finished.
     assert!(
         progress.iter().any(|step| match step {
             Progress::Percent(percent) | Progress::Downloading { percent, .. } => *percent > 0,
