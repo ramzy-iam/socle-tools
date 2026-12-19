@@ -15,16 +15,18 @@ pub fn user_language(saved: Option<&str>, system_locale: Option<&str>) -> &'stat
     }
 }
 
-/// The shipped language matching a system locale such as `fr-FR`, or English.
+/// The shipped language matching a system locale such as `fr-FR`, or English. A shipped regional
+/// variant (`pt-BR`) also serves the other regions of its language (`pt-PT`, `pt`).
 pub fn language_for(system_locale: Option<&str>) -> &'static str {
-    let primary = system_locale
-        .and_then(|locale| locale.split(['-', '_']).next())
-        .map(str::to_lowercase);
-    LANGUAGES
+    let Some(locale) = system_locale.map(|locale| locale.replace('_', "-").to_lowercase()) else {
+        return SOURCE_LANGUAGE;
+    };
+    let primary = locale.split('-').next().unwrap_or_default();
+    let exact = LANGUAGES.iter().find(|code| code.to_lowercase() == locale);
+    let same_language = LANGUAGES
         .iter()
-        .find(|code| Some(**code) == primary.as_deref())
-        .copied()
-        .unwrap_or(SOURCE_LANGUAGE)
+        .find(|code| code.split('-').next() == Some(primary));
+    exact.or(same_language).copied().unwrap_or(SOURCE_LANGUAGE)
 }
 
 /// The message in `language`, then in English when that language lacks it, then the key itself.
@@ -87,6 +89,16 @@ mod tests {
         assert_eq!(language_for(Some("EN-us")), "en");
         assert_eq!(language_for(Some("xx-YY")), "en");
         assert_eq!(language_for(None), "en");
+    }
+
+    #[test]
+    fn a_portuguese_system_gets_brazilian_portuguese_whatever_its_region() {
+        assert_eq!(language_for(Some("pt-BR")), "pt-BR");
+        assert_eq!(language_for(Some("pt_BR")), "pt-BR");
+        assert_eq!(language_for(Some("pt-PT")), "pt-BR");
+        assert_eq!(language_for(Some("pt")), "pt-BR");
+        assert_eq!(language_for(Some("es-MX")), "es");
+        assert_eq!(language_for(Some("id-ID")), "id");
     }
 
     #[test]

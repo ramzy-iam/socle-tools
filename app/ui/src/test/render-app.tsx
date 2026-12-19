@@ -30,3 +30,6 @@ export function renderApp(initialEntry = '/') {
   const router = createAppRouter(history)
   return { router, ...render(<App router={router} />) }
 }
+
+/** The language menu, in the order it lists the shipped languages, each in its own name. */
+export const LANGUAGE_NAMES = ['English', 'Español', 'Français', 'Bahasa Indonesia', 'Português (Brasil)']

@@ -11,7 +11,8 @@ describe('criterion 1: the shell matches the prototype', () => {
     resetStores()
     renderApp('/')
 
-    expect(await screen.findByRole('link', { name: 'Socle Tools' })).toBeTruthy()
+    expect(await screen.findByRole('img', { name: 'Socle Tools' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Socle Tools' })).toBeNull()
 
     for (const name of ['Home', 'Queue', 'Settings']) {
       expect(screen.getByRole('link', { name })).toBeTruthy()

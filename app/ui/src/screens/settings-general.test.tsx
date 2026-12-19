@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api/api'
 import { useSettingsStore } from '@/lib/stores/settings'
-import { renderApp, resetStores } from '@/test/render-app'
+import { LANGUAGE_NAMES, renderApp, resetStores } from '@/test/render-app'
 
 describe('criterion 1: a French system opens in French, an unsupported language in English', () => {
   it('shows the first launch in French on a French system and in English on an unsupported one', async () => {
@@ -24,7 +24,7 @@ describe('criterion 1: a French system opens in French, an unsupported language 
 })
 
 describe('criterion 2: Settings lists each language once, in its own name, and switches without restart', () => {
-  it('lists English and Français once with the note, then shows every text in French', async () => {
+  it('lists each shipped language once, in its own name, then shows every text in French', async () => {
     resetStores()
     renderApp('/settings')
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
@@ -32,9 +32,9 @@ describe('criterion 2: Settings lists each language once, in its own name, and s
     fireEvent.click(screen.getByRole('button', { name: 'Language: English' }))
 
     const options = screen.getAllByRole('option')
-    expect(options.map((option) => option.textContent)).toEqual(['English', 'Français'])
+    expect(options.map((option) => option.textContent)).toEqual(LANGUAGE_NAMES)
 
-    fireEvent.click(options[1])
+    fireEvent.click(screen.getByRole('option', { name: 'Français' }))
 
     expect(await screen.findByRole('heading', { name: 'Paramètres' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Langue : Français' })).toBeTruthy()

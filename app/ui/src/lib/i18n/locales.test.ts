@@ -24,3 +24,13 @@ describe('criterion 1: the saved choice wins, then the system language, then Eng
     expect(resolveLocale('constructor', 'en')).toBe('en')
   })
 })
+
+describe('START-08: Spanish, Brazilian Portuguese and Indonesian follow the system language', () => {
+  it('gives a Portuguese system Brazilian Portuguese whatever its region', () => {
+    expect(resolveLocale(null, 'pt-BR')).toBe('pt-BR')
+    expect(resolveLocale(null, 'pt-PT')).toBe('pt-BR')
+    expect(resolveLocale(null, 'pt')).toBe('pt-BR')
+    expect(resolveLocale(null, 'es-MX')).toBe('es')
+    expect(resolveLocale(null, 'id-ID')).toBe('id')
+  })
+})

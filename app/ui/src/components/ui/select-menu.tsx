@@ -176,7 +176,7 @@ export function SelectMenu<T extends string>({
                   )}
                 >
                   {OptionIcon ? <OptionIcon className="size-4 text-muted-foreground" aria-hidden /> : null}
-                  <span className="font-medium">{option.label}</span>
+                  <span className="font-medium whitespace-nowrap">{option.label}</span>
                   <Check
                     className={cn('ms-auto size-4 text-primary', !selected && 'opacity-0')}
                     aria-hidden

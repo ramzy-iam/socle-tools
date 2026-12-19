@@ -8,7 +8,7 @@ import { api, type Settings } from '@/lib/api/api'
 import { mockApi } from '@/lib/api/mock'
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/lib/stores/settings'
 import { setSystemTheme } from '@/test/setup'
-import { renderApp, resetStores } from '@/test/render-app'
+import { LANGUAGE_NAMES, renderApp, resetStores } from '@/test/render-app'
 
 const HEADLINE = 'Everyday files, done on your computer.'
 const ANIMATION = 'The Socle mark: the block falls and the pink cornerstone rises to hold it'
@@ -125,7 +125,7 @@ describe('criterion 2: the language menu sits in the top-right corner before any
     expect(trigger.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     fireEvent.click(trigger)
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English', 'Français'])
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(LANGUAGE_NAMES)
 
     fireEvent.click(screen.getByRole('option', { name: 'Français' }))
 
