@@ -238,7 +238,7 @@ export interface FilesOpenedEvent {
 /** A drag of files over the window, from the native drag-and-drop event: real paths, never names. */
 export type FileDragEvent = { type: 'enter' } | { type: 'leave' } | { type: 'drop'; paths: string[] }
 
-// AI assistants are kept out of the app for now; the Rust core still has its commands.
+// AI assistants are out of every release (PLAN §6); the Rust core still has their commands.
 
 export interface AppEvents {
   'job-progress': JobProgressEvent
