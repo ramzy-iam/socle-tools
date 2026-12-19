@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ArrowUp, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
+import { ArrowDown, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import lockup from '@/assets/brand/socle-tools-reversed.svg'
 import symbol from '@/assets/brand/socle-symbol-reversed.svg'
@@ -221,7 +221,7 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
               )}
             >
               <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-sidebar-foreground text-sidebar">
-                <ArrowUp className="size-3.5" strokeWidth={2.6} aria-hidden />
+                <ArrowDown className="size-3.5" strokeWidth={2.6} aria-hidden />
               </span>
               <span className={cn('truncate', collapsed && 'sr-only')}>{t('update-action')}</span>
               <span
