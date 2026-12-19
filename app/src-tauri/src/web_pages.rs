@@ -3,7 +3,7 @@ use tauri_plugin_opener::OpenerExt;
 
 /// The project's own pages are the only addresses the app opens in the browser: the source code,
 /// the download page (UPD-07) and a new problem report (FEED-04).
-const PROJECT_PAGES: &str = "https://github.com/ramzy-iam/socle-tools";
+const PROJECT_PAGES: &str = "https://github.com/socle-hq/socle-tools";
 pub const PAGE_NOT_OPENED: &str = "page-not-opened";
 
 /// Where a report goes for someone without a GitHub account (FEED-05). Installed versions keep it,
@@ -88,17 +88,17 @@ mod tests {
     fn only_the_projects_own_pages_are_opened() {
         assert!(is_project_page(PROJECT_PAGES));
         assert!(is_project_page(
-            "https://github.com/ramzy-iam/socle-tools/releases/latest"
+            "https://github.com/socle-hq/socle-tools/releases/latest"
         ));
         assert!(is_project_page(
-            "https://github.com/ramzy-iam/socle-tools/issues/new?template=bug_report.yml"
+            "https://github.com/socle-hq/socle-tools/issues/new?template=bug_report.yml"
         ));
         for refused in [
-            "https://github.com/ramzy-iam/socle-tools-fake",
-            "https://github.com/ramzy-iam/socle-tools.evil.example",
-            "https://example.org/ramzy-iam/socle-tools",
+            "https://github.com/socle-hq/socle-tools-fake",
+            "https://github.com/socle-hq/socle-tools.evil.example",
+            "https://example.org/socle-hq/socle-tools",
             "file:///C:/Windows/System32/calc.exe",
-            "https://github.com/ramzy-iam/socle-tools/ x",
+            "https://github.com/socle-hq/socle-tools/ x",
         ] {
             assert!(!is_project_page(refused), "{refused}");
         }

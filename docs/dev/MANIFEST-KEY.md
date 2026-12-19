@@ -28,8 +28,8 @@ Merge it into `dev` before the workflow runs: the workflow checks its signature 
 ## 3. Store the secret key on GitHub
 
 ```powershell
-Get-Content -Raw $HOME\.socle-keys\manifest-secret.key | gh secret set MANIFEST_SIGNING_KEY --repo ramzy-iam/socle-tools
-gh secret list --repo ramzy-iam/socle-tools
+Get-Content -Raw $HOME\.socle-keys\manifest-secret.key | gh secret set MANIFEST_SIGNING_KEY --repo socle-hq/socle-tools
+gh secret list --repo socle-hq/socle-tools
 ```
 
 The content goes from the file to GitHub without being shown. `MANIFEST_SIGNING_KEY` must appear in the list.
@@ -49,9 +49,9 @@ Remove-Item $HOME\.socle-keys\manifest-secret.key
 Run the workflow once by hand, then look at the `components` release:
 
 ```powershell
-gh workflow run yt-dlp-watch.yml --repo ramzy-iam/socle-tools --ref dev
-gh run watch --repo ramzy-iam/socle-tools
-gh release view components --repo ramzy-iam/socle-tools
+gh workflow run yt-dlp-watch.yml --repo socle-hq/socle-tools --ref dev
+gh run watch --repo socle-hq/socle-tools
+gh release view components --repo socle-hq/socle-tools
 ```
 
 The release holds `manifest.json` and `manifest.json.minisig`. The app picks them up at its next daily check.

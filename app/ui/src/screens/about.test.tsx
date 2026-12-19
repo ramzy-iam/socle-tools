@@ -15,7 +15,7 @@ describe('About', () => {
     expect(screen.getByText('Free and open source software under the GPL-3.0. Made by Socle.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Source code' }))
-    expect(open).toHaveBeenCalledWith('https://github.com/ramzy-iam/socle-tools')
+    expect(open).toHaveBeenCalledWith('https://github.com/socle-hq/socle-tools')
 
     open.mockRestore()
   })

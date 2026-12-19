@@ -22,9 +22,9 @@ Copy the content of `updater.key.pub` into `plugins.updater.pubkey` in `app/src-
 ## 3. Store the secret key and its password on GitHub
 
 ```powershell
-Get-Content -Raw $HOME\.socle-keys\updater.key | gh secret set TAURI_SIGNING_PRIVATE_KEY --repo ramzy-iam/socle-tools
-gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo ramzy-iam/socle-tools
-gh secret list --repo ramzy-iam/socle-tools
+Get-Content -Raw $HOME\.socle-keys\updater.key | gh secret set TAURI_SIGNING_PRIVATE_KEY --repo socle-hq/socle-tools
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo socle-hq/socle-tools
+gh secret list --repo socle-hq/socle-tools
 ```
 
 The second command asks for the password without showing it. Both names must appear in the list.
