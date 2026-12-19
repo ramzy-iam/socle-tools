@@ -5,9 +5,6 @@ import { mockApi } from '@/lib/api/mock'
 import { useAppUpdateStore } from '@/lib/stores/app-update'
 import { resetStores, renderApp } from '@/test/render-app'
 
-// The row reads "Update" then the version, in two spans.
-const UPDATE_ROW = /^Update\s*0\.2\.0$/
-
 async function announceUpdate(): Promise<void> {
   mockApi.simulateAppUpdate()
   const update = await api.check_app_update()
@@ -18,13 +15,13 @@ async function announceUpdate(): Promise<void> {
 }
 
 describe('UPD-01: the sidebar announces an update', () => {
-  it('shows the update row with its version and opens the dialog', async () => {
+  it('shows the pink update line and opens the dialog', async () => {
     resetStores()
     await announceUpdate()
     renderApp('/')
 
-    const line = await screen.findByRole('button', { name: UPDATE_ROW })
-    expect(line).toBeTruthy()
+    const line = await screen.findByRole('button', { name: 'Update available' })
+    expect(line.className).toContain('text-highlight-brand')
 
     fireEvent.click(line)
 
@@ -32,15 +29,15 @@ describe('UPD-01: the sidebar announces an update', () => {
     expect(screen.getByText('Socle Tools 0.2.0 is available')).toBeTruthy()
   })
 
-  it('Later hides the row until a newer version is published', async () => {
+  it('Later hides the line until a newer version is published', async () => {
     resetStores()
     await announceUpdate()
     renderApp('/')
 
-    fireEvent.click(await screen.findByRole('button', { name: UPDATE_ROW }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Update available' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Later' }))
 
-    expect(screen.queryByRole('button', { name: UPDATE_ROW })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Update available' })).toBeNull()
   })
 })
 
@@ -55,7 +52,7 @@ describe('UPD-07: the update downloads then offers to restart', () => {
     useAppUpdateStore.getState().announce(update)
     renderApp('/')
 
-    fireEvent.click(await screen.findByRole('button', { name: UPDATE_ROW }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Update available' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Update' }))
 
     expect(await screen.findByRole('progressbar', { name: 'Downloading the update' })).toBeTruthy()

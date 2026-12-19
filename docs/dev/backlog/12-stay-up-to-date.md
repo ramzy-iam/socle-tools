@@ -21,7 +21,7 @@ Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-07
 
 As a user, I see which updates are available and how much each weighs, from a line in the sidebar, so that I decide when to download.
 
-- Given a newer version is published, when the app checks (at start, then every 24 hours while it runs, never on a metered connection) or I press "Check for updates" in Settings → About, then a quiet "Update available" line with a small dot appears at the bottom of the sidebar, above Settings (only the icon and dot when the sidebar is collapsed).
+- Given a newer version is published, when the app checks (at start, then every 24 hours while it runs, never on a metered connection) or I press "Check for updates" in Settings → About, then a pink "Update available" line appears at the bottom of the sidebar, above Settings (only its icon when the sidebar is collapsed).
 - Given the line, when I click it, then a dialog shows the new version, its size and what is new, with Update and Later; Later hides the line until a newer version is published.
 - Given Settings → About, when I press "Check for updates", then it says I have the latest version or that a version is available.
 
