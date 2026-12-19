@@ -8,9 +8,9 @@ How to set up a computer, run the app, and the concrete conventions and workflow
 
 | Tool | Version | Pinned in |
 | --- | --- | --- |
-| Rust | Stable, edition 2024 | `rust-toolchain.toml` (with `rustfmt` and `clippy` components) |
-| Node.js | Current LTS | `.nvmrc` and `engines` in `package.json` |
-| pnpm | Current major | `packageManager` in `package.json` |
+| Rust | Exact stable version, edition 2024; rustup installs it on its own | `rust-toolchain.toml` (with `rustfmt` and `clippy` components) |
+| Node.js | LTS major (24 today) | `.nvmrc` and `engines` in `package.json` |
+| pnpm | Exact version; any installed pnpm switches to it by itself | `packageManager` in `package.json` |
 | Tauri | 2.x | `Cargo.toml` (`tauri`) and `package.json` (`@tauri-apps/cli`, `@tauri-apps/api`) |
 | Sidecars and PDFium | Exact versions with SHA-256 | `deps/` (fetched by `scripts/fetch-deps`) |
 | cargo-deny, cargo-about | Exact versions | `scripts/licenses.js` (`pnpm check-licenses` names the install command when one is missing or at another version) |

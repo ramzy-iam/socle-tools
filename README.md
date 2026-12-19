@@ -41,7 +41,11 @@ The first version, 0.1, is about to be released. Take the file for your computer
 
 For developers who want to run the app from the code:
 
-1. Set up your computer once: Rust, Node.js, pnpm and libheif. The steps for Windows, macOS and Linux are in [DEVELOPMENT.md §2](docs/dev/DEVELOPMENT.md#2-setting-up-a-computer).
+1. Set up your computer once. The steps for Windows, macOS and Linux are in [DEVELOPMENT.md §2](docs/dev/DEVELOPMENT.md#2-setting-up-a-computer).
+   - **Rust**: install [rustup](https://rustup.rs); it picks the version the project needs from `rust-toolchain.toml` by itself.
+   - **Node.js 24** or later.
+   - **pnpm**: `npm install -g pnpm`; it then switches to the version written in `package.json` by itself.
+   - **libheif**, for iPhone photos: built once with vcpkg, as DEVELOPMENT.md explains.
 2. Then:
 
    ```
