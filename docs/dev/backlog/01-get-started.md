@@ -113,6 +113,8 @@ Release: 0.6 · Persona: everyone · Status: todo · Depends on: FND-08, FEED-03
 
 As a user, I use Socle Tools in any of the 18 languages of the plan, so that I understand every screen.
 
+Spanish, Portuguese (Brazil) and Indonesian were brought forward to 0.1 on 2026-12-18 (drafted by AI, native reading pending); the story stays open for the other languages.
+
 _Acceptance criteria are written when this version starts._
 
 Refs: PLAN §8

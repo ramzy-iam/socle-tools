@@ -16,7 +16,7 @@ export function GeneralSettingsScreen() {
           <b className="block font-semibold">{t('settings-language-title')}</b>
           <span className="text-sm text-muted-foreground">{t('settings-language-description')}</span>
         </div>
-        <LanguageMenu />
+        <LanguageMenu align="end" />
       </div>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-border py-4">
@@ -24,7 +24,7 @@ export function GeneralSettingsScreen() {
           <b className="block font-semibold">{t('settings-theme-title')}</b>
           <span className="text-sm text-muted-foreground">{t('settings-theme-description')}</span>
         </div>
-        <ThemeMenu />
+        <ThemeMenu align="end" />
       </div>
 
       <OutputFolderSetting />

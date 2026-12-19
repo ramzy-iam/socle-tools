@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { api } from '@/lib/api/api'
 import { useSettingsStore } from '@/lib/stores/settings'
-import { renderApp, resetStores } from '@/test/render-app'
+import { LANGUAGE_NAMES, renderApp, resetStores } from '@/test/render-app'
 import { setSystemTheme } from '@/test/setup'
 
 describe('START-14 criterion 1: Settings offers System, Light and Dark in one menu', () => {
@@ -92,7 +92,7 @@ describe('START-14 criterion 3: a language menu no longer announces more languag
     fireEvent.click(await screen.findByRole('button', { name: 'Language: English' }))
 
     const listbox = screen.getByRole('listbox', { name: 'Language' })
-    expect(listbox.parentElement?.textContent).toBe('EnglishFrançais')
+    expect(listbox.parentElement?.textContent).toBe(LANGUAGE_NAMES.join(''))
     expect(screen.queryByText(/more languages/i)).toBeNull()
   })
 })

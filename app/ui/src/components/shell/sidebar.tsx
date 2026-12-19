@@ -112,18 +112,12 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
           collapsed ? 'flex-col px-0 pt-0.5' : 'justify-between px-1.5 pb-4 pt-0.5',
         )}
       >
-        <Link
-          to="/"
-          aria-label={t('app-name')}
-          className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
-        >
-          <img
-            src={collapsed ? symbol : lockup}
-            alt=""
-            aria-hidden
-            className={collapsed ? 'size-[22px]' : 'block h-[18px] w-auto'}
-          />
-        </Link>
+        <img
+          src={collapsed ? symbol : lockup}
+          alt={t('app-name')}
+          draggable={false}
+          className={cn('shrink-0', collapsed ? 'size-[22px]' : 'block h-[18px] w-auto')}
+        />
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
