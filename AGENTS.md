@@ -99,7 +99,7 @@ Search with ripgrep and read only the lines you need. graphify is optional: when
 
 Short and written for a person: what changed and why, how it was checked, screenshots for interface changes. Plain words, no marketing tone, no headings for three lines, no empty checklists. Title, branch and the rest of the workflow: `docs/dev/DEVELOPMENT.md` §5.
 
-No AI attribution in commits or pull requests: no `Co-Authored-By` line for an assistant, no "Generated with" footer. The work is the maintainer's.
+No "Generated with" footer in pull request descriptions. Commits keep the `Co-Authored-By` line of the assistant that wrote them.
 
 ```
 feat(pdf): PDF-03 Compress a PDF

@@ -1,7 +1,6 @@
 {
   "agent": "lead",
   "attribution": {
-    "commit": "",
     "pr": ""
   },
   "permissions": {
