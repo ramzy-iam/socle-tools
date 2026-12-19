@@ -11,6 +11,7 @@ import { ResizeImagesPage } from './resize-images/page'
 import { ConvertVideoPage } from './convert-video/page'
 import { CompressVideoPage } from './compress-video/page'
 import { ExtractAudioPage } from './extract-audio/page'
+import { ConvertAudioPage } from './convert-audio/page'
 import { DownloadVideoPage } from './download-video/page'
 
 export const TOOL_PAGES: Record<ToolId, ComponentType> = {
@@ -25,5 +26,6 @@ export const TOOL_PAGES: Record<ToolId, ComponentType> = {
   'convert-video': ConvertVideoPage,
   'compress-video': CompressVideoPage,
   'extract-audio': ExtractAudioPage,
+  'convert-audio': ConvertAudioPage,
   'download-video': DownloadVideoPage,
 }

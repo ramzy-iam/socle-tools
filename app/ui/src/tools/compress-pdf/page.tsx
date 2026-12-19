@@ -6,23 +6,23 @@ import { JobStatus } from '@/components/tool/job-status'
 import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { RadioCards, type RadioCardOption } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { PdfCompressLevel, PdfCompressOptions } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
-
-type Level = 'light' | 'recommended' | 'strong'
 
 export function CompressPdfPage() {
   const { t } = useFluent()
   const tool = useToolJob('compress-pdf', ['pdf'])
-  const [level, setLevel] = useState<Level>('recommended')
+  const [level, setLevel] = useState<PdfCompressLevel>('recommended')
 
-  const levels: RadioCardOption<Level>[] = [
+  const levels: RadioCardOption<PdfCompressLevel>[] = [
     { value: 'light', label: t('level-light'), hint: t('pdf-level-light-hint') },
     { value: 'recommended', label: t('level-recommended'), hint: t('pdf-level-recommended-hint') },
     { value: 'strong', label: t('level-strong'), hint: t('pdf-level-strong-hint') },
   ]
+  const options: PdfCompressOptions = { level }
 
   return (
-    <Page titleKey="tool-compress-pdf-name" descriptionKey="tool-compress-pdf-description">
+    <Page back titleKey="tool-compress-pdf-name" descriptionKey="tool-compress-pdf-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList
@@ -33,24 +33,23 @@ export function CompressPdfPage() {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('compress-level')}>
-          <RadioCards<Level>
+          <RadioCards<PdfCompressLevel>
             label={t('compress-level')}
             value={level}
             options={levels}
             onChange={setLevel}
             columns={1}
           />
-          <OutputRow />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running}
+            disabled={tool.files.length === 0 || tool.submitting}
             onClick={() => {
-              void tool.start({ level })
+              void tool.start(options)
             }}
           >
             {tool.files.length > 0

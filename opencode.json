@@ -4,8 +4,13 @@
   "permission": {
     "edit": {
       "*": "allow",
-      "brand/*": "deny",
-      "design/*": "deny"
+      "app/ui/src/assets/brand/*": "deny",
+      "app/ui/src/assets/fonts/*": "deny",
+      "app/ui/src/styles/*": "deny",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny"
     },
     "bash": {
       "*": "allow",
@@ -17,7 +22,15 @@
       "gh pr edit*": "deny",
       "gh issue edit*": "deny",
       "gh label*": "deny",
-      "gh api*": "deny"
+      "gh api*": "deny",
+      "*.env*": "deny"
+    },
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny"
     }
   }
 }

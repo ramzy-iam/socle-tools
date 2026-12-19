@@ -1,22 +1,24 @@
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
-import { AssistantRequestDialog } from '@/components/assistants/request-dialog'
+import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CommandPalette } from '@/components/command-palette'
 import { DroppedNotice } from '@/components/dropped-notice'
 import { JobAnnouncer } from '@/components/job-announcer'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { api, type ClassifiedFile } from '@/lib/api/api'
-import { connectAssistantEvents, connectJobEvents, loadJobs } from '@/lib/api/bridge'
+import { UpdateDialog } from '@/components/update-dialog'
+import { api } from '@/lib/api/api'
+import { connectAppUpdateEvents, connectJobEvents, loadJobs } from '@/lib/api/bridge'
 import { findTool } from '@/lib/catalog'
-import { hasFiles, pathsFromTransfer } from '@/lib/file-drop'
+import { classifyDroppedFiles } from '@/lib/dropped-files'
 import { useFluent } from '@/lib/i18n/context'
 import { screenLabelKey } from '@/lib/screen-label'
 import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useNavigationStore } from '@/lib/stores/navigation'
 import { useSettingsStore } from '@/lib/stores/settings'
+import { useSplashStore } from '@/lib/stores/splash'
 import { useApplyTheme } from '@/lib/theme'
+import { Splash } from '@/screens/splash'
 import { Sidebar } from './sidebar'
-import { Titlebar } from './titlebar'
+import { useGoBack } from './use-go-back'
 
 export function AppShell() {
   useApplyTheme()
@@ -30,28 +32,63 @@ export function AppShell() {
   const toggleSidebar = useSettingsStore((state) => state.toggleSidebar)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const focusBeforePalette = useRef<HTMLElement | null>(null)
+  const pathnameRef = useRef(pathname)
   const activeToolId = toolIdFromPath(pathname)
+  const { goBack } = useGoBack()
   const hydrated = useSettingsStore((state) => state.hydrated)
   const welcomeSeen = useSettingsStore((state) => state.settings.welcomeSeen)
+  const splashPhase = useSplashStore((state) => state.phase)
+  const finishSplash = useSplashStore((state) => state.finish)
 
   useEffect(() => {
+    if (hydrated) {
+      useSplashStore.getState().begin()
+    }
+  }, [hydrated])
+
+  useEffect(() => {
+    pathnameRef.current = pathname
+  }, [pathname])
+
+  // Before paint, so a tool screen never shows the Back of the page before it.
+  useLayoutEffect(() => {
     visit({ href, labelKey: screenLabelKey(pathname) })
   }, [href, pathname, visit])
 
   useEffect(() => {
-    if (!hydrated || welcomeSeen || pathname === '/welcome') {
-      return
+    const onToolScreen = activeToolId !== null && findTool(activeToolId) !== undefined
+    // Taken over even where there is no Back, so the web view does not walk its own history.
+    const goBackFromShortcut = (event: Event) => {
+      event.preventDefault()
+      if (onToolScreen && !document.querySelector('[role="dialog"]')) {
+        goBack()
+      }
     }
-    void navigate({ to: '/welcome', replace: true })
-  }, [hydrated, welcomeSeen, pathname, navigate])
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.altKey && event.key === 'ArrowLeft') || (event.metaKey && event.key === '[')) {
+        goBackFromShortcut(event)
+      }
+    }
+    const onMouseUp = (event: MouseEvent) => {
+      if (event.button === 3) {
+        goBackFromShortcut(event)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('mouseup', onMouseUp)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('mouseup', onMouseUp)
+    }
+  }, [activeToolId, goBack])
 
   useEffect(() => {
     const disconnectJobs = connectJobEvents()
-    const disconnectAssistants = connectAssistantEvents()
+    const disconnectUpdates = connectAppUpdateEvents()
     void loadJobs()
     return () => {
       disconnectJobs()
-      disconnectAssistants()
+      disconnectUpdates()
     }
   }, [])
 
@@ -103,41 +140,50 @@ export function AppShell() {
   }, [paletteOpen])
 
   useEffect(() => {
-    const onDragOver = (event: DragEvent) => {
-      if (hasFiles(event)) {
-        event.preventDefault()
-      }
-    }
-
-    const onDrop = async (event: DragEvent) => {
-      const paths = pathsFromTransfer(event.dataTransfer)
-      if (paths.length === 0) {
-        return
-      }
-      event.preventDefault()
-      const targetToolId = toolIdFromPath(pathname)
-      let files: ClassifiedFile[]
-      try {
-        files = await api.classify_files(paths)
-      } catch {
-        return
-      }
+    async function handleDrop(paths: string[]): Promise<void> {
+      const currentPath = pathnameRef.current
+      const targetToolId = toolIdFromPath(currentPath)
+      const onToolScreen = targetToolId !== null && findTool(targetToolId) !== undefined
       const store = useDroppedFilesStore.getState()
-      store.setFiles(files)
-      if (targetToolId && findTool(targetToolId)) {
+      await classifyDroppedFiles(paths)
+      if (onToolScreen && targetToolId) {
         store.assignToTool(targetToolId)
         return
+      }
+      if (currentPath === '/welcome') {
+        useSettingsStore.getState().update({ welcomeSeen: true })
       }
       void navigate({ to: '/dropped' })
     }
 
-    window.addEventListener('dragover', onDragOver)
-    window.addEventListener('drop', onDrop)
-    return () => {
-      window.removeEventListener('dragover', onDragOver)
-      window.removeEventListener('drop', onDrop)
-    }
-  }, [pathname, navigate])
+    return api.subscribe('file-drag', (event) => {
+      if (event.type === 'enter') {
+        useDroppedFilesStore.getState().setDragging(true)
+        return
+      }
+      if (event.type === 'leave') {
+        useDroppedFilesStore.getState().setDragging(false)
+        return
+      }
+      useDroppedFilesStore.getState().setDragging(false)
+      if (event.paths.length === 0) {
+        return
+      }
+      void handleDrop(event.paths)
+    })
+  }, [navigate])
+
+  if (!hydrated || splashPhase === 'pending') {
+    return <div className="h-screen bg-background" />
+  }
+
+  if (splashPhase === 'playing') {
+    return <Splash onDone={finishSplash} />
+  }
+
+  if (!welcomeSeen && pathname !== '/welcome') {
+    return <Navigate to="/welcome" replace />
+  }
 
   function focusMain(): void {
     const main = document.getElementById('main-content')
@@ -157,7 +203,6 @@ export function AppShell() {
         >
           {t('skip-to-content')}
         </a>
-        <Titlebar />
         <div className="shell-body min-h-0 flex-1" data-collapsed={collapsed}>
           <Sidebar inert={pathname === '/welcome'} />
           <main
@@ -169,11 +214,11 @@ export function AppShell() {
             <Outlet />
           </main>
         </div>
-        <AssistantRequestDialog />
         <JobAnnouncer />
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <DroppedNotice toolId={activeToolId} />
+      <UpdateDialog />
     </TooltipProvider>
   )
 }

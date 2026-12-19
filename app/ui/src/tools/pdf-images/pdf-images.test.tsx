@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { operationOf } from '@/lib/catalog'
 import { addPdfs, mockStartJob, openTool, startInput } from '@/test/tool-helpers'
 
 afterEach(() => {
@@ -7,7 +8,7 @@ afterEach(() => {
 })
 
 describe('PDF-04 turn PDF pages into images', () => {
-  it('makes one PNG per page at 150 dpi', async () => {
+  it('PDF-04 criterion 1: PNG at 150 dpi sends pdf_to_images with those options', async () => {
     openTool('pdf', 'pdf-images')
     await addPdfs('Add a PDF')
 
@@ -20,14 +21,18 @@ describe('PDF-04 turn PDF pages into images', () => {
     await waitFor(() => {
       expect(start).toHaveBeenCalled()
     })
-    expect(startInput(start).options).toMatchObject({ format: 'png', dpi: 150, quality: null })
+    expect(operationOf('pdf-images')).toBe('pdf_to_images')
+    expect(startInput(start).toolId).toBe('pdf-images')
+    expect(startInput(start).options).toMatchObject({ format: 'png', dpi: 150 })
   })
 
-  it('offers PNG, JPG and WEBP, and uses the chosen quality for JPG', async () => {
+  it('PDF-04 criterion 2: JPG sends the chosen quality, and PNG, JPG and WEBP are offered', async () => {
     openTool('pdf', 'pdf-images')
     await addPdfs('Add a PDF')
 
-    expect(screen.queryByRole('radio', { name: 'AVIF' })).toBeNull()
+    for (const format of ['PNG', 'JPG', 'WEBP']) {
+      expect(screen.getByRole('radio', { name: format })).toBeTruthy()
+    }
     expect(screen.queryByRole('slider', { name: /Quality/ })).toBeNull()
 
     fireEvent.click(screen.getByRole('radio', { name: 'JPG' }))

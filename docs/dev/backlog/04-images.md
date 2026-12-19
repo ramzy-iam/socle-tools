@@ -14,18 +14,19 @@ Goal: convert, shrink and resize photos in batches, in any common format includi
 ---
 
 ### IMG-01 Convert images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: FND-04, JOB-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-04, JOB-01
 
 As a user, I convert images between HEIC, WEBP, AVIF, PNG, JPG, TIFF and BMP, so that they open everywhere.
 
 - Given 30 HEIC photos from a phone, when I convert them to JPG, then 30 JPGs are written, upright, with the chosen quality.
 - Given a PNG with transparency converted to JPG, when it is converted, then the transparent area becomes white (or the colour chosen).
 - Given the option "Keep metadata" off by default, when I convert, then date taken is kept and GPS position is removed unless I turn it on.
+- Given a file already in the chosen format, when I look at the list, then it is marked as already in that format and is not converted.
 
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### IMG-02 Compress images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: IMG-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: IMG-01
 
 As a user, I make images lighter without visible loss, so that they upload and send faster.
 
@@ -36,7 +37,7 @@ As a user, I make images lighter without visible loss, so that they upload and s
 Refs: PLAN §4 · ARCHITECTURE §5.4
 
 ### IMG-03 Resize images
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: IMG-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: IMG-01
 
 As a user, I resize images by width, height, percentage or longest side, so that they fit where I need them.
 

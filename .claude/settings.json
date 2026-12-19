@@ -1,6 +1,10 @@
 {
   "agent": "lead",
   "permissions": {
+    "allow": [
+      "Bash(opencode run:*)",
+      "Bash(timeout * opencode run:*)"
+    ],
     "deny": [
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
@@ -14,8 +18,12 @@
       "Bash(gh api:*)",
       "Edit(./brand/**)",
       "Edit(./design/**)",
-      "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Bash(*.env*)",
+      "PowerShell(*.env*)"
     ]
   }
 }

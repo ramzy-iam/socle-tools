@@ -7,6 +7,7 @@ import {
   Film,
   Image,
   Layers,
+  Music,
   Scaling,
   Scissors,
   Shrink,
@@ -20,12 +21,15 @@ export interface ToolDefinition {
   readonly descriptionKey: string
   readonly icon: LucideIcon
   readonly accepts: readonly FileKind[]
+  /** The engine operation this tool runs, when it exists. */
+  readonly operation?: string
+  /** The tool works on one file only, so a drop or a pick keeps the first. */
+  readonly single?: boolean
 }
 
 export interface CategoryDefinition {
   readonly id: string
   readonly nameKey: string
-  readonly descriptionKey: string
   readonly icon: LucideIcon
   readonly tools: readonly ToolDefinition[]
 }
@@ -35,7 +39,6 @@ export const CATEGORIES = [
   {
     id: 'pdf',
     nameKey: 'category-pdf-name',
-    descriptionKey: 'category-pdf-description',
     icon: FileText,
     tools: [
       {
@@ -44,6 +47,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-merge-pdf-description',
         icon: Layers,
         accepts: ['pdf'],
+        operation: 'pdf_merge',
       },
       {
         id: 'split-pdf',
@@ -51,6 +55,8 @@ export const CATEGORIES = [
         descriptionKey: 'tool-split-pdf-description',
         icon: Scissors,
         accepts: ['pdf'],
+        single: true,
+        operation: 'pdf_split',
       },
       {
         id: 'compress-pdf',
@@ -58,6 +64,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-compress-pdf-description',
         icon: Shrink,
         accepts: ['pdf'],
+        operation: 'pdf_compress',
       },
       {
         id: 'pdf-images',
@@ -65,6 +72,8 @@ export const CATEGORIES = [
         descriptionKey: 'tool-pdf-images-description',
         icon: Image,
         accepts: ['pdf'],
+        single: true,
+        operation: 'pdf_to_images',
       },
       {
         id: 'images-pdf',
@@ -72,13 +81,13 @@ export const CATEGORIES = [
         descriptionKey: 'tool-images-pdf-description',
         icon: FileImage,
         accepts: ['image'],
+        operation: 'images_to_pdf',
       },
     ],
   },
   {
     id: 'images',
     nameKey: 'category-images-name',
-    descriptionKey: 'category-images-description',
     icon: Image,
     tools: [
       {
@@ -87,6 +96,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-convert-images-description',
         icon: ArrowLeftRight,
         accepts: ['image'],
+        operation: 'image_convert',
       },
       {
         id: 'compress-images',
@@ -94,6 +104,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-compress-images-description',
         icon: Shrink,
         accepts: ['image'],
+        operation: 'image_compress',
       },
       {
         id: 'resize-images',
@@ -101,13 +112,13 @@ export const CATEGORIES = [
         descriptionKey: 'tool-resize-images-description',
         icon: Scaling,
         accepts: ['image'],
+        operation: 'image_resize',
       },
     ],
   },
   {
     id: 'video',
     nameKey: 'category-video-name',
-    descriptionKey: 'category-video-description',
     icon: Film,
     tools: [
       {
@@ -116,6 +127,7 @@ export const CATEGORIES = [
         descriptionKey: 'tool-convert-video-description',
         icon: ArrowLeftRight,
         accepts: ['video'],
+        operation: 'media_convert',
       },
       {
         id: 'compress-video',
@@ -123,28 +135,32 @@ export const CATEGORIES = [
         descriptionKey: 'tool-compress-video-description',
         icon: Film,
         accepts: ['video'],
+        single: true,
+        operation: 'video_compress',
       },
       {
         id: 'extract-audio',
         nameKey: 'tool-extract-audio-name',
         descriptionKey: 'tool-extract-audio-description',
         icon: AudioWaveform,
-        accepts: ['video', 'audio'],
+        accepts: ['video'],
+        operation: 'media_extract_audio',
       },
-    ],
-  },
-  {
-    id: 'download',
-    nameKey: 'category-download-name',
-    descriptionKey: 'category-download-description',
-    icon: Download,
-    tools: [
+      {
+        id: 'convert-audio',
+        nameKey: 'tool-convert-audio-name',
+        descriptionKey: 'tool-convert-audio-description',
+        icon: Music,
+        accepts: ['audio'],
+        operation: 'audio_convert',
+      },
       {
         id: 'download-video',
         nameKey: 'tool-download-video-name',
         descriptionKey: 'tool-download-video-description',
         icon: Download,
         accepts: ['other'],
+        operation: 'media_download',
       },
     ],
   },
@@ -171,6 +187,16 @@ export function findCategory(id: string): CategoryDefinition | undefined {
 
 export function findTool(id: string): ToolEntry | undefined {
   return TOOLS.find((entry) => entry.tool.id === id)
+}
+
+/** The engine operation a screen runs, or undefined when its story has not registered one yet. */
+export function operationOf(toolId: string): string | undefined {
+  const entry = findTool(toolId)
+  return entry && 'operation' in entry.tool ? entry.tool.operation : undefined
+}
+
+export function findToolByOperation(operation: string): ToolEntry | undefined {
+  return TOOLS.find((entry) => 'operation' in entry.tool && entry.tool.operation === operation)
 }
 
 export function toolAccepts(tool: CatalogTool, kind: FileKind): boolean {

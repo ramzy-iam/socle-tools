@@ -7,41 +7,47 @@ export interface ScreenRef {
 
 export const HOME_SCREEN: ScreenRef = { href: '/', labelKey: 'nav-home' }
 
+const TOOL_PATH = /^\/tools\/[^/]+\/[^/]+\/?$/
+// Home, All tools and a category page are the pages a tool is opened from.
+const ORIGIN_PATH = /^(\/|\/tools\/?|\/tools\/[^/]+\/?)$/
+
+function pathOf(href: string): string {
+  return href.split(/[?#]/)[0]
+}
+
 interface NavigationState {
   current: ScreenRef | null
-  trail: ScreenRef[]
-  pendingBack: boolean
+  /** Where Back leads from the tool screen now open. */
+  toolOrigin: ScreenRef
+  fromPalette: boolean
   visit(screen: ScreenRef): void
-  back(): ScreenRef | null
+  /** The next screen is reached from the command palette, which counts as Home. */
+  openedFromPalette(): void
   reset(): void
 }
 
-const TRAIL_LIMIT = 20
-
 export const useNavigationStore = create<NavigationState>((set, get) => ({
   current: null,
-  trail: [],
-  pendingBack: false,
+  toolOrigin: HOME_SCREEN,
+  fromPalette: false,
   visit(screen) {
-    const { current, trail, pendingBack } = get()
+    const { current, fromPalette, toolOrigin } = get()
     if (current?.href === screen.href) {
+      set({ fromPalette: false })
       return
     }
-    if (pendingBack) {
-      // Coming back from the Back button: the screen we leave is not pushed again,
-      // so Back keeps going further back instead of toggling between two screens.
-      set({ current: screen, pendingBack: false })
-      return
-    }
-    set({ current: screen, trail: current ? [...trail, current].slice(-TRAIL_LIMIT) : trail })
+    const opensFromPage = current !== null && !fromPalette && ORIGIN_PATH.test(pathOf(current.href))
+    const origin = opensFromPage ? current : HOME_SCREEN
+    set({
+      current: screen,
+      fromPalette: false,
+      toolOrigin: TOOL_PATH.test(pathOf(screen.href)) ? origin : toolOrigin,
+    })
   },
-  back() {
-    const trail = [...get().trail]
-    const previous = trail.pop() ?? null
-    set({ trail, pendingBack: true })
-    return previous
+  openedFromPalette() {
+    set({ fromPalette: true })
   },
   reset() {
-    set({ current: null, trail: [], pendingBack: false })
+    set({ current: null, toolOrigin: HOME_SCREEN, fromPalette: false })
   },
 }))

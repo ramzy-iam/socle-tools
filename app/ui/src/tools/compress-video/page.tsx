@@ -1,30 +1,37 @@
 import { Film } from 'lucide-react'
 import { useState } from 'react'
-import { RadioCards, type RadioCardOption } from '@/components/tool/controls'
+import { RadioCards, TextField, type RadioCardOption } from '@/components/tool/controls'
 import { FileList } from '@/components/tool/file-list'
 import { JobStatus } from '@/components/tool/job-status'
 import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { useToolJob } from '@/components/tool/use-tool-job'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
+import { optionDefaults, type VideoCompressOptions, type VideoPreset } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
-type Preset = 'whatsapp' | 'discord' | 'email' | 'smaller'
+const MAX_SIZE_MB = 4000
 
 export function CompressVideoPage() {
   const { t } = useFluent()
   const tool = useToolJob('compress-video', ['video'])
-  const [preset, setPreset] = useState<Preset>('discord')
+  const defaults = optionDefaults.VideoCompressOptions
+  const [preset, setPreset] = useState<VideoPreset>(defaults.preset)
+  const [sizeMb, setSizeMb] = useState(String(defaults.size_mb))
 
-  const presets: RadioCardOption<Preset>[] = [
-    { value: 'whatsapp', label: t('compress-video-whatsapp'), hint: t('compress-video-whatsapp-detail') },
-    { value: 'discord', label: t('compress-video-discord'), hint: t('compress-video-discord-detail') },
+  const sizeValue = Number(sizeMb)
+  const sizeValid = /^\d+$/.test(sizeMb.trim()) && sizeValue >= 1 && sizeValue <= MAX_SIZE_MB
+  const options: VideoCompressOptions = preset === 'size' ? { preset, size_mb: sizeValue } : { preset }
+
+  const presets: RadioCardOption<VideoPreset>[] = [
+    { value: 'message', label: t('compress-video-message'), hint: t('compress-video-message-detail') },
     { value: 'email', label: t('compress-video-email'), hint: t('compress-video-email-detail') },
-    { value: 'smaller', label: t('compress-video-smaller'), hint: t('compress-video-smaller-detail') },
+    { value: 'size', label: t('compress-video-size'), hint: t('compress-video-size-detail') },
+    { value: 'lighter', label: t('compress-video-lighter'), hint: t('compress-video-lighter-detail') },
   ]
 
   return (
-    <Page titleKey="tool-compress-video-name" descriptionKey="tool-compress-video-description">
+    <Page back titleKey="tool-compress-video-name" descriptionKey="tool-compress-video-description">
       <ToolLayout>
         <Panel title={t('file-title')} badge={tool.files.length}>
           <FileList
@@ -32,27 +39,35 @@ export function CompressVideoPage() {
             empty={t('files-empty-video')}
             addLabel={t('add-videos')}
             onAdd={() => {
-              void tool.addFiles({ replace: true })
+              void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('compress-video-preset')}>
-          <RadioCards<Preset>
+          <RadioCards<VideoPreset>
             label={t('compress-video-preset')}
             value={preset}
             options={presets}
             onChange={setPreset}
             columns={2}
           />
-          <OutputRow />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          {preset === 'size' ? (
+            <TextField
+              id="compress-video-size"
+              label={t('compress-video-size-label')}
+              value={sizeMb}
+              onChange={setSizeMb}
+              inputMode="numeric"
+            />
+          ) : null}
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running}
+            disabled={tool.files.length === 0 || tool.submitting || (preset === 'size' && !sizeValid)}
             onClick={() => {
-              void tool.start({ preset })
+              void tool.start(options)
             }}
           >
             <Film className="size-4" aria-hidden />

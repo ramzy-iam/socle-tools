@@ -1,38 +1,57 @@
-# Socle Tools
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/ui/src/assets/brand/socle-tools-reversed.svg">
+    <img src="app/ui/src/assets/brand/socle-tools-colour.svg" alt="Socle Tools" width="280">
+  </picture>
+</p>
 
-A free desktop app for everyday file tasks, that works offline and never touches your originals.
+A free desktop app for everyday file tasks. It works offline and never touches your originals.
 
-> **In development.** There is no release yet and the app is not ready to use. The first version (0.1) is being built.
+![The Socle Tools home screen: a drop zone, a search box and four shortcuts](docs/assets/screenshot-home.png)
 
-## What it will do
+## What it does
 
-- **PDF**: merge, split, compress, turn pages into images and images into a PDF.
-- **Images**: convert (including iPhone photos), compress, resize.
+- **PDF**: merge, split, compress, pages to images, images to PDF.
+- **Images**: convert (iPhone photos included), compress, resize.
 - **Video and audio**: convert, compress for WhatsApp, Discord or email, extract the sound.
 - **Download** a video or its audio from a link, in the quality you choose.
-- **AI assistants**: let Claude Desktop, VS Code or Cursor use these tools on folders you allow.
 
-Everything runs on your computer: no account, no upload, no internet needed for your files. Every tool writes a new file; the original stays as it was.
+Every tool accepts several files at once. Windows, macOS and Linux. English and French first.
 
-Windows, macOS and Linux. English and French first, more languages later.
+## Your files stay yours
+
+Everything runs on your computer: no account, no upload, no ads, no tracking. Every tool writes a new file; your originals are never changed or deleted. The internet is used only to download a video from a link and to get updates or the extra parts the app asks you about.
+
+## Download
+
+The first version, 0.1, is about to be released. Take the file for your computer from the [latest release](https://github.com/socle-hq/socle-tools/releases/latest):
+
+| Your computer | File to take | |
+| --- | --- | --- |
+| Windows 10 or 11 | `Socle.Tools_<version>_x64-setup.exe` | [Download](https://github.com/socle-hq/socle-tools/releases/latest) |
+| Mac with Apple Silicon (M1 and later) | `Socle.Tools_<version>_aarch64.dmg` | [Download](https://github.com/socle-hq/socle-tools/releases/latest) |
+| Mac with Intel | `Socle.Tools_<version>_x64.dmg` | [Download](https://github.com/socle-hq/socle-tools/releases/latest) |
+| Linux | `Socle.Tools_<version>_amd64.AppImage` (or the `.deb` for Ubuntu and Debian) | [Download](https://github.com/socle-hq/socle-tools/releases/latest) |
+
+**Which Mac do I have?** Open the Apple menu, then **About This Mac**. If the line **Chip** says Apple M1, M2, M3 or later, take the Apple Silicon file. If the line **Processor** says Intel, take the Intel file.
+
+**First launch.** Version 0.1 is not signed yet, so Windows and macOS ask for confirmation the first time you open it. The release page explains how to open it on each system.
 
 ## Project
 
 | Document | What it says |
 | --- | --- |
-| [docs/dev/PLAN.md](docs/dev/PLAN.md) | What Socle Tools does and why, versions and decisions |
+| [docs/dev/PLAN.md](docs/dev/PLAN.md) | What the app does and why |
 | [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md) | How it is built |
-| [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md) | How to set up a computer and work on the code |
-| [docs/dev/backlog/](docs/dev/backlog/) | What is built next; [releases/0.1.md](docs/dev/backlog/releases/0.1.md) for the first version |
+| [docs/dev/DEVELOPMENT.md](docs/dev/DEVELOPMENT.md) | How to set up and work on the code |
+| [docs/dev/backlog/](docs/dev/backlog/) | What is built next |
 
 Built with Rust, Tauri and React.
 
 ## Contributing
 
-Outside contributions are not open yet, but bug reports and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and ideas are welcome; pull requests are not open yet. Without a GitHub account, write to socle@heyramzy.com. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
-Socle Tools is free software under the [GNU General Public License v3.0 or later](LICENSE).
-
-Socle Tools is the first project of Socle, an open-source brand that makes useful things for everyone.
+The code is under the [GNU General Public License v3.0 only](LICENSE). The names Socle and Socle Tools and their logos are trademarks, not covered by this licence: see [TRADEMARKS.md](TRADEMARKS.md).

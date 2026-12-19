@@ -9,9 +9,15 @@ export const ERROR_CODES = [
   'operation-duplicate',
   'output-create-failed',
   'output-name-invalid',
+  'path-not-allowed',
+  'output-missing',
   'folder-unavailable',
+  'page-not-opened',
   'pdf-encrypted',
   'file-damaged',
+  'no-audio-track',
+  'same-format',
+  'video-too-long-for-preset',
   'image-format-unsupported',
   'image-too-large',
   'image-unreadable',
@@ -26,8 +32,15 @@ export const ERROR_CODES = [
   'unsupported-format',
   'network-error',
   'download-failed',
+  'download-refused',
+  'js-runtime-needed',
   'link-unsupported',
   'link-private',
+  'component-download-failed',
+  'component-damaged',
+  'update-check-failed',
+  'update-download-failed',
+  'update-signature-invalid',
   'tool-missing',
   'job-failed',
   'operation-panicked',
@@ -35,11 +48,19 @@ export const ERROR_CODES = [
   'settings-language-unknown',
   'settings-output-folder-invalid',
   'settings-newer-version',
+  'settings-save-failed',
+  'storage-not-removable',
+  'storage-failed',
   'options-invalid',
   'file-kind-not-accepted',
   'unknown-tool',
+  'job-no-files',
+  'job-unknown',
+  'job-not-finished',
+  'nothing-to-retry',
   'too-many-paths',
   'classify-failed',
+  'clipboard-unreadable',
   'test-wait-failed',
 ] as const
 
@@ -47,6 +68,20 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 
 export function errorMessageKey(code: string): string {
   return isErrorCode(code) ? `error-${code}` : 'error-unknown'
+}
+
+// Failures the user cannot fix or explain from the message: a report helps us find them (JOB-05).
+// A site that changed often shows as a failed download, so that one is reported too.
+const UNEXPECTED_ERROR_CODES: readonly ErrorCode[] = [
+  'job-failed',
+  'operation-panicked',
+  'tool-missing',
+  'component-damaged',
+  'download-failed',
+]
+
+export function isUnexpectedError(code: string): boolean {
+  return !isErrorCode(code) || UNEXPECTED_ERROR_CODES.includes(code)
 }
 
 function isErrorCode(code: string): code is ErrorCode {

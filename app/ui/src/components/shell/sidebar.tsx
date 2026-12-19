@@ -1,13 +1,16 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bot, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
+import { Download, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import lockup from '@/assets/brand/socle-tools-reversed.svg'
 import symbol from '@/assets/brand/socle-symbol-reversed.svg'
 import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { CATEGORIES } from '@/lib/catalog'
 import { cn } from '@/lib/cn'
 import { useFluent } from '@/lib/i18n/context'
+import { shortcutModifier } from '@/lib/shortcuts'
+import { useAppUpdateStore } from '@/lib/stores/app-update'
 import { activeJobCount, useJobsStore } from '@/lib/stores/jobs'
 import { useSettingsStore } from '@/lib/stores/settings'
 
@@ -24,7 +27,7 @@ function navClass(active: boolean, collapsed: boolean): string {
     collapsed && 'justify-center px-0',
     active && 'bg-sidebar-active text-sidebar-foreground',
     active &&
-      "before:absolute before:-start-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-e-[3px] before:bg-highlight-brand before:content-['']",
+      "before:absolute before:-start-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-e-xs before:bg-highlight-brand before:content-['']",
   )
 }
 
@@ -91,6 +94,10 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
   const jobs = useJobsStore((state) => state.jobs)
   const running = activeJobCount(jobs)
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose
+  const update = useAppUpdateStore((state) => state.update)
+  const dismissedVersion = useAppUpdateStore((state) => state.dismissedVersion)
+  const openUpdateDialog = useAppUpdateStore((state) => state.openDialog)
+  const showUpdate = update !== null && update.version !== dismissedVersion
 
   return (
     <aside
@@ -132,7 +139,11 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
             </Button>
           </TooltipTrigger>
           <TooltipContent side={collapsed ? 'right' : 'bottom'}>
-            {collapsed ? t('sidebar-expand-hint') : t('sidebar-collapse-hint')}
+            <span className="flex items-center gap-1.5">
+              <span>{collapsed ? t('sidebar-expand') : t('sidebar-collapse')}</span>
+              <Kbd>{shortcutModifier()}</Kbd>
+              <Kbd>{t('shortcut-key-sidebar')}</Kbd>
+            </span>
           </TooltipContent>
         </Tooltip>
       </div>
@@ -169,7 +180,7 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
           className={
             collapsed
               ? 'mx-1.5 my-3 h-px bg-sidebar-border'
-              : 'mx-2.5 mt-4 mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-label'
+              : 'mx-2.5 mt-4 mb-1.5 text-xs font-semibold text-sidebar-label'
           }
         >
           {collapsed ? null : t('nav-tools')}
@@ -194,16 +205,26 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
 
       <div className="flex-1" />
 
-      <nav aria-label={t('nav-more')} className="flex flex-col gap-0.5">
-        <NavTooltip label={t('nav-assistants')} collapsed={collapsed}>
-          <Link
-            to="/assistants"
-            aria-current={isActive(pathname, '/assistants') ? 'page' : undefined}
-            className={navClass(isActive(pathname, '/assistants'), collapsed)}
-          >
-            <NavContent icon={Bot} label={t('nav-assistants')} collapsed={collapsed} />
-          </Link>
-        </NavTooltip>
+      <nav aria-label={t('nav-settings')} className="flex flex-col gap-0.5">
+        {showUpdate ? (
+          <NavTooltip label={t('update-available')} collapsed={collapsed}>
+            <button type="button" onClick={openUpdateDialog} className={navClass(false, collapsed)}>
+              <span className="relative shrink-0">
+                <Download className="size-4" aria-hidden />
+                {collapsed ? (
+                  <span
+                    aria-hidden
+                    className="absolute -top-1 -end-1 size-1.5 rounded-full bg-sidebar-foreground"
+                  />
+                ) : null}
+              </span>
+              <span className={cn('truncate', collapsed && 'sr-only')}>{t('update-available')}</span>
+              {!collapsed ? (
+                <span aria-hidden className="ms-auto size-1.5 rounded-full bg-sidebar-foreground" />
+              ) : null}
+            </button>
+          </NavTooltip>
+        ) : null}
         <NavTooltip label={t('nav-settings')} collapsed={collapsed}>
           <Link
             to="/settings"

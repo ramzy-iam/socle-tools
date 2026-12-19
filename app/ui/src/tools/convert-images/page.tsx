@@ -7,47 +7,60 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { Slider, Switch } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { ToolFile } from '@/components/tool/file-meta'
+import type { ConvertOptions, Format } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
-
-type Format = 'jpg' | 'png' | 'webp' | 'avif' | 'tiff' | 'bmp'
 
 const FORMATS: Format[] = ['jpg', 'png', 'webp', 'avif', 'tiff', 'bmp']
 const LOSSY_FORMATS: Format[] = ['jpg', 'avif']
+const BACKGROUND_FORMATS: Format[] = ['jpg', 'bmp']
 
-// HEIC and AVIF input are refused by the engine for now; the file stays in the list, flagged.
-const SUPPORTED_INPUT_FORMATS: ReadonlySet<string> = new Set(['jpeg', 'png', 'webp', 'tiff', 'bmp'])
+// The engine names a JPEG `jpeg`; the target the screen writes is `jpg`. Every other target keeps
+// the engine's name.
+const FORMAT_BY_KIND: Record<string, Format> = {
+  jpeg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  avif: 'avif',
+  tiff: 'tiff',
+  bmp: 'bmp',
+}
 
-function isSupportedInput(format: string | null): boolean {
-  return format !== null && SUPPORTED_INPUT_FORMATS.has(format)
+function isSameFormat(file: ToolFile, format: Format): boolean {
+  return file.format !== null && FORMAT_BY_KIND[file.format] === format
 }
 
 export function ConvertImagesPage() {
   const { t } = useFluent()
-  const tool = useToolJob('convert-images', ['image'], (file) => isSupportedInput(file.format))
   const [format, setFormat] = useState<Format>('jpg')
+  const tool = useToolJob('convert-images', ['image'], (file) => !isSameFormat(file, format))
   const [quality, setQuality] = useState(85)
   const [keepMetadata, setKeepMetadata] = useState(false)
   const [background, setBackground] = useState('#ffffff')
 
   const lossy = LOSSY_FORMATS.includes(format)
+  const usesBackground = BACKGROUND_FORMATS.includes(format)
   const supported = tool.supported.length
+  const options: ConvertOptions = {
+    format,
+    quality,
+    background,
+    keep_metadata: keepMetadata,
+  }
 
   return (
-    <Page titleKey="tool-convert-images-name" descriptionKey="tool-convert-images-description">
+    <Page back titleKey="tool-convert-images-name" descriptionKey="tool-convert-images-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList
             files={tool.files}
             empty={t('files-empty-image')}
             addLabel={t('add-images')}
-            unsupportedMessage={(file) =>
-              isSupportedInput(file.format) ? null : t('file-unsupported-yet')
-            }
+            unsupportedMessage={(file) => (isSameFormat(file, format) ? t('file-same-format') : null)}
             onAdd={() => {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('convert-to')}>
@@ -65,14 +78,13 @@ export function ConvertImagesPage() {
               min={40}
               max={100}
               onChange={setQuality}
-              disabled={tool.running}
             />
           ) : format === 'webp' ? (
             <span className="text-sm text-muted-foreground">{t('quality-webp-lossless')}</span>
           ) : null}
-          {format === 'jpg' ? (
+          {usesBackground ? (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="convert-background" className="text-[13px] font-medium">
+              <label htmlFor="convert-background" className="text-sm font-medium">
                 {t('background')}
               </label>
               <div className="flex items-center gap-2.5">
@@ -80,7 +92,6 @@ export function ConvertImagesPage() {
                   id="convert-background"
                   type="color"
                   value={background}
-                  disabled={tool.running}
                   onChange={(event) => {
                     setBackground(event.target.value)
                   }}
@@ -96,20 +107,14 @@ export function ConvertImagesPage() {
             hint={t('keep-metadata-hint')}
             checked={keepMetadata}
             onChange={setKeepMetadata}
-            disabled={tool.running}
           />
-          <OutputRow />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={supported === 0 || tool.running}
+            disabled={supported === 0 || tool.submitting}
             onClick={() => {
-              void tool.start({
-                format,
-                quality,
-                background,
-                keep_metadata: keepMetadata,
-              })
+              void tool.start(options)
             }}
           >
             {supported > 0 ? t('convert-cta', { count: supported }) : t('convert-cta-plain')}

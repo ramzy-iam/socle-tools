@@ -7,9 +7,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Tauri: generated files and sidecars fetched by scripts/fetch-deps (never committed)
+# Tauri: generated files, and sidecars and libraries fetched by scripts/fetch-deps (never committed)
 app/src-tauri/gen/schemas/
 app/src-tauri/binaries/
+app/src-tauri/libraries/
 
 # Logs and test output
 *.log
@@ -33,3 +34,6 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
+
+# graphify knowledge graph output
+graphify-out/

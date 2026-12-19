@@ -1,9 +1,10 @@
-import { Lock } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CircleCheck, Lock, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { api, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
+import { api, type StorageCategory, type StorageCategoryId, type StorageUsage } from '@/lib/api/api'
 import { cn } from '@/lib/cn'
+import { errorMessageKey } from '@/lib/errors'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFluent } from '@/lib/i18n/context'
 
@@ -14,7 +15,9 @@ interface CategoryCopy {
   swatch: string
 }
 
-const CATEGORY_COPY: Record<StorageCategoryId, CategoryCopy> = {
+type VisibleCategoryId = Exclude<StorageCategoryId, 'assistant-activity'>
+
+const CATEGORY_COPY: Record<VisibleCategoryId, CategoryCopy> = {
   components: {
     name: 'storage-components-name',
     description: 'storage-components-description',
@@ -39,12 +42,6 @@ const CATEGORY_COPY: Record<StorageCategoryId, CategoryCopy> = {
     legend: 'storage-legend-job-history',
     swatch: 'bg-border-strong',
   },
-  'assistant-activity': {
-    name: 'storage-assistant-activity-name',
-    description: 'storage-assistant-activity-description',
-    legend: 'storage-legend-assistant-activity',
-    swatch: 'bg-muted-foreground/50',
-  },
   essential: {
     name: 'storage-essential-name',
     description: 'storage-essential-description',
@@ -55,12 +52,57 @@ const CATEGORY_COPY: Record<StorageCategoryId, CategoryCopy> = {
 
 const PANEL = 'rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--border)]'
 
-type Notice = { kind: 'done'; bytes: number } | { kind: 'error' }
+type Notice = { kind: 'done'; bytes: number } | { kind: 'error'; code: string }
 
-function reclaimableBytes(usage: StorageUsage): number {
-  return usage.categories
+// Rust still reports assistant activity; the screen leaves it out until assistants return.
+function isVisible(category: StorageCategory): category is StorageCategory & { id: VisibleCategoryId } {
+  return category.id !== 'assistant-activity'
+}
+
+function visibleCategories(usage: StorageUsage): (StorageCategory & { id: VisibleCategoryId })[] {
+  return usage.categories.filter(isVisible)
+}
+
+function reclaimableBytes(categories: readonly StorageCategory[]): number {
+  return categories
     .filter((category) => category.removable)
     .reduce((total, category) => total + category.bytes, 0)
+}
+
+// The backend rejects with a bare error code, like the other commands.
+function rejectionCode(rejection: unknown): string {
+  return typeof rejection === 'string' ? rejection : 'unknown'
+}
+
+// The "cleared" confirmation is a transient toast, like the dropped-files notice.
+function StorageToast({ message, onClose }: { message: string; onClose: () => void }) {
+  const { t } = useFluent()
+
+  useEffect(() => {
+    const timer = window.setTimeout(onClose, 5000)
+    return () => window.clearTimeout(timer)
+  }, [onClose])
+
+  return (
+    <div
+      role="status"
+      className="fixed end-6 bottom-6 z-[var(--z-toast)] flex w-[360px] items-start gap-3 rounded-lg border border-border bg-popover p-3.5 shadow-[var(--shadow-lg)]"
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
+        <CircleCheck className="size-4" aria-hidden />
+      </span>
+      <b className="min-w-0 flex-1 font-semibold">{message}</b>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('dropped-notice-dismiss')}
+        onClick={onClose}
+        className="-me-1 -mt-1 text-muted-foreground"
+      >
+        <X className="size-4" aria-hidden />
+      </Button>
+    </div>
+  )
 }
 
 export function StorageScreen() {
@@ -70,6 +112,9 @@ export function StorageScreen() {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [pending, setPending] = useState<StorageCategoryId | 'all' | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const closeNotice = useCallback(() => {
+    setNotice(null)
+  }, [])
   const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
@@ -109,15 +154,15 @@ export function StorageScreen() {
     if (!usage || pending) {
       return
     }
-    const before = reclaimableBytes(usage)
+    const before = reclaimableBytes(visibleCategories(usage))
     setPending(category)
     setNotice(null)
     try {
       const next = await api.clear_storage(category)
       setUsage(next)
-      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(next)) })
-    } catch {
-      setNotice({ kind: 'error' })
+      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(visibleCategories(next))) })
+    } catch (rejection) {
+      setNotice({ kind: 'error', code: rejectionCode(rejection) })
     } finally {
       setPending(null)
     }
@@ -127,15 +172,15 @@ export function StorageScreen() {
     if (!usage || pending) {
       return
     }
-    const before = reclaimableBytes(usage)
+    const before = reclaimableBytes(visibleCategories(usage))
     setPending('all')
     setNotice(null)
     try {
       const next = await api.free_up_space()
       setUsage(next)
-      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(next)) })
-    } catch {
-      setNotice({ kind: 'error' })
+      setNotice({ kind: 'done', bytes: Math.max(0, before - reclaimableBytes(visibleCategories(next))) })
+    } catch (rejection) {
+      setNotice({ kind: 'error', code: rejectionCode(rejection) })
     } finally {
       setPending(null)
       setConfirming(false)
@@ -175,10 +220,11 @@ export function StorageScreen() {
     )
   }
 
-  const total = usage.categories.reduce((sum, category) => sum + category.bytes, 0)
-  const reclaimable = reclaimableBytes(usage)
-  const clearable = usage.categories.filter((category) => category.removable)
-  const essential = usage.categories.find((category) => !category.removable)
+  const categories = visibleCategories(usage)
+  const total = categories.reduce((sum, category) => sum + category.bytes, 0)
+  const reclaimable = reclaimableBytes(categories)
+  const clearable = categories.filter((category) => category.removable)
+  const essential = categories.find((category) => !category.removable)
   const busy = pending !== null
 
   return (
@@ -207,11 +253,8 @@ export function StorageScreen() {
           </Button>
         </div>
 
-        <div
-          className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-secondary"
-          aria-hidden="true"
-        >
-          {usage.categories.map((category) => (
+        <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
+          {categories.map((category) => (
             <span
               key={category.id}
               className={cn('block h-full', CATEGORY_COPY[category.id].swatch)}
@@ -221,10 +264,10 @@ export function StorageScreen() {
         </div>
 
         <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-          {usage.categories.map((category) => (
+          {categories.map((category) => (
             <span key={category.id} className="inline-flex items-center gap-1.5">
               <span
-                className={cn('size-2 rounded-[3px]', CATEGORY_COPY[category.id].swatch)}
+                className={cn('size-2 rounded-xs', CATEGORY_COPY[category.id].swatch)}
                 aria-hidden="true"
               />
               {t(CATEGORY_COPY[category.id].legend)}
@@ -232,17 +275,9 @@ export function StorageScreen() {
           ))}
         </div>
 
-        {notice ? (
-          <p
-            role={notice.kind === 'error' ? 'alert' : 'status'}
-            className={cn(
-              'mt-4 text-sm',
-              notice.kind === 'error' ? 'text-destructive-text' : 'text-success-text',
-            )}
-          >
-            {notice.kind === 'error'
-              ? t('storage-error')
-              : t('storage-cleared', { size: formatBytes(notice.bytes, translator) })}
+        {notice?.kind === 'error' ? (
+          <p role="alert" className="mt-4 text-sm text-destructive-text">
+            {t(errorMessageKey(notice.code))}
           </p>
         ) : reclaimable === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">{t('storage-nothing-to-free')}</p>
@@ -263,34 +298,22 @@ export function StorageScreen() {
                 aria-busy={clearing}
                 className="flex items-center gap-3.5 border-t border-border py-3.5 first:border-t-0"
               >
-                <span
-                  className={cn('size-2.5 shrink-0 rounded-[3px]', copy.swatch)}
-                  aria-hidden="true"
-                />
+                <span className={cn('size-2.5 shrink-0 rounded-xs', copy.swatch)} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{name}</p>
                   <p className="text-sm text-muted-foreground">{t(copy.description)}</p>
                 </div>
-                <span className="min-w-16 text-end font-mono text-sm">
+                <span className="min-w-16 text-end text-sm tabular-nums">
                   {formatBytes(category.bytes, translator)}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={busy || cleared}
-                  aria-label={t(
-                    category.id === 'components'
-                      ? 'storage-remove-category'
-                      : 'storage-clear-category',
-                    { name },
-                  )}
+                  aria-label={t('storage-clear-category', { name })}
                   onClick={() => void clearCategory(category.id)}
                 >
-                  {clearing
-                    ? t('storage-clearing')
-                    : category.id === 'components'
-                      ? t('storage-remove')
-                      : t('storage-clear')}
+                  {clearing ? t('storage-clearing') : t('storage-clear')}
                 </Button>
               </div>
             )
@@ -303,14 +326,14 @@ export function StorageScreen() {
           <h2 className="text-base font-semibold">{t('storage-essential')}</h2>
           <div className="mt-2 flex items-center gap-3.5 py-3.5">
             <span
-              className={cn('size-2.5 shrink-0 rounded-[3px]', CATEGORY_COPY.essential.swatch)}
+              className={cn('size-2.5 shrink-0 rounded-xs', CATEGORY_COPY.essential.swatch)}
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{t(CATEGORY_COPY.essential.name)}</p>
               <p className="text-sm text-muted-foreground">{t(CATEGORY_COPY.essential.description)}</p>
             </div>
-            <span className="min-w-16 text-end font-mono text-sm">
+            <span className="min-w-16 text-end text-sm tabular-nums">
               {formatBytes(essential.bytes, translator)}
             </span>
             <span className="inline-flex min-w-20 items-center justify-end gap-1.5 text-xs text-muted-foreground">
@@ -327,9 +350,7 @@ export function StorageScreen() {
             <DialogTitle>
               {t('storage-confirm-title', { size: formatBytes(reclaimable, translator) })}
             </DialogTitle>
-            <DialogDescription className="mt-1.5">
-              {t('storage-confirm-body')}
-            </DialogDescription>
+            <DialogDescription className="mt-1.5">{t('storage-confirm-body')}</DialogDescription>
           </div>
           <div className="flex justify-end gap-2 border-t border-border bg-surface-sunken px-5 py-3.5">
             <Button
@@ -346,6 +367,13 @@ export function StorageScreen() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {notice?.kind === 'done' ? (
+        <StorageToast
+          message={t('storage-cleared', { size: formatBytes(notice.bytes, translator) })}
+          onClose={closeNotice}
+        />
+      ) : null}
     </div>
   )
 }

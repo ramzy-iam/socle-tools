@@ -37,7 +37,8 @@ body {
   }
 }
 
-/* START-06: with reduced motion, no transition or animation runs anywhere. */
+/* START-06: with reduced motion, no transition or animation runs anywhere, except
+   loading indicators, which keep a gentle pulse instead of freezing (START-15). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -49,6 +50,14 @@ body {
 
   .queue-progress-indeterminate {
     width: 100%;
+    transform: none;
+    animation: queue-progress-pulse 1.6s ease-in-out infinite !important;
+  }
+}
+
+@keyframes queue-progress-pulse {
+  50% {
+    opacity: 0.35;
   }
 }
 
@@ -60,18 +69,38 @@ body {
   z-index: -2;
   background: linear-gradient(180deg, var(--pine-50), var(--pine-100));
   background:
-    radial-gradient(120% 90% at 12% 0%, color-mix(in srgb, var(--pine-200) 70%, transparent), transparent 60%),
-    radial-gradient(90% 80% at 92% 10%, color-mix(in srgb, var(--pink-200) 75%, transparent), transparent 55%),
-    radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--pine-400) 55%, transparent), transparent 60%),
+    radial-gradient(
+      120% 90% at 12% 0%,
+      color-mix(in srgb, var(--pine-200) 70%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 92% 10%,
+      color-mix(in srgb, var(--pink-200) 75%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      120% 120% at 50% 120%,
+      color-mix(in srgb, var(--pine-400) 55%, transparent),
+      transparent 60%
+    ),
     linear-gradient(180deg, var(--pine-50), var(--pine-100));
 }
 
 [data-theme='dark'] .welcome-stage::before {
   background: linear-gradient(180deg, var(--pine-800), var(--pine-950));
   background:
-    radial-gradient(110% 90% at 10% 0%, color-mix(in srgb, var(--pine-500) 55%, transparent), transparent 60%),
+    radial-gradient(
+      110% 90% at 10% 0%,
+      color-mix(in srgb, var(--pine-500) 55%, transparent),
+      transparent 60%
+    ),
     radial-gradient(80% 70% at 95% 8%, color-mix(in srgb, var(--pink-400) 30%, transparent), transparent 55%),
-    radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--pine-400) 40%, transparent), transparent 60%),
+    radial-gradient(
+      120% 120% at 50% 120%,
+      color-mix(in srgb, var(--pine-400) 40%, transparent),
+      transparent 60%
+    ),
     linear-gradient(180deg, var(--pine-800), var(--pine-950));
 }
 
@@ -83,4 +112,96 @@ body {
   opacity: 0.35;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* START-11: the splash, a blueprint grid that settles with the logo animation. */
+.splash {
+  --splash-bg: var(--pine-50);
+  --splash-glow: color-mix(in srgb, var(--pine-200) 70%, transparent);
+  --splash-line: color-mix(in srgb, var(--pine-700) 7%, transparent);
+  --splash-major: color-mix(in srgb, var(--pine-700) 12%, transparent);
+  --splash-mark: color-mix(in srgb, var(--pine-700) 35%, transparent);
+  --splash-text: var(--pine-700);
+  isolation: isolate;
+  background: radial-gradient(45% 50% at 50% 46%, var(--splash-glow), transparent 70%), var(--splash-bg);
+  transition: opacity 300ms var(--ease-out);
+}
+
+[data-theme='dark'] .splash {
+  --splash-bg: var(--pine-950);
+  --splash-glow: color-mix(in srgb, var(--pine-600) 55%, transparent);
+  --splash-line: color-mix(in srgb, var(--pine-50) 4.5%, transparent);
+  --splash-major: color-mix(in srgb, var(--pine-50) 8%, transparent);
+  --splash-mark: color-mix(in srgb, var(--pine-50) 35%, transparent);
+  --splash-text: var(--pine-200);
+}
+
+.splash[data-leaving='true'] {
+  opacity: 0;
+}
+
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--splash-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--splash-major) 1px, transparent 1px),
+    linear-gradient(var(--splash-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--splash-line) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+  background-position: center;
+  mask-image: radial-gradient(55% 60% at 50% 46%, #000 25%, transparent 78%);
+  animation: splash-grid 2400ms var(--ease-out) both;
+}
+
+.splash-frame {
+  --mark: var(--splash-mark);
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 46%;
+  width: 384px;
+  height: 384px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--mark), var(--mark)) top left / 20px 1.5px,
+    linear-gradient(var(--mark), var(--mark)) top left / 1.5px 20px,
+    linear-gradient(var(--mark), var(--mark)) top right / 20px 1.5px,
+    linear-gradient(var(--mark), var(--mark)) top right / 1.5px 20px,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 20px 1.5px,
+    linear-gradient(var(--mark), var(--mark)) bottom left / 1.5px 20px,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 20px 1.5px,
+    linear-gradient(var(--mark), var(--mark)) bottom right / 1.5px 20px;
+  background-repeat: no-repeat;
+  animation: splash-frame 600ms var(--ease-out) 1550ms both;
+}
+
+@keyframes splash-grid {
+  from {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes splash-frame {
+  from {
+    opacity: 0;
+    width: 440px;
+    height: 440px;
+  }
+  to {
+    opacity: 1;
+    width: 384px;
+    height: 384px;
+  }
 }

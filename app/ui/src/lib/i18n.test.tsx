@@ -17,7 +17,7 @@ describe('criterion 4: French is French, other languages fall back to English', 
     expect(await screen.findByRole('link', { name: 'Accueil' })).toBeTruthy()
     expect(screen.getByRole('link', { name: "File d'attente" })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Paramètres' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: /^(Bonjour|Bon après-midi|Bonsoir)$/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Accueil' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('fr')
     expect(document.documentElement.dir).toBe('ltr')
   })
@@ -27,11 +27,11 @@ describe('criterion 4: French is French, other languages fall back to English', 
     renderApp('/')
 
     expect(await screen.findByRole('link', { name: 'Accueil' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: /^(Bonjour|Bon après-midi|Bonsoir)$/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Accueil' })).toBeTruthy()
   })
 })
 
-describe('criterion 2: a key present in English and missing from French shows the English text', () => {
+describe('FND-08 criterion 2: a key present in English and missing from French shows the English text', () => {
   it('shows the English text when the app runs in French', () => {
     const translator = createTranslator('fr', {
       fr: "nav-queue = File d'attente",

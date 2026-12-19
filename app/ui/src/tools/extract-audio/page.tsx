@@ -7,46 +7,45 @@ import { useToolJob } from '@/components/tool/use-tool-job'
 import { Page } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
+import type { AudioFormat, ExtractAudioOptions } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
-type Format = 'mp3' | 'm4a' | 'wav'
-
-const FORMATS: Format[] = ['mp3', 'm4a', 'wav']
+const FORMATS: AudioFormat[] = ['mp3', 'm4a', 'wav']
 
 export function ExtractAudioPage() {
   const { t } = useFluent()
-  const tool = useToolJob('extract-audio', ['video', 'audio'])
-  const [format, setFormat] = useState<Format>('mp3')
+  const tool = useToolJob('extract-audio', ['video'])
+  const [format, setFormat] = useState<AudioFormat>('mp3')
+  const options: ExtractAudioOptions = { format }
 
   return (
-    <Page titleKey="tool-extract-audio-name" descriptionKey="tool-extract-audio-description">
+    <Page back titleKey="tool-extract-audio-name" descriptionKey="tool-extract-audio-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList
             files={tool.files}
-            empty={t('files-empty-media')}
-            addLabel={t('add-media')}
+            empty={t('files-empty-video')}
+            addLabel={t('add-videos')}
             onAdd={() => {
               void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel title={t('extract-audio-format')}>
-          <Segmented<Format>
+          <Segmented<AudioFormat>
             label={t('extract-audio-format')}
             value={format}
             options={FORMATS.map((value) => ({ value, label: t(`format-${value}`) }))}
             onChange={setFormat}
           />
-          <OutputRow />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running}
+            disabled={tool.files.length === 0 || tool.submitting}
             onClick={() => {
-              void tool.start({ format })
+              void tool.start(options)
             }}
           >
             <AudioWaveform className="size-4" aria-hidden />

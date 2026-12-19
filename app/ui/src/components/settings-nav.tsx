@@ -14,7 +14,6 @@ export function SettingsNav() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const links = [
     { to: '/settings', label: t('settings-nav-general'), active: pathname === '/settings' },
-    { to: '/assistants', label: t('nav-assistants'), active: pathname === '/assistants' },
     { to: '/settings/storage', label: t('storage-title'), active: pathname === '/settings/storage' },
     { to: '/settings/about', label: t('about-title'), active: pathname === '/settings/about' },
   ] as const

@@ -5,9 +5,6 @@ export function screenLabelKey(pathname: string): string {
   if (pathname === '/queue') {
     return 'queue-title'
   }
-  if (pathname === '/assistants') {
-    return 'assistants-title'
-  }
   if (pathname === '/settings') {
     return 'settings-title'
   }

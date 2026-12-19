@@ -1,0 +1,41 @@
+{
+  "name": "Deno",
+  "version": "2.9.8",
+  "license": "MIT",
+  "licenseFile": "licenses/deno.txt",
+  "source": "https://github.com/denoland/deno/releases/tag/v2.9.8",
+  "targets": {
+    "x86_64-pc-windows-msvc": {
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip",
+      "size": 42917472,
+      "sha256": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf",
+      "member": "deno.exe",
+      "binarySize": 98081568,
+      "binarySha256": "924397800533d3eb0ed0c889b20ad70e18b970d93acd8135bc043f425e528266"
+    },
+    "aarch64-apple-darwin": {
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-apple-darwin.zip",
+      "size": 38770795,
+      "sha256": "9f0bf660393da2eaff044cdc7444cb08c73f235849b61d224d825a194ce7c98e",
+      "member": "deno",
+      "binarySize": 81512928,
+      "binarySha256": "d1e99265e5e6ee096c5780d88ff7d3e6cfdf33b1953a118b4889cab8ca6980ba"
+    },
+    "x86_64-apple-darwin": {
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-apple-darwin.zip",
+      "size": 42797031,
+      "sha256": "4b2f5edd2639b7470f034238b321d7002d8dfb4726d8558f52c17afac370eb2c",
+      "member": "deno",
+      "binarySize": 98799200,
+      "binarySha256": "5d206ba69742549cc161db06e86f1d93c5622e1dbc8ba9d15a618e538fbc92f4"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip",
+      "size": 41963064,
+      "sha256": "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609",
+      "member": "deno",
+      "binarySize": 96055992,
+      "binarySha256": "368bca08999e02c6911b8f248167b582276b1f547db5712b6e736d7eda1dbda7"
+    }
+  }
+}

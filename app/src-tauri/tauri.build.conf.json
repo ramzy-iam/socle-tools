@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeBuildCommand": "pnpm third-party-licenses && pnpm --filter socle-tools-ui build"
+  },
+  "bundle": {
+    "externalBin": ["binaries/ffmpeg", "binaries/qpdf", "binaries/yt-dlp"],
+    "resources": {
+      "../../target/notices/THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt",
+      "libraries/*": "libraries/"
+    }
+  }
+}

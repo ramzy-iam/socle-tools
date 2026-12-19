@@ -2,6 +2,8 @@ import type { ClassifiedFile, FileKind } from '@/lib/api/api'
 import { formatBytes } from '@/lib/format-bytes'
 import type { Translator } from '@/lib/i18n/messages'
 
+export { fileName } from '@/lib/file-drop'
+
 export interface ToolFile {
   path: string
   kind: FileKind
@@ -23,11 +25,6 @@ export function toToolFile(file: ClassifiedFile): ToolFile {
     height: file.height ?? null,
     bytes: file.bytes ?? null,
   }
-}
-
-export function fileName(path: string): string {
-  const parts = path.split(/[\\/]/)
-  return parts[parts.length - 1] ?? path
 }
 
 export function fileMeta(file: ToolFile, translator: Translator): string {

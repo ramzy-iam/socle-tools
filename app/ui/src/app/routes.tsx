@@ -1,7 +1,6 @@
 import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { AppShell } from '@/components/shell/app-shell'
 import { AboutScreen } from '@/screens/about'
-import { AssistantsScreen } from '@/screens/assistants'
 import { BrowseScreen } from '@/screens/browse'
 import { CategoryScreen } from '@/screens/category'
 import { DroppedScreen } from '@/screens/dropped'
@@ -43,12 +42,6 @@ const toolRoute = createRoute({
   component: ToolScreen,
 })
 
-const assistantsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/assistants',
-  component: AssistantsScreen,
-})
-
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -86,7 +79,6 @@ export const routeTree = rootRoute.addChildren([
   queueRoute,
   categoryRoute,
   toolRoute,
-  assistantsRoute,
   settingsRoute.addChildren([settingsIndexRoute, storageRoute, aboutRoute]),
   welcomeRoute,
 ])

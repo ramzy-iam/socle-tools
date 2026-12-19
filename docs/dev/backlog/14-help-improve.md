@@ -9,6 +9,7 @@ Goal: the project learns what people use, need and struggle with, without spying
 | FEED-02 | Suggest a feature | 0.6 |
 | FEED-03 | Translate Socle Tools on Weblate | 0.6 |
 | FEED-04 | Report a problem | 0.1 |
+| FEED-05 | Report a problem without a GitHub account | 0.1 |
 
 ---
 
@@ -40,7 +41,7 @@ _Acceptance criteria are written when this version starts._
 Refs: PLAN §8 · ARCHITECTURE §13
 
 ### FEED-04 Report a problem
-Release: 0.1 · Persona: everyone · Status: todo · Depends on: JOB-05, FND-10, DIST-01
+Release: 0.1 · Persona: everyone · Status: done · Depends on: JOB-05, FND-10, DIST-01
 
 As a user, I report a problem from the app in a few clicks, so that it becomes a ticket the project can fix in a next version.
 
@@ -50,3 +51,15 @@ As a user, I report a problem from the app in a few clicks, so that it becomes a
 - Given the repository, when the release is prepared, then it has a "Bug report" issue template matching the prefilled fields.
 
 Refs: PLAN §5, §10 · ARCHITECTURE §11
+
+### FEED-05 Report a problem without a GitHub account
+Release: 0.1 · Persona: everyone · Status: done · Depends on: FEED-04
+
+As a user without a GitHub account, I report a problem by email, so that I can still help without signing up anywhere.
+
+- Given Settings → About or the details of an unexpected error, when "Report a problem" is shown, then a link under it reads "No GitHub account? Send by email".
+- Given that link, when I click it, then my email app opens a new message to the project's support address, with a subject naming the app and its version, and a body with the version, the system and, from an error, its error code: the same fields as the GitHub issue.
+- Given the prefilled email, when I read it, then it contains no file name, path or file content, and nothing is sent until I send it myself; the app makes no network call.
+- Given the support address `socle@heyramzy.com`, when the app or the README needs it, then it is defined once and imported; it stays active even if Socle moves to its own domain, since installed versions keep it.
+
+Refs: PLAN §5 · prototype: About

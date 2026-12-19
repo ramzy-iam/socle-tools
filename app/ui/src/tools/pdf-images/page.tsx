@@ -7,25 +7,27 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { Slider, FieldGroup } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { PageImageFormat, PdfToImagesOptions } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
-type Format = 'png' | 'jpg' | 'webp'
 type Resolution = '72' | '150' | '300'
 
-const FORMATS: Format[] = ['png', 'jpg', 'webp']
+const FORMATS: PageImageFormat[] = ['png', 'jpg', 'webp']
 const RESOLUTIONS: Resolution[] = ['72', '150', '300']
 
 export function PdfImagesPage() {
   const { t } = useFluent()
   const tool = useToolJob('pdf-images', ['pdf'])
-  const [format, setFormat] = useState<Format>('png')
+  const [format, setFormat] = useState<PageImageFormat>('png')
   const [resolution, setResolution] = useState<Resolution>('150')
   const [quality, setQuality] = useState(85)
 
   const pageCount = tool.files[0]?.pages ?? null
+  const options: PdfToImagesOptions =
+    format === 'jpg' ? { format, dpi: Number(resolution), quality } : { format, dpi: Number(resolution) }
 
   return (
-    <Page titleKey="tool-pdf-images-name" descriptionKey="tool-pdf-images-description">
+    <Page back titleKey="tool-pdf-images-name" descriptionKey="tool-pdf-images-description">
       <ToolLayout>
         <Panel title={t('file-title')}>
           <FileList
@@ -33,15 +35,14 @@ export function PdfImagesPage() {
             empty={t('files-empty-pdf')}
             addLabel={t('add-pdf')}
             onAdd={() => {
-              void tool.addFiles({ replace: true })
+              void tool.addFiles()
             }}
             onRemove={tool.removeFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel>
           <FieldGroup title={t('pdf-images-format')}>
-            <Segmented<Format>
+            <Segmented<PageImageFormat>
               label={t('pdf-images-format')}
               value={format}
               options={FORMATS.map((value) => ({ value, label: t(`format-${value}`) }))}
@@ -64,20 +65,15 @@ export function PdfImagesPage() {
               min={40}
               max={100}
               onChange={setQuality}
-              disabled={tool.running}
             />
           ) : null}
-          <OutputRow />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running}
+            disabled={tool.files.length === 0 || tool.submitting}
             onClick={() => {
-              void tool.start({
-                format,
-                dpi: Number(resolution),
-                quality: format === 'jpg' ? quality : null,
-              })
+              void tool.start(options)
             }}
           >
             {pageCount ? t('pdf-images-cta', { count: pageCount }) : t('pdf-images-cta-plain')}

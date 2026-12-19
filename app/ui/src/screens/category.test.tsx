@@ -14,31 +14,27 @@ const CATEGORIES = [
   {
     id: 'pdf',
     title: 'PDF',
-    description: 'Merge, split, compress and convert PDFs.',
     tools: ['merge-pdf', 'split-pdf', 'compress-pdf', 'pdf-images', 'images-pdf'],
   },
   {
     id: 'images',
     title: 'Images',
-    description: 'Convert, compress and resize photos.',
     tools: ['convert-images', 'compress-images', 'resize-images'],
   },
   {
     id: 'video',
     title: 'Video and audio',
-    description: 'Convert, compress a video and extract its sound.',
-    tools: ['convert-video', 'compress-video', 'extract-audio'],
+    tools: ['convert-video', 'compress-video', 'extract-audio', 'convert-audio', 'download-video'],
   },
 ] as const
 
 describe('UI-CATEGORY criterion 1: a category page lists its tools', () => {
-  it('shows the title, the description and one card per tool in sidebar order', async () => {
+  it('shows the title and one card per tool in sidebar order', async () => {
     for (const category of CATEGORIES) {
       resetStores()
       const { unmount } = renderApp(`/tools/${category.id}`)
 
       expect(await screen.findByRole('heading', { name: category.title })).toBeTruthy()
-      expect(screen.getByText(category.description)).toBeTruthy()
       expect(toolHrefs(category.id)).toEqual(category.tools.map((tool) => `/tools/${category.id}/${tool}`))
 
       unmount()
@@ -60,6 +56,22 @@ describe('UI-CATEGORY criterion 2: a card opens the tool and Back names the cate
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to Images' }))
     expect(await screen.findByRole('heading', { name: 'Images' })).toBeTruthy()
+  })
+})
+
+describe('START-15 criterion 3: Download video opens from Home and from a tool list', () => {
+  it('opens the screen from Save a video from a link and from Download video', async () => {
+    resetStores()
+    const home = renderApp('/')
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Save a video or a sound from a link' }))
+    expect(await screen.findByRole('heading', { name: 'Download media' })).toBeTruthy()
+    home.unmount()
+
+    resetStores()
+    renderApp('/tools/video')
+    fireEvent.click(await screen.findByRole('link', { name: /Download media/ }))
+    expect(await screen.findByRole('heading', { name: 'Download media' })).toBeTruthy()
   })
 })
 

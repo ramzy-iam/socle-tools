@@ -7,11 +7,10 @@ import { OutputRow, Panel, ToolLayout } from '@/components/tool/tool-page'
 import { Segmented } from '@/components/ui/segmented'
 import { FieldGroup, TextField } from '@/components/tool/controls'
 import { useToolJob } from '@/components/tool/use-tool-job'
+import type { ImagesToPdfOptions, PageSize } from '@/lib/bindings'
 import { useFluent } from '@/lib/i18n/context'
 
-type PageSize = 'a4' | 'letter' | 'fit'
-
-const PAGE_SIZES: PageSize[] = ['a4', 'letter', 'fit']
+const PAGE_SIZES: readonly PageSize[] = ['a4', 'letter', 'fit']
 
 export function ImagesPdfPage() {
   const { t } = useFluent()
@@ -20,14 +19,13 @@ export function ImagesPdfPage() {
   const [margin, setMargin] = useState('10')
 
   const marginValue = Number(margin)
-  const marginError =
-    pageSize !== 'fit' &&
-    (margin.trim() === '' || !Number.isFinite(marginValue) || marginValue < 0 || marginValue > 50)
-      ? t('field-error-margin')
-      : null
+  const marginValid = /^\d+$/.test(margin.trim()) && marginValue <= 50
+  const marginError = pageSize !== 'fit' && !marginValid ? t('field-error-margin') : null
+  const options: ImagesToPdfOptions =
+    pageSize === 'fit' ? { page_size: pageSize } : { page_size: pageSize, margin_mm: marginValue }
 
   return (
-    <Page titleKey="tool-images-pdf-name" descriptionKey="tool-images-pdf-description">
+    <Page back titleKey="tool-images-pdf-name" descriptionKey="tool-images-pdf-description">
       <ToolLayout>
         <Panel title={t('files-title')} badge={tool.files.length}>
           <FileList
@@ -39,7 +37,6 @@ export function ImagesPdfPage() {
             }}
             onRemove={tool.removeFile}
             onMove={tool.moveFile}
-            addDisabled={tool.running}
           />
         </Panel>
         <Panel>
@@ -60,19 +57,15 @@ export function ImagesPdfPage() {
               error={marginError}
               suffix={t('unit-mm')}
               inputMode="numeric"
-              disabled={tool.running}
             />
           ) : null}
-          <OutputRow />
-          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} />
+          <OutputRow outputFolder={tool.outputFolder} onChoose={tool.chooseOutputFolder} />
+          <JobStatus job={tool.job} onCancel={() => void tool.cancel()} onDismiss={tool.dismiss} />
           <Button
             className="w-full"
-            disabled={tool.files.length === 0 || tool.running || Boolean(marginError)}
+            disabled={tool.files.length === 0 || tool.submitting || Boolean(marginError)}
             onClick={() => {
-              void tool.start({
-                pageSize,
-                marginMm: pageSize === 'fit' ? 0 : marginValue,
-              })
+              void tool.start(options)
             }}
           >
             {tool.files.length > 0

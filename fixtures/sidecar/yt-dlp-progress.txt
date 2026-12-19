@@ -1,0 +1,15 @@
+socle-progress {"status": "downloading", "downloaded_bytes": 1024, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 3072, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 7168, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 15360, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 31744, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 64512, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 130048, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 261120, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 300000, "total_bytes": 300000}
+socle-progress {"status": "finished", "downloaded_bytes": 300000, "total_bytes": 300000}
+socle-progress {"status": "downloading", "downloaded_bytes": 1024, "total_bytes_estimate": 40000.5}
+socle-progress {"status": "downloading", "downloaded_bytes": 20480, "total_bytes_estimate": 40000.5}
+socle-progress {"status": "downloading", "downloaded_bytes": 40000}
+socle-progress {"status": "finished", "downloaded_bytes": 40000, "total_bytes": 40000}
+socle-title "A walk by the sea"

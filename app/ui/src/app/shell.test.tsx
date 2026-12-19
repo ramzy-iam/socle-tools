@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CATEGORIES, TOOLS } from '@/lib/catalog'
 import { createTranslator } from '@/lib/i18n/messages'
@@ -7,13 +7,13 @@ import { renderApp, resetStores } from '@/test/render-app'
 const english = createTranslator('en')
 
 describe('criterion 1: the shell matches the prototype', () => {
-  it('shows the Pine sidebar with the Socle symbol, Home, Queue, the categories, AI assistants and Settings', async () => {
+  it('shows the Pine sidebar with the Socle symbol, Home, Queue, the categories and Settings', async () => {
     resetStores()
     renderApp('/')
 
     expect(await screen.findByRole('link', { name: 'Socle Tools' })).toBeTruthy()
 
-    for (const name of ['Home', 'Queue', 'AI assistants', 'Settings']) {
+    for (const name of ['Home', 'Queue', 'Settings']) {
       expect(screen.getByRole('link', { name })).toBeTruthy()
     }
     for (const category of CATEGORIES) {
@@ -53,7 +53,6 @@ describe('criterion 1: the shell matches the prototype', () => {
   it('opens every screen of the shell', async () => {
     const screens: [string, string][] = [
       ['/queue', 'Queue'],
-      ['/assistants', 'AI assistants'],
       ['/settings', 'Settings'],
       ['/settings/storage', 'Storage'],
       ['/settings/about', 'Something not working?'],
@@ -96,7 +95,8 @@ describe('the sidebar toggle shows its shortcut hint in a tooltip', () => {
 
     fireEvent.focus(toggle)
     const tooltip = await screen.findByRole('tooltip')
-    expect(tooltip.textContent).toBe(english.t('sidebar-collapse-hint'))
+    expect(within(tooltip).getByText(english.t('sidebar-collapse'))).toBeTruthy()
+    expect(tooltip.querySelectorAll('kbd')).toHaveLength(2)
   })
 
   it('has no title attribute and names the expand shortcut on focus when collapsed', async () => {
@@ -109,7 +109,32 @@ describe('the sidebar toggle shows its shortcut hint in a tooltip', () => {
 
     fireEvent.focus(toggle)
     const tooltip = await screen.findByRole('tooltip')
-    expect(tooltip.textContent).toBe(english.t('sidebar-expand-hint'))
+    expect(within(tooltip).getByText(english.t('sidebar-expand'))).toBeTruthy()
+    expect(tooltip.querySelectorAll('kbd')).toHaveLength(2)
+  })
+})
+
+describe('START-16 criterion 1: the sidebar toggle tooltip shows the shortcut as key boxes', () => {
+  it('shows Ctrl and B in separate boxes off the Mac', async () => {
+    Object.defineProperty(window.navigator, 'platform', { configurable: true, value: 'Win32' })
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('link', { name: 'Home' })
+
+    fireEvent.focus(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    const tooltip = await screen.findByRole('tooltip')
+    expect([...tooltip.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual(['Ctrl', 'B'])
+  })
+
+  it('shows the command key and B in separate boxes on a Mac', async () => {
+    Object.defineProperty(window.navigator, 'platform', { configurable: true, value: 'MacIntel' })
+    resetStores()
+    renderApp('/')
+    await screen.findByRole('link', { name: 'Home' })
+
+    fireEvent.focus(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    const tooltip = await screen.findByRole('tooltip')
+    expect([...tooltip.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual(['⌘', 'B'])
   })
 })
 
@@ -127,5 +152,22 @@ describe('criterion 1: the collapsed sidebar keeps its horizontal padding', () =
     expect(queue.className).toContain('w-full')
     expect(queue.className).toContain('justify-center')
     expect(queue.className).toContain('before:-start-3')
+  })
+})
+
+describe('NO-MCP: AI assistants are not part of the app', () => {
+  it('NO-MCP criterion 1: the sidebar and Settings offer no AI assistants entry', async () => {
+    resetStores()
+    renderApp('/settings')
+    await screen.findByRole('heading', { name: 'Settings' })
+
+    const sidebar = screen.getByRole('complementary', { name: 'Sidebar' })
+    expect(within(sidebar).queryByRole('link', { name: 'AI assistants' })).toBeNull()
+
+    const settingsNav = screen.getByRole('navigation', { name: 'Settings sections' })
+    expect(within(settingsNav).queryByRole('link', { name: 'AI assistants' })).toBeNull()
+    for (const name of ['General', 'Storage', 'About']) {
+      expect(within(settingsNav).getByRole('link', { name })).toBeTruthy()
+    }
   })
 })

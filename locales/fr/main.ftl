@@ -5,10 +5,8 @@ app-name = Socle Tools
 nav-home = Accueil
 nav-queue = File d'attente
 nav-tools = Outils
-nav-assistants = Assistants IA
 nav-settings = Paramètres
 nav-main = Navigation principale
-nav-more = Assistants et paramètres
 nav-queue-running = { $count ->
     [one] { $count } tâche en cours
    *[other] { $count } tâches en cours
@@ -16,8 +14,6 @@ nav-queue-running = { $count ->
 sidebar-label = Barre latérale
 sidebar-collapse = Réduire la barre latérale
 sidebar-expand = Développer la barre latérale
-sidebar-collapse-hint = Réduire la barre latérale (Ctrl/Cmd+B)
-sidebar-expand-hint = Développer la barre latérale (Ctrl/Cmd+B)
 back-to = Retour à { $destination }
 skip-to-content = Aller au contenu
 main-label = Contenu principal
@@ -29,17 +25,13 @@ palette-key-enter = ↵
 shortcut-key-queue = J
 shortcut-key-settings = ,
 shortcut-key-search = K
+shortcut-key-sidebar = B
 
 ## Categories
 
 category-pdf-name = PDF
-category-pdf-description = Fusionner, découper, compresser et convertir des PDF.
 category-images-name = Images
-category-images-description = Convertir, compresser et redimensionner des photos.
 category-video-name = Vidéo et audio
-category-video-description = Convertir, compresser une vidéo et en extraire le son.
-category-download-name = Téléchargement
-category-download-description = Enregistrer une vidéo ou son audio depuis un lien.
 
 ## Tools of 0.1
 
@@ -62,25 +54,21 @@ tool-resize-images-description = Par largeur, hauteur ou pourcentage
 tool-convert-video-name = Convertir une vidéo
 tool-convert-video-description = MP4, MOV, MKV, AVI, WEBM
 tool-compress-video-name = Compresser une vidéo
-tool-compress-video-description = WhatsApp, Discord, e-mail
+tool-compress-video-description = Pour un message, un e-mail ou une taille visée
 tool-extract-audio-name = Extraire l'audio
 tool-extract-audio-description = MP3, M4A ou WAV
-tool-download-video-name = Télécharger une vidéo
-tool-download-video-description = Enregistrer une vidéo depuis un lien
+tool-convert-audio-name = Convertir un son
+tool-convert-audio-description = MP3, WAV, FLAC, AAC, OGG ou M4A
+tool-download-video-name = Télécharger un média
+tool-download-video-description = Depuis un lien vidéo ou audio
 
 ## Screens
 
 home-title = Accueil
-home-description = Un seul point de départ : déposez des fichiers ou dites ce que vous voulez faire.
 
 queue-title = File d'attente
-queue-description = Chaque tâche, avec sa progression, son bouton d'annulation et son résultat.
-
-assistants-title = Assistants IA
-assistants-description = Laissez Claude, VS Code ou Cursor utiliser Socle Tools pour vous.
 
 settings-title = Paramètres
-settings-description = Tout ce que l'application retient pour vous.
 settings-nav-general = Général
 settings-general-title = Général
 settings-general-description = Langue, thème et destination de vos résultats.
@@ -101,8 +89,10 @@ not-found-description = Cette page n'existe pas. Revenez à l'accueil.
 
 files-empty-video = Aucune vidéo pour l'instant. Ajoutez-en une pour commencer.
 files-empty-media = Aucune vidéo ni audio pour l'instant. Ajoutez-en un pour commencer.
+files-empty-audio = Aucun audio pour l'instant. Ajoutez-en un pour commencer.
 add-videos = Ajouter des vidéos
 add-media = Ajouter des fichiers
+add-audio = Ajouter des fichiers audio
 
 format-mp4 = MP4
 format-mov = MOV
@@ -112,37 +102,64 @@ format-avi = AVI
 format-mp3 = MP3
 format-m4a = M4A
 format-wav = WAV
+format-flac = FLAC
+format-aac = AAC
+format-ogg = OGG
 
 convert-video-action = Convertir la vidéo
 
 compress-video-preset = Préréglage
-compress-video-whatsapp = WhatsApp
-compress-video-whatsapp-detail = 720p, bonne qualité
-compress-video-discord = Discord
-compress-video-discord-detail = 10 Mo maximum
-compress-video-email = E-mail
-compress-video-email-detail = 20 Mo maximum
-compress-video-smaller = Plus léger
-compress-video-smaller-detail = Même définition, plus léger
+compress-video-message = Pour un message
+compress-video-message-detail = Jusqu'à 720p · WhatsApp, Telegram, Signal, Messenger
+compress-video-email = Pour un e-mail
+compress-video-email-detail = 18 Mo maximum · Gmail, Outlook
+compress-video-size = Taille visée
+compress-video-size-detail = Jusqu'à 720p · Discord, la limite d'un formulaire
+compress-video-size-label = Taille en Mo
+compress-video-lighter = Plus léger, même résolution
+compress-video-lighter-detail = Garde la définition
 compress-video-action = Compresser la vidéo
 
 extract-audio-format = Format
 extract-audio-action = Extraire l'audio
 
+convert-audio-format = Format
+convert-audio-action = Convertir le son
+convert-audio-lossless-note = Un format sans perte garde le son tel qu'il est et ne peut pas restaurer ce qui a été perdu.
+file-same-format = Déjà dans ce format
+
 download-video-subtitle = Depuis YouTube, TikTok, Instagram, Facebook, X, Vimeo…
-download-link-label = Lien de la vidéo
+download-link-label = Lien
+download-link-placeholder = Collez le lien d'une vidéo ou d'un son
+download-link-clear = Effacer le lien
 download-paste = Coller
 download-checking = Vérification du lien…
-download-audio-only = Audio seul
+download-audio-only = Audio MP3
+download-kind-label = Vidéo ou audio
+download-kind-video = Vidéo
+download-kind-audio = Audio
 download-quality-audio-detail = MP3 · 192 kb/s
 download-quality-resolution = { $height }p · { $format }
 download-recommended = Recommandé
 download-smallest = Plus petite vidéo
 download-sizes-note = Les tailles sont estimées. Seules les qualités proposées par cette vidéo sont listées.
+download-quicktime-note = QuickTime Player pourrait ne pas ouvrir cette qualité. La plupart des autres lecteurs vidéo le peuvent.
 download-reminder-title = Respectez la plateforme et le créateur
 download-reminder = Ne téléchargez que ce que vous avez le droit de conserver. Affiché une fois.
-download-extra = Certains sites demandent un petit téléchargement supplémentaire la première fois (environ 40 Mo).
+download-component-title = Certains sites demandent un petit téléchargement supplémentaire la première fois
+download-component-body = Il fait environ { $size }. Il est enregistré une fois, puis réutilisé pour les téléchargements suivants.
+download-component-download = Télécharger
+download-component-not-now = Pas maintenant
+download-component-cancel = Annuler
+download-component-retry = Réessayer
+download-component-installing = Téléchargement du composant supplémentaire… { $progress }%
+download-component-progress-label = Téléchargement du composant supplémentaire
+download-component-offer = Télécharger le complément
 download-saved = Enregistré dans Téléchargements
+download-duration-unknown = Durée inconnue
+download-finishing = Finalisation…
+download-speed = { $speed }/s
+download-time-left = encore { $time }
 download-meta = { $site } · { $duration } · jusqu'à { $quality }
 download-meta-audio = { $site } · { $duration } · audio seul
 download-action = Télécharger { $quality } · { $size }
@@ -152,6 +169,10 @@ download-action-audio-no-size = Télécharger l'audio
 download-action-idle = Télécharger
 error-link-unsupported = Ce lien ne peut pas être téléchargé. Copiez l'adresse de la page de la vidéo et réessayez.
 error-link-private = Cette vidéo est privée ou n'est plus disponible. Vérifiez qu'elle s'ouvre dans votre navigateur.
+error-js-runtime-needed = Ce site a besoin d'un petit complément pour télécharger ses vidéos.
+error-download-refused = Le site a refusé d'envoyer cette vidéo pour le moment. Patientez un peu puis réessayez, ou choisissez une autre qualité.
+error-component-download-failed = Le composant supplémentaire n'a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez.
+error-component-damaged = Le composant supplémentaire est arrivé endommagé et a été supprimé. Réessayez, et signalez le problème s'il se reproduit.
 quality-4k = 4K
 quality-2k = 2K
 quality-full-hd = Full HD
@@ -161,90 +182,9 @@ duration-seconds = { $seconds } s
 duration-minutes = { $minutes } min
 duration-minutes-seconds = { $minutes } min { $seconds } s
 
-## MCP-01
+## MEDIA-02
 
-assistants-allow-title = Autoriser les assistants IA
-assistants-allow-description = Ils peuvent compresser, convertir, fusionner ou télécharger des fichiers avec les outils de l'application, et seulement dans les dossiers ci-dessous. Les assistants en ligne reçoivent les résultats qu'ils demandent (noms de fichiers, texte extrait). Vos fichiers ne sont pas envoyés.
-assistants-off-description = Rien ne peut utiliser Socle Tools tant que vous n'activez pas cette option. Les assistants travaillent alors sur vos fichiers avec les outils de l'application, et seulement dans les dossiers que vous autorisez. Les assistants en ligne reçoivent les résultats qu'ils demandent (noms de fichiers, texte extrait). Vos fichiers ne sont pas envoyés.
-assistants-list-title = Assistants
-assistants-status-connected = Connecté
-assistants-status-available = Non connecté
-assistants-status-not-installed = Non installé sur cet ordinateur
-assistants-connect = Connecter
-assistants-connect-for = Connecter { $name }
-assistants-cancel = Annuler
-assistants-name-claude-desktop = Claude Desktop
-assistants-name-vs-code = VS Code
-assistants-name-cursor = Cursor
-assistants-short-name-claude-desktop = Claude
-assistants-short-name-vs-code = VS Code
-assistants-short-name-cursor = Cursor
-assistants-access-full = Accès complet
-assistants-access-ask-download = Demande avant de télécharger
-assistants-access-ask-every = Demande avant chaque action
-assistants-access-custom = Personnalisé
-assistants-menu-label = Options de { $name }
-assistants-menu-permissions = Autorisations…
-assistants-menu-disconnect = Déconnecter
-assistants-connect-title = Connecter { $name }
-assistants-connect-description = Socle Tools ajoutera cette entrée à la configuration de l'assistant. Rien d'autre dans le fichier ne change.
-assistants-connect-file = Fichier de configuration
-assistants-connect-entry = Entrée à ajouter
-assistants-connect-confirm = Ajouter à { $name }
-assistants-connect-error = Le fichier de configuration n'a pas pu être écrit. Vérifiez que l'assistant est installé, puis réessayez.
-assistants-permissions-title = Autorisations de { $name }
-assistants-permissions-description = Ce qu'il peut faire sans vous demander.
-assistants-permissions-access = Accès
-assistants-permissions-ask-title = Demander d'abord
-assistants-permissions-ask-description = Travaille sur vos fichiers, demande avant de télécharger.
-assistants-permissions-full-title = Accès complet
-assistants-permissions-full-description = Ne demande jamais. Pour les tâches que vous laissez tourner.
-assistants-permissions-each = Chaque action
-assistants-permissions-note = Activé signifie aucune demande. L'assistant reste toujours dans vos dossiers autorisés, et chaque action figure dans l'activité.
-assistants-permissions-done = Terminé
-assistants-permission-process-files-title = Travailler sur les fichiers des dossiers autorisés
-assistants-permission-process-files-description = Compresser, convertir, fusionner… Les originaux ne sont jamais modifiés.
-assistants-permission-download-title = Télécharger depuis internet
-assistants-permission-download-description = Des vidéos et de l'audio depuis un lien.
-assistants-permission-other-title = Un autre type d'action
-assistants-permission-other-description = Ajouté par une version ultérieure. Demande d'abord tant que vous ne changez rien.
-assistants-folders-title = Dossiers autorisés
-assistants-folders-count = { $count ->
-    [one] 1 dossier
-   *[other] { $count } dossiers
-  }
-assistants-folders-empty = Aucun dossier pour l'instant. Ajoutez-en un pour que les assistants puissent travailler sur vos fichiers.
-assistants-folder-add = Ajouter un dossier
-assistants-folder-remove = Retirer { $path }
-assistants-activity-title = Activité
-assistants-activity-summary = 30 derniers jours · { $count ->
-    [one] 1 action
-   *[other] { $count } actions
-  }
-assistants-activity-local-short = Gardé sur cet ordinateur uniquement
-assistants-activity-local = Gardé sur cet ordinateur uniquement, jamais envoyé ailleurs.
-assistants-activity-clear = Effacer
-assistants-activity-empty = Rien pour l'instant. Chaque action d'un assistant apparaît ici.
-assistants-activity-time = Heure
-assistants-activity-assistant = Assistant
-assistants-activity-action = Action
-assistants-activity-result = Résultat
-assistants-activity-done = Terminé
-assistants-activity-allowed = Autorisé par vous
-assistants-activity-refused-folder = Refusé · dossier non autorisé
-assistants-activity-refused-declined = Refusé · vous avez refusé
-assistants-activity-files = { $count ->
-    [one] 1 fichier
-   *[other] { $count } fichiers
-  }
-assistants-request-download-title = { $name } veut télécharger une vidéo
-assistants-request-download-description = Elle sera enregistrée dans { $folder }. { $name } attend votre réponse ; il abandonne après 2 minutes.
-assistants-request-generic-title = { $name } demande votre autorisation
-assistants-request-generic-description = { $name } attend votre réponse ; il abandonne après 2 minutes.
-assistants-request-always = Toujours autoriser ceci de { $name }
-assistants-request-hint = Vous pouvez changer cela dans Paramètres — Assistants IA.
-assistants-request-refuse = Refuser
-assistants-request-allow = Autoriser
+error-video-too-long-for-preset = { $name } est trop longue pour atteindre cette taille avec une qualité suffisante. Raccourcissez-la d'abord, ou choisissez « Plus léger, même résolution ».
 
 ## IMG-01
 
@@ -262,17 +202,21 @@ file-pages = { $count ->
 file-dimensions = { $width } × { $height } px
 remove-file = Retirer { $name }
 move-file = Déplacer { $name }
+move-file-hint = Utilisez les flèches haut et bas pour déplacer ce fichier.
+file-moved = { $name } est maintenant en position { $position } sur { $total }.
 output-folder = Enregistré à côté des originaux, jamais écrasés
+output-folder-in = Enregistré dans { $folder }, jamais écrasé
 job-queued = En attente de démarrage
-job-progress = { $progress } %
+job-progress = { $progress }%
 job-cancel = Annuler
 job-done = { $count ->
     [one] Terminé. { $count } fichier enregistré
    *[other] Terminé. { $count } fichiers enregistrés
   }
+job-status-dismiss = Fermer
 job-cancelled = Annulé. Rien n'a été écrit.
 job-failed-title = Cette tâche s'est arrêtée
-job-announce-progress = { $tool } : { $progress } %
+job-announce-progress = { $tool } : { $progress }%
 job-announce-done = { $tool } : { $count ->
     [one] terminé, 1 fichier enregistré
    *[other] terminé, { $count } fichiers enregistrés
@@ -288,9 +232,12 @@ error-image-encode-failed = La nouvelle image n'a pas pu être préparée. Rées
 error-image-write-failed = La nouvelle image n'a pas pu être enregistrée. Vérifiez que le dossier est accessible en écriture, puis réessayez.
 error-image-resize-failed = { $name } n'a pas pu être redimensionné. Réessayez, et signalez le problème s'il persiste.
 
+format-pdf = PDF
 format-jpg = JPG
 format-png = PNG
 format-webp = WEBP
+format-heic = HEIC
+format-gif = GIF
 format-avif = AVIF
 format-tiff = TIFF
 format-bmp = BMP
@@ -400,11 +347,9 @@ queue-item-larger-than-original = Légèrement plus lourd que l'original — les
 
 ## START-03
 
-home-greeting-morning = Bonjour
-home-greeting-afternoon = Bon après-midi
-home-greeting-evening = Bonsoir
 home-drop-title = Déposez vos fichiers ici
 home-drop-description = PDF, images ou vidéo. Rien ne quitte cet ordinateur.
+home-choose-files = Choisir des fichiers
 home-or = ou
 home-search-label = Que voulez-vous faire ?
 home-search-placeholder = Que voulez-vous faire ? Essayez « compresser », « HEIC », « WhatsApp »…
@@ -413,13 +358,12 @@ home-results-label = Outils correspondants
 home-common-tasks = Tâches courantes
 home-shortcut-compress-pdf = Rendre un PDF plus léger
 home-shortcut-convert-images = Photos d'iPhone en JPG
-home-shortcut-compress-video = Une vidéo pour WhatsApp
-home-shortcut-download-video = Enregistrer une vidéo depuis un lien
+home-shortcut-compress-video = Vidéo pour un message
+home-shortcut-download-video = Enregistrer une vidéo ou un son depuis un lien
 home-looking-for = Vous cherchez autre chose ?
 home-browse-all = Parcourir tous les outils
 
 browse-title = Tous les outils
-browse-description = Tous les outils de cette version, par catégorie.
 
 palette-title = Palette de commandes
 palette-search-label = Rechercher un outil ou une action
@@ -446,9 +390,10 @@ tool-convert-images-keywords = heic iphone jpg png webp avif photo convertir
 tool-compress-images-keywords = plus léger réduire photo compresser
 tool-resize-images-keywords = largeur hauteur pixels pourcentage redimensionner
 tool-convert-video-keywords = mp4 mov mkv avi webm lire appareil convertir
-tool-compress-video-keywords = plus léger whatsapp discord e-mail taille compresser
+tool-compress-video-keywords = plus léger whatsapp telegram signal messenger discord gmail outlook e-mail mail taille compresser
 tool-extract-audio-keywords = mp3 son musique audio extraire
-tool-download-video-keywords = lien youtube tiktok instagram enregistrer vidéo télécharger
+tool-convert-audio-keywords = mp3 wav flac aac ogg m4a musique chanson son convertir audio
+tool-download-video-keywords = lien youtube tiktok instagram soundcloud enregistrer vidéo audio son musique mp3 podcast télécharger média
 
 dropped-title = Que voulez-vous faire ?
 dropped-cancel = Annuler
@@ -474,11 +419,13 @@ dropped-kind-audio = { $count ->
     [one] 1 fichier audio
    *[other] { $count } fichiers audio
   }
+dropped-summary-formats = { $summary } ({ $formats })
 dropped-for-kind = { $count ->
     [one] Pour { $kind }
    *[other] Pour les { $kind }
   }
 dropped-unsupported = Ces fichiers ne sont pas encore pris en charge : { $names }. Socle Tools ouvre les PDF, les images, les vidéos et l'audio.
+dropped-unreadable = Socle Tools n'a pas pu ouvrir { $names }. Déposez des fichiers plutôt que des dossiers, et vérifiez que chaque fichier s'ouvre toujours.
 dropped-notice-added = { $count ->
     [one] 1 fichier ajouté à { $tool }
    *[other] { $count } fichiers ajoutés à { $tool }
@@ -499,37 +446,49 @@ welcome-promise-originals = Les originaux ne sont jamais modifiés
 welcome-promise-offline = Fonctionne hors ligne, sans compte
 welcome-get-started = Commencer
 welcome-drop-hint = ou déposez des fichiers n'importe où
-welcome-replay = Rejouer
 welcome-animation-alt = La marque Socle : le bloc tombe et la pierre angulaire rose monte pour le soutenir
 language-trigger = Langue : { $language }
 language-menu = Langue
-language-more = D'autres langues arrivent au fil des traductions.
 settings-language-title = Langue
 settings-language-description = Détectée depuis votre système.
 settings-theme-title = Thème
 settings-theme-description = Suit votre système, sauf si vous choisissez.
-settings-theme-group = Thème de l'application
 theme-system = Système
 theme-light = Clair
 theme-dark = Sombre
-theme-switch-to-light = Passer au thème clair
-theme-switch-to-dark = Passer au thème sombre
+theme-menu = Thème
+theme-trigger = Thème : { $theme }
 about-version = Version { $version }
+about-download-support = Assistance au téléchargement : version { $version }
 about-licence = Logiciel libre et open source sous licence GPL-3.0. Réalisé par Socle.
+about-third-party-licences = Licences tierces
 about-source-code = Code source
 about-problem-title = Quelque chose ne fonctionne pas ?
 about-problem-description = Votre signalement devient un ticket sur GitHub, pour être corrigé dans une prochaine version. Il s'ouvre dans votre navigateur avec la version de l'application et votre système déjà remplis. Les noms et le contenu des fichiers ne sont jamais inclus, et rien n'est envoyé avant que vous ne validiez.
 about-report = Signaler un problème
-about-report-body =
-    Ce qui s'est passé :
-
-    Étapes pour reproduire :
-    1.
-
-    Socle Tools { $version }
+report-email-prompt = Pas de compte GitHub ?
+report-email-link = Envoyer par e-mail
+report-email-subject = Socle Tools { $version } : un problème
+report-email-body =
+    Version : { $version }
     Système : { $system }
 
+    Ce qui s’est passé :
+report-email-body-error =
+    Version : { $version }
+    Système : { $system }
+    Code d’erreur : { $error }
+
+    Ce qui s’est passé :
+
 about-open-logs = Ouvrir le dossier des journaux
+about-copy-diagnostic-info = Copier les informations de diagnostic
+about-copied = Copié
+about-copy-failed = Impossible de copier. Ouvrez plutôt le dossier des journaux.
+about-diagnostic-info = Socle Tools { $version }
+    Système : { $system }
+
+    { $logs }
 
 ## JOB-09
 
@@ -546,12 +505,9 @@ storage-load-error = Impossible de mesurer l'espace utilisé. Vos fichiers n'ont
 storage-retry = Réessayer
 storage-clear = Vider
 storage-clear-category = Vider { $name }
-storage-remove = Supprimer
-storage-remove-category = Supprimer { $name }
 storage-clearing = Suppression…
 storage-cleared = { $size } libérés. Vos fichiers et résultats n'ont pas été touchés.
 storage-nothing-to-free = Plus rien à libérer. Vos fichiers et résultats n'ont pas été touchés.
-storage-error = Impossible de libérer l'espace. Vos fichiers n'ont pas été touchés. Réessayez.
 storage-components-name = Composants téléchargés
 storage-components-description = Des éléments ajoutés plus tard par certains outils. Téléchargés à nouveau seulement si vous en avez besoin.
 storage-temporary-name = Fichiers temporaires
@@ -560,8 +516,6 @@ storage-logs-name = Journaux techniques
 storage-logs-description = Utiles si vous signalez un problème.
 storage-job-history-name = Historique des tâches
 storage-job-history-description = Les 30 derniers jours de tâches.
-storage-assistant-activity-name = Activité des assistants
-storage-assistant-activity-description = Ce que vos assistants IA ont fait, conservé sur cet ordinateur pendant 30 jours.
 storage-essential-name = Socle Tools, ses outils et vos réglages
 storage-essential-description = Tout ce dont l'application a besoin pour fonctionner. Supprimé seulement à la désinstallation.
 storage-legend-essential = Essentiel
@@ -569,11 +523,12 @@ storage-legend-components = Composants
 storage-legend-temporary = Fichiers temporaires
 storage-legend-logs = Journaux
 storage-legend-job-history = Historique
-storage-legend-assistant-activity = Activité
 storage-confirm-title = Libérer { $size } ?
-storage-confirm-body = Les fichiers temporaires, les journaux, l'historique des tâches, l'activité des assistants et les composants téléchargés seront supprimés. Vos fichiers et résultats ne sont jamais touchés. Les composants seront téléchargés à nouveau seulement si un outil en a besoin.
+storage-confirm-body = Les fichiers temporaires, les journaux, l'historique des tâches et les composants téléchargés seront supprimés. Vos fichiers et résultats ne sont jamais touchés. Les composants seront téléchargés à nouveau seulement si un outil en a besoin.
 storage-confirm-cancel = Annuler
 storage-confirm-action = Libérer
+error-storage-not-removable = L'application elle-même ne peut pas être supprimée.
+error-storage-failed = Certains fichiers n'ont pas pu être supprimés. Réessayez, ou redémarrez l'application.
 dialog-close = Fermer
 
 output-folder-title = Destination des résultats
@@ -589,16 +544,39 @@ output-folder-error = Impossible d'ouvrir le sélecteur de dossier. Réessayez.
 unit-byte = o
 
 queue-clear-finished = Effacer les tâches terminées
+queue-remove = Retirer { $title } de la liste
+queue-remove-hint = Retirer de la liste
+queue-section-progress = En cours
+queue-section-finished = Terminées
 queue-empty-title = Rien en cours
-queue-empty-description = Les tâches que vous lancez, et celles que lance votre assistant IA, apparaissent ici.
-queue-empty-action = Choisir un outil
-queue-assistant = Assistant
+queue-empty-description = Les tâches que vous lancez apparaissent ici.
+queue-tool-format = { $tool } en { $format }
+queue-and-more = { $count ->
+    [one] et 1 autre
+   *[other] et { $count } autres
+  }
+queue-files-skipped = { $skipped } sur { $total } ignorés
+queue-kind-pdf = PDF
+queue-kind-photo = Photo
+queue-kind-video = Vidéo
+queue-kind-audio = Audio
+queue-kind-file = Fichier
+queue-rest-files = { $count ->
+    [one] 1 autre fichier
+   *[other] { $count } autres fichiers
+  }
 queue-cancel = Annuler
-queue-retry = { $count ->
-    [one] Réessayer 1
-   *[other] Réessayer { $count }
+queue-retry = Réessayer
+queue-retry-skipped = { $count ->
+    [one] Réessayer 1 fichier ignoré
+   *[other] Réessayer { $count } fichiers ignorés
   }
 queue-show-in-folder = Afficher dans le dossier
+queue-show-folders = Afficher les dossiers
+queue-folder-files = { $count ->
+    [one] 1 fichier
+   *[other] { $count } fichiers
+  }
 queue-report = Signaler ce problème
 queue-details = Détails
 queue-error-code = Code : { $code }
@@ -607,30 +585,27 @@ queue-working = En cours
 queue-state-queued = En attente
 queue-state-done = Terminé
 queue-state-failed = Échec
+queue-state-skipped = Ignoré
 queue-state-cancelled = Annulé
 queue-time-left = { $count ->
     [one] environ 1 minute restante
    *[other] environ { $count } minutes restantes
   }
-queue-progress = { $percent } %
+queue-progress = { $percent }%
 queue-progress-label = Progression de { $tool }
-queue-batch-count = { $count } fichiers
-queue-batch-partial = { $done } sur { $total } fichiers
-queue-outputs = { $count ->
-    [one] 1 résultat
-   *[other] { $count } résultats
-  }
-queue-item-failed = { $reason }
-
+queue-size-gain = −{ $percent } %
 error-file-unreadable = Socle Tools n'a pas pu lire { $name }. Vérifiez que le fichier s'ouvre toujours, puis réessayez.
-error-path-not-local = { $name } se trouve sur un partage réseau ou un périphérique que Socle Tools ne peut pas ouvrir. Copiez-le sur cet ordinateur, puis réessayez.
+error-path-not-local = { $name } désigne un périphérique, pas un fichier dans un dossier. Choisissez un fichier dans un dossier, puis réessayez.
 error-file-not-regular = { $name } n'est pas un fichier que Socle Tools peut traiter. Choisissez un fichier plutôt qu'un dossier ou un périphérique.
 error-operation-duplicate = L'application a trouvé deux fois le même outil et ne peut pas démarrer. Réinstallez Socle Tools, puis réessayez.
 error-output-create-failed = Le fichier de résultat n'a pas pu être créé. Vérifiez que le dossier de destination est accessible en écriture, puis réessayez.
 error-output-name-invalid = Le nom de { $name } ne permet pas de créer le résultat. Renommez le fichier, puis réessayez.
 error-folder-unavailable = Le dossier de destination est inaccessible. Vérifiez qu'il existe et qu'il est disponible, puis réessayez.
+error-page-not-opened = La page n'a pas pu s'ouvrir dans votre navigateur.
 error-pdf-encrypted = { $name } est protégé par un mot de passe. Retirez d'abord le mot de passe, puis réessayez.
 error-file-damaged = { $name } semble endommagé. Essayez une autre copie du fichier.
+error-no-audio-track = { $name } n'a pas de son à extraire. Choisissez une vidéo qui contient une piste audio.
+error-same-format = { $name } est déjà dans ce format.
 error-file-missing = { $name } est introuvable. Vérifiez qu'il n'a pas été déplacé ou supprimé.
 error-permission-denied = Socle Tools n'a pas l'autorisation de lire { $name }. Vérifiez les permissions du fichier.
 error-disk-full = Il n'y a pas assez d'espace libre sur le disque. Libérez de l'espace, puis réessayez.
@@ -639,6 +614,7 @@ error-network-error = Le téléchargement s'est arrêté car la connexion a ét�
 error-download-failed = La vidéo n'a pas pu être téléchargée. Vérifiez le lien, puis réessayez.
 error-tool-missing = Une partie de l'application manque. Réinstallez Socle Tools, puis réessayez.
 error-job-failed = La tâche s'est arrêtée avant la fin. Réessayez.
+error-nothing-to-retry = Ces fichiers n’ont plus besoin d’être relancés. Lancez une nouvelle tâche si besoin.
 error-operation-panicked = L'outil s'est arrêté de façon inattendue pendant le traitement du fichier. Le fichier n'a pas été modifié. Réessayez, et signalez le problème s'il persiste.
 error-cancelled = Le travail a été annulé avant la fin.
 error-unknown = Un problème est survenu. Réessayez, et signalez-le s'il persiste.
@@ -648,6 +624,12 @@ error-unknown = Un problème est survenu. Réessayez, et signalez-le s'il persis
 error-settings-language-unknown = Cette langue n'est pas disponible dans cette version. Choisissez-en une autre.
 error-settings-output-folder-invalid = Ce dossier ne peut pas être utilisé. Choisissez un dossier sur cet ordinateur.
 error-settings-newer-version = Ce fichier de paramètres a été écrit par une version plus récente de Socle Tools. Mettez l'application à jour pour modifier vos paramètres.
+error-settings-save-failed = Vos paramètres n'ont pas pu être enregistrés. Vérifiez qu'il reste de la place sur le disque, puis réessayez.
+
+## FND-07
+
+startup-failed-title = Socle Tools n'a pas pu démarrer
+startup-failed-message = Socle Tools n'a pas pu ouvrir ses paramètres ou ses données sur cet ordinateur. Redémarrez votre ordinateur, puis réessayez. Si le problème persiste, signalez-le avec ces détails : { $details }
 
 ## FND-03
 
@@ -656,4 +638,32 @@ error-file-kind-not-accepted = { $name } n'est pas un type de fichier que cet ou
 error-unknown-tool = Cet outil n'est pas disponible dans cette version de l'application. Mettez Socle Tools à jour, puis réessayez.
 error-too-many-paths = Trop de fichiers ont été choisis en même temps. Choisissez moins de fichiers, puis réessayez.
 error-classify-failed = Socle Tools n'a pas pu vérifier les fichiers choisis. Réessayez.
+error-clipboard-unreadable = Rien à coller : le presse-papiers ne contient pas de texte. Copiez le lien de la page de la vidéo, puis réessayez.
 error-test-wait-failed = Ce fichier de test a échoué exprès, pour vérifier comment la file d'attente affiche un échec.
+error-job-no-files = Aucun fichier n'a été choisi. Ajoutez au moins un fichier, puis réessayez.
+error-job-unknown = Cette tâche n'est plus dans la file d'attente.
+error-job-not-finished = Cette tâche est encore en cours. Annulez-la ou attendez qu'elle se termine.
+error-path-not-allowed = Socle Tools ne peut ouvrir que les fichiers que vous avez ajoutés et les résultats qu'il a créés. Ajoutez de nouveau le fichier, puis réessayez.
+error-output-missing = Ce résultat est introuvable. Vérifiez qu'il n'a pas été déplacé ou supprimé.
+
+## UPD-01 / UPD-07
+
+update-available = Mise à jour disponible
+update-title = Socle Tools { $version } est disponible
+update-size = { $size }
+update-action = Mettre à jour
+update-later = Plus tard
+update-downloading = Téléchargement de la mise à jour… { $progress }%
+update-downloading-label = Téléchargement de la mise à jour
+update-ready = La mise à jour est prête.
+update-restart = Redémarrer pour mettre à jour
+update-retry = Réessayer
+update-manual = Ouvrir la page de téléchargement
+update-check = Vérifier les mises à jour
+update-checking = Vérification…
+update-see = Voir
+update-latest = Vous avez la dernière version.
+update-found = La version { $version } est disponible.
+error-update-check-failed = La mise à jour n'a pas pu être vérifiée. Vérifiez votre connexion, puis réessayez.
+error-update-download-failed = La mise à jour n'a pas pu être téléchargée. Vérifiez votre connexion, puis réessayez.
+error-update-signature-invalid = Cette mise à jour n'a pas passé son contrôle de sécurité et a été refusée. Rien n'a été installé.

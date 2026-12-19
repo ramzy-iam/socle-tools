@@ -1,21 +1,34 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Job, JobItem } from '@/lib/api/api'
+import { api, type Job, type JobItem } from '@/lib/api/api'
+import { useDroppedFilesStore } from '@/lib/stores/dropped-files'
 import { useJobsStore } from '@/lib/stores/jobs'
-import { addPdfs, mockStartJob, openTool } from '@/test/tool-helpers'
+import { addImages, addPdfs, mockStartJob, openTool } from '@/test/tool-helpers'
 import { renderApp, resetStores } from '@/test/render-app'
 
 function item(patch: Partial<JobItem> & Pick<JobItem, 'path'>): JobItem {
-  return {
+  const merged: JobItem = {
     state: 'running',
     progress: 0,
+    speed: null,
+    eta: null,
+    finishing: false,
     output: null,
+    outputs: [],
     keptOriginal: false,
     largerThanOriginal: false,
     inputSize: 4_200_000,
     outputSize: null,
+    notice: null,
     error: null,
     ...patch,
+  }
+  if (merged.outputs.length > 0 || merged.output === null) {
+    return merged
+  }
+  return {
+    ...merged,
+    outputs: [{ path: merged.output, size: merged.outputSize, keptOriginal: merged.keptOriginal }],
   }
 }
 
@@ -23,6 +36,7 @@ function job(patch: Partial<Job> & Pick<Job, 'id' | 'toolId' | 'items'>): Job {
   return {
     state: 'running',
     origin: 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error: null,
     ...patch,
@@ -50,7 +64,12 @@ function accessibleName(element: HTMLElement): string {
       .join(' ')
       .trim()
   }
-  return (element.getAttribute('aria-label') ?? element.textContent ?? element.getAttribute('title') ?? '').trim()
+  return (
+    element.getAttribute('aria-label') ??
+    element.textContent ??
+    element.getAttribute('title') ??
+    ''
+  ).trim()
 }
 
 afterEach(() => {
@@ -61,7 +80,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
   it('names every button, link and field on Home and in the sidebar', async () => {
     resetStores()
     renderApp('/')
-    await screen.findByRole('heading', { name: /^(Good morning|Good afternoon|Good evening)$/ })
+    await screen.findByRole('heading', { name: /^Home$/ })
 
     const controls = Array.from(
       document.querySelectorAll<HTMLElement>(
@@ -91,7 +110,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     const main = await screen.findByRole('main', { name: 'Main content' })
 
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: 'Assistants and settings' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Settings' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 
     const mainHeadings = within(main).getAllByRole('heading')
@@ -124,7 +143,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     expect(bar.getAttribute('aria-valuemin')).toBe('0')
     expect(bar.getAttribute('aria-valuemax')).toBe('100')
     expect(bar.getAttribute('aria-valuenow')).toBe('42')
-    expect(bar.getAttribute('aria-valuetext')).toBe('42 %')
+    expect(bar.getAttribute('aria-valuetext')).toBe('42%')
   })
 
   it('reads a tool progress bar with its value text', async () => {
@@ -137,7 +156,7 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     const bar = await screen.findByRole('progressbar')
     expect(bar.getAttribute('aria-label')).toMatch(/progress$/)
     expect(bar.getAttribute('aria-valuenow')).toBe('40')
-    expect(bar.getAttribute('aria-valuetext')).toBe('40 %')
+    expect(bar.getAttribute('aria-valuetext')).toBe('40%')
   })
 
   it('announces progress at most every ten percent, then the completion', async () => {
@@ -163,22 +182,22 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     expect(announcer.textContent).toBe('')
 
     act(() => {
-      useJobsStore.getState().applyProgress('announced', 0, 15)
+      useJobsStore.getState().applyProgress('announced', 0, 15, null, null, false)
     })
-    expect(announcer.textContent).toBe('Compress video: 10 %')
+    expect(announcer.textContent).toBe('Compress video: 10%')
 
     act(() => {
-      useJobsStore.getState().applyProgress('announced', 0, 19)
+      useJobsStore.getState().applyProgress('announced', 0, 19, null, null, false)
     })
-    expect(announcer.textContent).toBe('Compress video: 10 %')
+    expect(announcer.textContent).toBe('Compress video: 10%')
 
     act(() => {
-      useJobsStore.getState().applyProgress('announced', 0, 25)
+      useJobsStore.getState().applyProgress('announced', 0, 25, null, null, false)
     })
-    expect(announcer.textContent).toBe('Compress video: 20 %')
+    expect(announcer.textContent).toBe('Compress video: 20%')
 
     act(() => {
-      useJobsStore.getState().applyDone('announced')
+      useJobsStore.getState().applyDone('announced', 0)
     })
     await waitFor(() => {
       expect(announcer.textContent).toBe('Compress video: done, 1 file saved')
@@ -205,5 +224,138 @@ describe('criterion 2: every control has a meaningful label and progress is anno
     })
 
     expect(screen.getByTestId('job-announcer').textContent).toBe('Merge PDF: stopped')
+  })
+
+  it('exposes the Home search as a combobox with a named listbox, named options and aria-activedescendant', async () => {
+    resetStores()
+    renderApp('/')
+    const input = await screen.findByRole('combobox', { name: 'What do you want to do?' })
+
+    fireEvent.change(input, { target: { value: 'smaller' } })
+
+    const listbox = await screen.findByRole('listbox', { name: 'Matching tools' })
+    const options = within(listbox).getAllByRole('option')
+    expect(options.length).toBeGreaterThan(0)
+    for (const option of options) {
+      expect(accessibleName(option).length).toBeGreaterThan(0)
+    }
+
+    expect(input.getAttribute('aria-controls')).toBe(listbox.id)
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id)
+    expect(options[0].getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('puts the unreadable dropped files message in a live region', async () => {
+    resetStores()
+    useDroppedFilesStore.getState().setFiles([
+      {
+        path: 'C:\\Users\\you\\Documents\\Holidays',
+        kind: 'other',
+        format: null,
+        error: 'file-not-regular',
+      },
+    ])
+    renderApp('/dropped')
+    await screen.findByRole('heading', { name: 'What do you want to do?' })
+
+    const status = screen.getByRole('status')
+    expect(status.textContent).toContain('Socle Tools could not open Holidays')
+  })
+
+  it('announces the message when Show in folder is refused', async () => {
+    vi.spyOn(api, 'reveal_in_folder').mockRejectedValue('output-missing')
+    await showQueue([
+      job({
+        id: 'done',
+        toolId: 'compress-pdf',
+        state: 'done',
+        items: [
+          item({
+            path: '/docs/report.pdf',
+            state: 'done',
+            progress: 100,
+            output: '/docs/report-compressed.pdf',
+          }),
+        ],
+      }),
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show in folder' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('This result cannot be found any more')
+    })
+  })
+
+  it('announces the message when Retry is refused', async () => {
+    vi.spyOn(api, 'retry_items').mockRejectedValue('nothing-to-retry')
+    await showQueue([
+      job({
+        id: 'retry',
+        toolId: 'convert-images',
+        state: 'failed',
+        items: [
+          item({
+            path: '/photos/IMG_4031.HEIC',
+            state: 'failed',
+            progress: null,
+            error: { code: 'file-damaged', args: { name: 'IMG_4031.HEIC' } },
+          }),
+        ],
+      }),
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('These files no longer need to be tried again')
+    })
+  })
+
+  it('reads the destination folder with the output Change button', async () => {
+    openTool('pdf', 'compress-pdf')
+    await addPdfs()
+
+    const change = screen.getByRole('button', { name: 'Change' })
+    const describedBy = change.getAttribute('aria-describedby')
+    expect(describedBy).toBeTruthy()
+
+    const destination = describedBy ? document.getElementById(describedBy) : null
+    expect(destination?.textContent).toBe('Saved next to the originals, never overwritten')
+  })
+
+  it('announces the new position after a keyboard move in Merge PDF and Images to PDF', async () => {
+    const cases = [
+      {
+        open: () => openTool('pdf', 'merge-pdf'),
+        add: addPdfs,
+        first: 'report-2026.pdf',
+        total: 3,
+      },
+      {
+        open: () => openTool('pdf', 'images-pdf'),
+        add: addImages,
+        first: 'IMG_4012.HEIC',
+        total: 8,
+      },
+    ]
+
+    for (const entry of cases) {
+      const view = entry.open()
+      await entry.add()
+
+      const handle = screen.getByRole('button', { name: `Move ${entry.first}` })
+      const hintId = handle.getAttribute('aria-describedby')
+      expect(hintId).toBeTruthy()
+      expect(document.getElementById(hintId ?? '')?.textContent).toBe(
+        'Use the up and down arrow keys to move this file.',
+      )
+
+      fireEvent.keyDown(handle, { key: 'ArrowDown' })
+      expect(screen.getByTestId('file-move-announcer').textContent).toBe(
+        `${entry.first} is now at position 2 of ${entry.total}.`,
+      )
+      view.unmount()
+    }
   })
 })

@@ -1,0 +1,120 @@
+# Checks pull requests on Windows, macOS and Linux (docs/dev/ARCHITECTURE.md §14). A quick job on
+# Linux runs the fast checks on every push. The full `pnpm check` on the three systems starts only
+# when it passes and the pull request is ready for review (not a draft), and is skipped when a pull
+# request changes only Markdown. Installers are built on dev, or by hand for any branch (Run workflow).
+# The `ci` job sums them up: it is the one check branch protection requires.
+
+name: ci
+
+on:
+  pull_request:
+    # ready_for_review: a draft turned ready runs the full check.
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Runs on dev too, so that pull requests start from its caches, and builds the installers there.
+  push:
+    branches: [dev]
+  # Builds the installers of any branch, to try it by hand before it merges.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    outputs:
+      docs-only: ${{ steps.changes.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Find whether only Markdown changed
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          other="$(git diff --name-only "$BASE...$HEAD" | grep -v '\.md$' || true)"
+          if [ -z "$other" ]; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: quick
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: pnpm --filter socle-tools-ui typecheck
+      - run: pnpm --filter socle-tools-ui lint
+      - run: pnpm check-locales
+
+  build:
+    needs: quick
+    # A draft runs the quick job only; GitHub does not merge a draft, so the full check always runs
+    # before a merge.
+    if: needs.quick.outputs.docs-only != 'true' && !github.event.pull_request.draft
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-key: build
+      # fetch-deps keeps a file already there only if its SHA-256 matches deps/.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/src-tauri/binaries
+            app/src-tauri/libraries
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deps/sidecars.json', 'deps/libraries.json') }}
+      - run: pnpm fetch-deps
+      - run: pnpm check
+      - name: Build the installers
+        if: github.event_name != 'pull_request'
+        run: pnpm build
+      # The installers of each system, for trying a pull request by hand (ARCHITECTURE §15): the
+      # AppImage or .deb in WSLg or on a Linux computer, the disk image on a Mac, the installers on Windows.
+      - name: Keep the installers
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: socle-tools-${{ runner.os }}
+          path: |
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/deb/*.deb
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+          retention-days: 7
+          if-no-files-found: error
+
+  ci:
+    needs: [quick, build]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Sum up the jobs
+        env:
+          QUICK: ${{ needs.quick.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "quick: $QUICK, build: $BUILD"
+          [ "$QUICK" = success ] || exit 1
+          [ "$BUILD" = success ] || [ "$BUILD" = skipped ] || exit 1

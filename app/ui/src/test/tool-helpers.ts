@@ -18,26 +18,29 @@ export async function addPdfs(label: 'Add PDFs' | 'Add a PDF' = 'Add PDFs'): Pro
   await screen.findByText('report-2026.pdf')
 }
 
-export function mockStartJob(
-  state: 'running' | 'done' | 'failed' = 'running',
-  error: Job['error'] = null,
-) {
+export function mockStartJob(state: 'running' | 'done' | 'failed' = 'running', error: Job['error'] = null) {
   return vi.spyOn(api, 'start_job').mockImplementation(async (input: StartJobInput): Promise<Job> => ({
     id: `test-${input.toolId}`,
     toolId: input.toolId,
     state,
     origin: input.origin ?? 'user',
+    skipped: 0,
     createdAt: new Date().toISOString(),
     error,
     items: input.files.map((path) => ({
       path,
       state,
       progress: state === 'running' ? 40 : 100,
+      speed: null,
+      eta: null,
+      finishing: false,
       output: state === 'done' ? `${path}-out` : null,
+      outputs: state === 'done' ? [{ path: `${path}-out`, size: 250_000, keptOriginal: false }] : [],
       keptOriginal: false,
       largerThanOriginal: false,
       inputSize: 1_000_000,
       outputSize: state === 'done' ? 250_000 : null,
+      notice: null,
       error: null,
     })),
   }))
@@ -52,9 +55,7 @@ export function startInput(spy: ReturnType<typeof mockStartJob>): StartJobInput 
 }
 
 export function fileNames(): string[] {
-  return screen
-    .getAllByTestId('file-row')
-    .map((row) => row.querySelector('b')?.textContent ?? '')
+  return screen.getAllByTestId('file-row').map((row) => row.querySelector('b')?.textContent ?? '')
 }
 
 export function dragRow(from: number, to: number): void {

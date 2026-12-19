@@ -14,10 +14,10 @@ export function CategoryScreen() {
   }
 
   return (
-    <Page titleKey={category.nameKey} descriptionKey={category.descriptionKey}>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+    <Page titleKey={category.nameKey}>
+      <div className="flex max-w-[640px] flex-col overflow-hidden rounded-lg bg-surface shadow-[0_0_0_1px_var(--border)]">
         {category.tools.map((tool) => (
-          <ToolCard key={tool.id} category={category} tool={tool} />
+          <ToolCard key={tool.id} category={category} tool={tool} variant="row" />
         ))}
       </div>
     </Page>

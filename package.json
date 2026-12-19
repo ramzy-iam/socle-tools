@@ -1,0 +1,26 @@
+{
+  "name": "socle-tools",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "tauri": "tauri",
+    "test": "pnpm --filter socle-tools-ui test",
+    "format": "prettier --write .",
+    "bindings": "cargo test -p socle-tools --bin socle-tools bindings::tests::export_bindings -- --ignored --exact",
+    "fetch-deps": "node scripts/fetch-deps.js",
+    "check-locales": "node scripts/check-locales.js",
+    "check-licenses": "node scripts/check-licenses.js",
+    "third-party-licenses": "node scripts/third-party-licenses.js",
+    "build": "tauri build --config app/src-tauri/tauri.build.conf.json",
+    "check": "node scripts/check.js --verbose"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "prettier": "3.10.1"
+  }
+}

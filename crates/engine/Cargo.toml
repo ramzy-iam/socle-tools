@@ -1,0 +1,40 @@
+[package]
+name = "socle-engine"
+description = "Operations, job queue, file types and output rules. Knows nothing of Tauri or the interface (ARCHITECTURE §5)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+fast_image_resize.workspace = true
+fs4.workspace = true
+image.workspace = true
+imagequant.workspace = true
+img-parts.workspace = true
+kamadak-exif.workspace = true
+libheif-rs.workspace = true
+lopdf.workspace = true
+mozjpeg.workspace = true
+oxipng.workspace = true
+pdfium-render.workspace = true
+infer.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+socle-sidecar = { path = "../sidecar" }
+tempfile.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

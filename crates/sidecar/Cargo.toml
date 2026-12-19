@@ -1,0 +1,32 @@
+[package]
+name = "socle-sidecar"
+description = "Runs FFmpeg, qpdf and yt-dlp: progress parsing, cancel, process trees. The only crate that starts processes (ARCHITECTURE §6)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+process-wrap = { workspace = true, features = ["tokio1", "creation-flags", "job-object", "process-group", "kill-on-drop"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "process", "rt", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+# A stand-in for a sidecar in the tests: echoes its arguments, replays recorded output, spawns a
+# child. Never bundled: only the app's own binary and the fetched sidecars are.
+[[bin]]
+name = "fake-sidecar"
+path = "src/bin/fake_sidecar.rs"
+test = false
+doc = false

@@ -1,0 +1,24 @@
+socle-total 742369
+socle-progress {"status": "downloading", "downloaded_bytes": 1024, "total_bytes": 433081, "speed": 686974.9353806782, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 3072, "total_bytes": 433081, "speed": 946653.5807802513, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 7168, "total_bytes": 433081, "speed": 1596896.5354012854, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 15360, "total_bytes": 433081, "speed": 2767613.602543174, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 31744, "total_bytes": 433081, "speed": 4834216.330549706, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 64512, "total_bytes": 433081, "speed": 4892027.6192439115, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 130048, "total_bytes": 433081, "speed": 5907091.68932207, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 261120, "total_bytes": 433081, "speed": 6110097.577532678, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 433081, "total_bytes": 433081, "speed": 8473779.975294359, "eta": 0}
+socle-progress {"status": "finished", "downloaded_bytes": 433081, "total_bytes": 433081, "speed": 1845347.5233214102}
+socle-progress {"status": "downloading", "downloaded_bytes": 1024, "total_bytes": 309288, "speed": 809607.4073515552, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 3072, "total_bytes": 309288, "speed": 1315322.7733768886, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 7168, "total_bytes": 309288, "speed": 2444687.841275004, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 15360, "total_bytes": 309288, "speed": 4163672.8132876623, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 31744, "total_bytes": 309288, "speed": 7629590.635264454, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 64512, "total_bytes": 309288, "speed": 13601917.239632031, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 130048, "total_bytes": 309288, "speed": 21656443.66506531, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 261120, "total_bytes": 309288, "speed": 18875886.05149771, "eta": 0}
+socle-progress {"status": "downloading", "downloaded_bytes": 309288, "total_bytes": 309288, "speed": 20070983.793913327, "eta": 0}
+socle-progress {"status": "finished", "downloaded_bytes": 309288, "total_bytes": 309288, "speed": 2304722.971852931}
+socle-postprocess {"status": "started"}
+socle-postprocess {"status": "finished"}
+socle-title "Me at the zoo"

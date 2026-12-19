@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarCollapsed: false,
   outputFolder: null,
   welcomeSeen: false,
+  downloadReminderSeen: false,
+  dismissedUpdateVersion: null,
 }
 
 interface SettingsState {
@@ -77,6 +79,18 @@ function changedFields(current: Settings, changes: SettingsChanges): SettingsCha
   }
   if (changes.sidebarCollapsed !== undefined && changes.sidebarCollapsed !== current.sidebarCollapsed) {
     result.sidebarCollapsed = changes.sidebarCollapsed
+  }
+  if (
+    changes.downloadReminderSeen !== undefined &&
+    changes.downloadReminderSeen !== current.downloadReminderSeen
+  ) {
+    result.downloadReminderSeen = changes.downloadReminderSeen
+  }
+  if (
+    changes.dismissedUpdateVersion !== undefined &&
+    changes.dismissedUpdateVersion !== current.dismissedUpdateVersion
+  ) {
+    result.dismissedUpdateVersion = changes.dismissedUpdateVersion
   }
   return result
 }

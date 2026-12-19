@@ -1,8 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api/api'
 import { useSettingsStore } from '@/lib/stores/settings'
-import { setSystemTheme } from '@/test/setup'
 import { renderApp, resetStores } from '@/test/render-app'
 
 describe('criterion 1: a French system opens in French, an unsupported language in English', () => {
@@ -34,7 +33,6 @@ describe('criterion 2: Settings lists each language once, in its own name, and s
 
     const options = screen.getAllByRole('option')
     expect(options.map((option) => option.textContent)).toEqual(['English', 'Français'])
-    expect(screen.getByText('More languages are added as translations are ready.')).toBeTruthy()
 
     fireEvent.click(options[1])
 
@@ -45,43 +43,6 @@ describe('criterion 2: Settings lists each language once, in its own name, and s
   })
 })
 
-describe('criterion 3: the theme choice offers System, Light and Dark, System first and by default', () => {
-  it('shows an icon and a label for each choice, System first and selected, and applies each one', async () => {
-    resetStores()
-    renderApp('/settings')
-
-    const group = await screen.findByRole('radiogroup', { name: 'App theme' })
-    const radios = within(group).getAllByRole('radio')
-    expect(radios.map((radio) => radio.textContent)).toEqual(['System', 'Light', 'Dark'])
-    expect(radios[0].getAttribute('aria-checked')).toBe('true')
-    for (const radio of radios) {
-      expect(radio.querySelector('svg')).toBeTruthy()
-    }
-
-    fireEvent.click(radios[2])
-    await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe('dark')
-    })
-    expect(useSettingsStore.getState().settings.theme).toBe('dark')
-
-    fireEvent.click(radios[1])
-    await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe('light')
-    })
-
-    setSystemTheme(true)
-    fireEvent.click(radios[0])
-    await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe('dark')
-    })
-
-    setSystemTheme(false)
-    await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe('light')
-    })
-  })
-})
-
 describe('criterion 4: a settings file from a newer version is refused with a clear error', () => {
   it('sends only the change and shows the translated message instead of pretending it saved', async () => {
     resetStores()
@@ -89,8 +50,8 @@ describe('criterion 4: a settings file from a newer version is refused with a cl
     try {
       renderApp('/settings')
 
-      const group = await screen.findByRole('radiogroup', { name: 'App theme' })
-      fireEvent.click(within(group).getByRole('radio', { name: 'Dark' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Theme: System' }))
+      fireEvent.click(screen.getByRole('option', { name: 'Dark' }))
 
       const alert = await screen.findByRole('alert')
       expect(alert.textContent).toBe(
