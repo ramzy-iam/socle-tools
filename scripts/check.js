@@ -89,12 +89,11 @@ async function main() {
   }
 }
 
-// Runs the groups, printing each step's start and result as it happens (and
-// every output line too with --verbose), prefixed with its group name. scripts runs alongside rust;
-// ui starts as soon as rust is done
-// (not before, because running its Vitest suite at the same time as cargo made
-// a worker time out on this machine). At the end, a summary per group, and the
-// full output of any step that failed, so it is not lost in the scrollback.
+// Runs the groups, printing each step's start and result as it happens (and every output line
+// too with --verbose), prefixed with its group name. The scripts group runs alongside rust; ui
+// starts only once rust is done, because its Vitest suite running at the same time as cargo made a
+// worker time out on this machine. At the end, a summary per group, and the full output of any
+// step that failed, so it is not lost in the scrollback.
 async function runAndReport(groups) {
   const started = Date.now()
   const rust = groups.find((group) => group.name === 'rust')
