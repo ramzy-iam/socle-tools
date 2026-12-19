@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Download, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
+import { ArrowUp, House, List, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 import lockup from '@/assets/brand/socle-tools-reversed.svg'
 import symbol from '@/assets/brand/socle-symbol-reversed.svg'
@@ -210,20 +210,28 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
       <nav aria-label={t('nav-settings')} className="flex flex-col gap-0.5">
         {showUpdate ? (
           <NavTooltip label={t('update-available')} collapsed={collapsed}>
-            <button type="button" onClick={openUpdateDialog} className={navClass(false, collapsed)}>
-              <span className="relative shrink-0">
-                <Download className="size-4" aria-hidden />
-                {collapsed ? (
-                  <span
-                    aria-hidden
-                    className="absolute -top-1 -end-1 size-1.5 rounded-full bg-sidebar-foreground"
-                  />
-                ) : null}
+            <button
+              type="button"
+              onClick={openUpdateDialog}
+              className={cn(
+                'mb-1.5 flex h-9 w-full items-center gap-2 rounded-md text-start text-sm font-bold whitespace-nowrap text-sidebar-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
+                collapsed
+                  ? 'justify-center hover:bg-sidebar-active'
+                  : 'bg-sidebar-border ps-1.5 pe-2 ring-1 ring-sidebar-border ring-inset hover:bg-sidebar-active',
+              )}
+            >
+              <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-sidebar-foreground text-sidebar">
+                <ArrowUp className="size-3.5" strokeWidth={2.6} aria-hidden />
               </span>
-              <span className={cn('truncate', collapsed && 'sr-only')}>{t('update-available')}</span>
-              {!collapsed ? (
-                <span aria-hidden className="ms-auto size-1.5 rounded-full bg-sidebar-foreground" />
-              ) : null}
+              <span className={cn('truncate', collapsed && 'sr-only')}>{t('update-action')}</span>
+              <span
+                className={cn(
+                  'ms-auto text-xs font-semibold text-sidebar-muted tabular-nums',
+                  collapsed && 'sr-only',
+                )}
+              >
+                {update.version}
+              </span>
             </button>
           </NavTooltip>
         ) : null}
