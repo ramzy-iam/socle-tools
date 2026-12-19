@@ -1,5 +1,8 @@
 {
   "agent": "lead",
+  "attribution": {
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "Bash(opencode run:*)",
