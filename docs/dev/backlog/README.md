@@ -45,11 +45,11 @@ User stories of every version of Socle Tools, organised by **user journey** (wha
 | [Protect my privacy](09-privacy.md) | everyone |  |  | PRIV-01 … PRIV-04 (4) |  |  |  |
 | [Work with AI assistants](10-ai-assistants.md) | assistant user, AI assistant |  |  |  |  |  |  |
 | [Add features with modules](11-modules.md) | everyone |  |  |  |  | MOD-01 … MOD-05 (5) |  |
-| [Stay up to date on any connection](12-stay-up-to-date.md) | everyone |  | UPD-01 … UPD-08 (8) |  |  |  |  |
+| [Stay up to date on any connection](12-stay-up-to-date.md) | everyone | UPD-01, UPD-07 | UPD-04 … UPD-06, UPD-08 (4) |  |  |  |  |
 | [Get Socle Tools](13-distribution.md) | visitor, maintainer | DIST-01, DIST-02 | DIST-03 |  |  |  | DIST-04, DIST-05, DIST-06 |
 | [Help improve Socle Tools](14-help-improve.md) | everyone, contributor | FEED-04, FEED-05 |  |  |  |  | FEED-01, FEED-02, FEED-03 |
 
-Total: 112 stories — 54 in 0.1, 22 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 8 in 0.6, 9 later.
+Total: 112 stories — 54 in 0.1, 20 in 0.2, 7 in 0.3, 2 in 0.4, 10 in 0.5, 8 in 0.6, 11 later.
 
 ## 0.1 — First base
 
@@ -73,8 +73,6 @@ The ordered list and the exit criteria are in [releases/0.1.md](releases/0.1.md)
 | MEDIA-06 | Convert audio files | [05-video-and-audio.md](05-video-and-audio.md#media-06-convert-audio-files) |
 | DL-06 | Download several links at once | [06-download.md](06-download.md#dl-06-download-several-links-at-once) |
 | UPD-01 | See available updates with their size | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-01-see-available-updates-with-their-size) |
-| UPD-02 | Update the app without downloading the tools again | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-02-update-the-app-without-downloading-the-tools-again) |
-| UPD-03 | Update tools and components separately | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-03-update-tools-and-components-separately) |
 | UPD-04 | Resume an interrupted download | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-04-resume-an-interrupted-download) |
 | UPD-05 | Pause downloads on a metered connection | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-05-pause-downloads-on-a-metered-connection) |
 | UPD-06 | Import an update from a USB key | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-06-import-an-update-from-a-usb-key) |
@@ -144,6 +142,8 @@ Not planned in any release (`Release: later`). Kept for when the maintainer brin
 | MCP-07 | See what assistants did | [10-ai-assistants.md](10-ai-assistants.md#mcp-07-see-what-assistants-did) |
 | MCP-08 | Connect an assistant over local HTTP | [10-ai-assistants.md](10-ai-assistants.md#mcp-08-connect-an-assistant-over-local-http) |
 | MCP-09 | Choose what each assistant may do without asking | [10-ai-assistants.md](10-ai-assistants.md#mcp-09-choose-what-each-assistant-may-do-without-asking) |
+| UPD-02 | Update the app without downloading the tools again | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-02-update-the-app-without-downloading-the-tools-again) |
+| UPD-03 | Update tools and components separately | [12-stay-up-to-date.md](12-stay-up-to-date.md#upd-03-update-tools-and-components-separately) |
 
 ## 1.0.0-rc and 1.0
 

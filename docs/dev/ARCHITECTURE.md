@@ -555,7 +555,7 @@ Used for updates, components (yt-dlp, Deno) and modules:
 
 **The app updates itself from 0.1** as a full signed package, never forced. The check reads a fixed `latest.json` on the `updates` release — `https://github.com/socle-hq/socle-tools/releases/download/updates/latest.json` — at start and every 24 hours while the app runs, never on a metered connection, and when the person presses "Check for updates" in Settings → About. A found update appears as a quiet line in the sidebar; clicked, a dialog shows its version, size and notes with Update and Later. Update downloads with a progress bar; the Tauri updater checks the package's signature against its own public key built into the app (a key separate from the minisign manifest key), and a package that does not match is refused with a plain message and nothing is installed. When the download is checked and ready, the dialog offers "Restart to update"; nothing restarts without the click. Updates are full packages for now — lean packages that exclude the sidecars are UPD-02, in 0.2. On Linux, only an AppImage can update itself in place; a `.deb` install is offered the download page instead. The updater plugin, in `app/src-tauri/` only, connects to the update address and starts the installer: the one accepted exception to "only `net` opens connections and only `sidecar` starts processes".
 
-**Components and modules split off in 0.2**, each with their own version, so only what changed is downloaded.
+**Components** are the parts that must change faster than the app: yt-dlp, and Deno when a site needs it. They have their own version and update from the signed manifest below. FFmpeg, qpdf and PDFium change a few times a year and come with each app version. Modules (0.5) use the same manifest.
 
 ```mermaid
 flowchart TB
@@ -563,7 +563,7 @@ flowchart TB
   V -- no --> X["Ignore, keep current versions"]
   V -- yes --> C["Compare with installed versions"]
   C --> A["App update<br/>Tauri updater, signed"]
-  C --> Y["Component update<br/>yt-dlp, FFmpeg, qpdf, Deno"]
+  C --> Y["Component update<br/>yt-dlp, Deno"]
   C --> D["Module update"]
   A & Y & D --> O["Offered with its size<br/>never forced"]
   O --> DL["Resumable download"] --> H{"SHA-256 matches?"}
@@ -571,8 +571,8 @@ flowchart TB
   H -- yes --> I["Activate"]
 ```
 
-- The **app** and each **component** and **module** have their own version; only what changed is downloaded.
-- **Lean app updates exclude the sidecars** (0.2). The installer contains everything; the update package (`.app.tar.gz`, `.nsis.zip`, `.AppImage.tar.gz`) is built without FFmpeg, qpdf and yt-dlp. At first launch the app copies its bundled sidecars into the data folder, so they keep working after a lean update.
+- The **app**, each **component** and each **module** have their own version.
+- **No lean app updates** (decision of 2026-12-18). An app update is the full signed package, sidecars included: FFmpeg and qpdf change rarely, and a second update path for them would add a way for the video and PDF tools to break. Reconsidered only if update size becomes a real problem for users.
 - The **manifest** is a small JSON file signed with minisign; the public key is compiled into the app (`deps/manifest.pub`). It is fetched at most once a day, and never on a metered connection.
 - Address: `https://github.com/socle-hq/socle-tools/releases/download/components/manifest.json`, and the same with `.minisig`. Format (schema 1): `{ "schema_version": 1, "components": { "yt-dlp": { "version": "2026.12.01", "targets": { "<target>": { "size": …, "sha256": "…", "urls": ["https://…"] } } } } }`. Sections other than `components` are ignored, so a later manifest can add the app and modules; a component is read only when asked for and strictly (unknown fields refused), so a new shape for Deno cannot break yt-dlp. A version is one to four numbers separated by dots (it is also a folder name). A manifest whose version is not newer than the one in use changes nothing, so an older signed manifest served again cannot downgrade.
 - The check runs on a background thread started after the app's start-up; it wakes every hour and fetches the manifest when the last fetch (saved as `components_checked_at` in `settings.json`) is a day old. A check that could not reach the server is tried again the next hour. Its errors are logged, never shown: the current version keeps working.

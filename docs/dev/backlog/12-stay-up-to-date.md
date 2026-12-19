@@ -6,8 +6,8 @@ Goal: updates are small, never forced, resumable and verified, even on slow or e
 | ID | Story | Release |
 | --- | --- | --- |
 | UPD-01 | See available updates with their size | 0.1 |
-| UPD-02 | Update the app without downloading the tools again | 0.2 |
-| UPD-03 | Update tools and components separately | 0.2 |
+| UPD-02 | Update the app without downloading the tools again | later |
+| UPD-03 | Update tools and components separately | later |
 | UPD-04 | Resume an interrupted download | 0.2 |
 | UPD-05 | Pause downloads on a metered connection | 0.2 |
 | UPD-06 | Import an update from a USB key | 0.2 |
@@ -28,7 +28,9 @@ As a user, I see which updates are available and how much each weighs, from a li
 Refs: PLAN §7 · ARCHITECTURE §10.3
 
 ### UPD-02 Update the app without downloading the tools again
-Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-01
+Release: later · Persona: everyone · Status: later · Depends on: UPD-01
+
+Dropped from 0.2 on 2026-12-18: app updates stay full packages (ARCHITECTURE §10.3).
 
 As a user, I get app updates that exclude FFmpeg and the other tools, so that an update is about 10 to 15 MB.
 
@@ -37,7 +39,9 @@ _Acceptance criteria are written when this version starts._
 Refs: ARCHITECTURE §10.3
 
 ### UPD-03 Update tools and components separately
-Release: 0.2 · Persona: everyone · Status: todo · Depends on: UPD-01, DL-02
+Release: later · Persona: everyone · Status: later · Depends on: UPD-01, DL-02
+
+Dropped from 0.2 on 2026-12-18: yt-dlp and Deno already update on their own (DL-02); FFmpeg and qpdf stay with the app (ARCHITECTURE §10.3).
 
 As a user, I update FFmpeg, qpdf, yt-dlp or Deno on their own, so that I only download what changed.
 
