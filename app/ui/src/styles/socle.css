@@ -6,18 +6,17 @@
 :root {
   /* ---------- Colour primitives ---------- */
   /* Pine: brand "what stands". 700 is the brand value. */
-  /* TEST RELEASE 0.0.2 ONLY: the Pine scale is blue so the update is easy to see. Reverted before 0.1.0. */
-  --pine-50: #eff6ff;
-  --pine-100: #dbeafe;
-  --pine-200: #bfdbfe;
-  --pine-300: #93c5fd;
-  --pine-400: #60a5fa;
-  --pine-500: #3b82f6;
-  --pine-600: #2563eb;
-  --pine-700: #1d4ed8;
-  --pine-800: #1e40af;
-  --pine-900: #1e3a8a;
-  --pine-950: #172554;
+  --pine-50: #eef6f5;
+  --pine-100: #d6ebe8;
+  --pine-200: #add6d0;
+  --pine-300: #7bbbb2;
+  --pine-400: #4a9d93;
+  --pine-500: #257f75;
+  --pine-600: #12665e;
+  --pine-700: #0b4f4a;
+  --pine-800: #093e3a;
+  --pine-900: #072f2c;
+  --pine-950: #041d1b;
   /* Pink: brand "what holds it". 400 is the brand value; 700 is for pink text on light, 500 for pink lines. */
   --pink-50: #fff0f4;
   --pink-100: #ffdde7;

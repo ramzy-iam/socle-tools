@@ -42,7 +42,7 @@ Read this before any work on Socle Tools: code, interface, documentation or desi
 ## Design decisions
 
 - The brand gradient is for the welcome screen and marketing only, never as a background inside the app.
-- Pink appears once per screen at most (the current page, files arriving, the active palette item).
+- Pink appears once per screen at most (the current page, files arriving, the active palette item). One exception: the "Update available" line in the sidebar, shown only while a new version waits.
 - Dark mode primary button: Pine 500 with white text, like light mode.
 - Plain words in the interface: no internal tool names (FFmpeg, yt-dlp, qpdf); those belong in licences and logs.
 - Home is one place to start (drop zone + "What do you want to do?" + four shortcuts); every tool is in the sidebar by category. Tool screens have a Back button that names where it returns.
