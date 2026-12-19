@@ -187,7 +187,7 @@ The principles are in `AGENTS.md` (Writing code); this section holds the concret
 - Pull requests into `dev` are squash-merged; the squash title is the pull request title.
 - A release is a pull request from `dev` to `main`, titled `release: v0.1.0`, merged with a merge commit (not squashed, so that `dev` and `main` keep the same history). The maintainer then tags `main` and the release pipeline builds from that tag.
 - After a merge into `dev`, the next story starts from the updated `dev` (`git switch dev`, `git pull`). With two leads at once, the second branch is rebased on `dev` after the first is merged.
-- GitHub settings: `dev` is the default branch, so pull requests target it unless told otherwise; squash merging and merge commits allowed, rebase merging off; branches deleted after merge; `dev` and `main` require a pull request, and the `ci` check of `ci.yml` to pass (FND-11).
+- GitHub settings: `main` is the default branch, the one visitors see; pull requests still target `dev`, so they name it (`gh pr create --base dev`). Squash merging and merge commits allowed, rebase merging off; branches deleted after merge. A ruleset on `dev` and `main` requires a pull request and the `ci` check of `ci.yml` to pass, and forbids force pushes and deletion (FND-11).
 
 ### Pull requests
 
