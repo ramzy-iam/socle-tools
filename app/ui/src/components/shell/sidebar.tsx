@@ -109,14 +109,20 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
       <div
         className={cn(
           'flex min-h-[34px] items-center gap-2',
-          collapsed ? 'flex-col px-0 pt-0.5' : 'justify-between px-1.5 pb-4 pt-0.5',
+          // Collapsed, the symbol gives way to the expand button on hover or keyboard focus.
+          collapsed ? 'group relative mb-4 justify-center px-0 pt-0.5' : 'justify-between px-1.5 pb-4 pt-0.5',
         )}
       >
         <img
           src={collapsed ? symbol : lockup}
           alt={t('app-name')}
           draggable={false}
-          className={cn('shrink-0', collapsed ? 'size-[22px]' : 'block h-[18px] w-auto')}
+          className={cn(
+            'shrink-0',
+            collapsed
+              ? 'size-[22px] group-hover:invisible group-has-[button:focus-visible]:invisible'
+              : 'block h-[18px] w-auto',
+          )}
         />
         <Tooltip>
           <TooltipTrigger asChild>
@@ -127,7 +133,11 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
               aria-expanded={!collapsed}
               aria-controls="app-sidebar"
               aria-label={collapsed ? t('sidebar-expand') : t('sidebar-collapse')}
-              className="text-sidebar-label hover:bg-sidebar-active hover:text-sidebar-foreground"
+              className={cn(
+                'text-sidebar-label hover:bg-sidebar-active hover:text-sidebar-foreground',
+                collapsed &&
+                  'absolute inset-0 m-auto size-8 opacity-0 group-hover:bg-sidebar-active group-hover:text-sidebar-foreground group-hover:opacity-100 focus-visible:bg-sidebar-active focus-visible:text-sidebar-foreground focus-visible:opacity-100',
+              )}
             >
               <CollapseIcon className="size-4" aria-hidden />
             </Button>
@@ -141,8 +151,6 @@ export function Sidebar({ inert = false }: { inert?: boolean }) {
           </TooltipContent>
         </Tooltip>
       </div>
-
-      {collapsed ? <div className="mt-2.5 mb-3 h-px w-7 self-center bg-sidebar-border" /> : null}
 
       <nav aria-label={t('nav-main')} className="flex flex-col gap-0.5">
         <NavTooltip label={t('nav-home')} collapsed={collapsed}>

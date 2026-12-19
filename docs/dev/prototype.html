@@ -320,7 +320,11 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
 .nav.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 var(--radius-xs) var(--radius-xs) 0;background:var(--highlight-brand)}
 .nav .count{margin-left:auto;font-size:var(--text-xs);font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:var(--radius-full);padding:1px 7px}
 .nav-label{margin:16px 10px 6px;font-size:var(--text-xs);color:var(--sidebar-label);letter-spacing:0;font-weight:600}
-.win.collapsed .brand{flex-direction:column;gap:var(--space-2);padding:2px 0 0}.win.collapsed .brand::after{content:"";width:28px;height:1px;background:var(--sidebar-border);margin:10px 0 12px}.win.collapsed .brand .full{display:none}.win.collapsed .brand .mark{display:block}
+.win.collapsed .brand{justify-content:center;padding:2px 0 0;margin-bottom:16px;position:relative}.win.collapsed .brand .full{display:none}.win.collapsed .brand .mark{display:block}
+/* Collapsed, the symbol is the expand button: the panel icon shows on hover or keyboard focus. */
+.win.collapsed .brand .collapse{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px;height:32px;opacity:0}
+.win.collapsed .brand:hover .mark,.win.collapsed .brand:has(.collapse:focus-visible) .mark{visibility:hidden}
+.win.collapsed .brand:hover .collapse,.win.collapsed .brand .collapse:focus-visible{opacity:1;background:var(--sidebar-active);color:#fff}
 .win.collapsed .nav{justify-content:center;padding:0}.win.collapsed .nav .lbl,.win.collapsed .nav .count{display:none}
 .win.collapsed .nav-label{font-size:0;height:1px;background:var(--sidebar-border);margin:12px 6px}
 .main{min-width:0;overflow:auto;position:relative}
