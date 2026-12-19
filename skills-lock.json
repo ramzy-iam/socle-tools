@@ -21,13 +21,6 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
-    "graphify": {
-      "commit": "464e551a0dea57f821965c5b2085ab0aa99dfc53",
-      "computedHash": "ce20b594309504ad3f6dbf671f30755d6004e6619f0a2c7bf2ec57cb232876ba",
-      "skillPath": "graphify/SKILL.md",
-      "source": "Graphify-Labs/graphify",
-      "sourceType": "github"
-    },
     "rust-skills": {
       "commit": "0e94a9e517cb2539bfd30694f5d785f610c27374",
       "computedHash": "eb4cf75480d31d48bd1ff4f4ac7d9eabe19b50e294d3166fc558b9d8adf526c4",

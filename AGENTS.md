@@ -91,12 +91,9 @@ Only where they matter: why a choice was made, a constraint that is not obvious,
 
 Run `pnpm check`, then read the whole diff once against the principles above: repeated logic, deep nesting, vague names, swallowed errors, dead code, debug output, unnecessary comments.
 
-### Finding code with graphify
+### Finding code
 
-- Look up code in the graph before any search or file read: `graphify def NAME`, `graphify callers NAME`, `graphify callees NAME`, `graphify importers FILE`, `graphify tests NAME`, `graphify outline FILE`; `graphify query "<question>"` for a feature that spans files; `graphify section "<heading>"` for a Markdown section. Then read only the lines they point to.
-- `graphify-out/` is not committed. When it is missing, run `graphify update .` first: it builds the code graph with no LLM and no token cost.
-- After changing code, run `graphify update .`.
-- Put these rules in every subagent prompt that explores code.
+Search with ripgrep and read only the lines you need. graphify is optional: when it is installed and `graphify-out/` exists (not committed), `graphify callers NAME` or `graphify query "<question>"` can locate code that spans many files.
 
 ## Pull requests
 
