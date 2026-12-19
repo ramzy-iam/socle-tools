@@ -37,6 +37,23 @@ The first version, 0.1, is about to be released. Take the file for your computer
 
 **First launch.** Version 0.1 is not signed yet, so Windows and macOS ask for confirmation the first time you open it. The release page explains how to open it on each system.
 
+## Run from source
+
+For developers who want to run the app from the code:
+
+1. Set up your computer once: Rust, Node.js, pnpm and libheif. The steps for Windows, macOS and Linux are in [DEVELOPMENT.md §2](docs/dev/DEVELOPMENT.md#2-setting-up-a-computer).
+2. Then:
+
+   ```
+   git clone https://github.com/socle-hq/socle-tools.git
+   cd socle-tools
+   pnpm install
+   pnpm fetch-deps
+   pnpm tauri dev
+   ```
+
+`pnpm fetch-deps` downloads the PDF library and the video and PDF tools the app uses, and checks each file. The first `pnpm tauri dev` compiles everything and takes several minutes; later runs start in seconds.
+
 ## Project
 
 | Document | What it says |
