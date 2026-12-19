@@ -19,10 +19,10 @@ Goal: updates are small, never forced, resumable and verified, even on slow or e
 ### UPD-01 See available updates with their size
 Release: 0.1 · Persona: everyone · Status: done · Depends on: FND-07
 
-As a user, I see which updates are available and how much each weighs, from a line in the sidebar, so that I decide when to download.
+As a user, I see which updates are available and how much each weighs, from a row in the sidebar, so that I decide when to download.
 
-- Given a newer version is published, when the app checks (at start, then every 24 hours while it runs, never on a metered connection) or I press "Check for updates" in Settings → About, then a pink "Update available" line appears at the bottom of the sidebar, above Settings (only its icon when the sidebar is collapsed).
-- Given the line, when I click it, then a dialog shows the new version, its size and what is new, with Update and Later; Later hides the line until a newer version is published.
+- Given a newer version is published, when the app checks (at start, then every 24 hours while it runs, never on a metered connection) or I press "Check for updates" in Settings → About, then a compact "Update" row with the new version number appears at the bottom of the sidebar, above Settings (only its arrow when the sidebar is collapsed).
+- Given the row, when I click it, then a dialog shows the new version, its size and what is new, with Update and Later; Later hides the row until a newer version is published.
 - Given Settings → About, when I press "Check for updates", then it says I have the latest version or that a version is available.
 
 Refs: PLAN §7 · ARCHITECTURE §10.3
