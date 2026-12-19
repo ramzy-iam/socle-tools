@@ -228,7 +228,7 @@ Development is done by AI agents, run from T3 Code: Claude Code (on the maintain
 
 The lead runs as the main Claude Code session, so that it can wait for the maintainer's approval and call the helper. Whoever writes the code writes its tests. The reviewer uses a different model from the lead.
 
-Skills live in `.agents/skills/`: `rust-skills` and `vercel-react-best-practices` for the lead; `code-review`, `rust-skills` and `vercel-react-best-practices` for the reviewer; none for the helper; `graphify` for every agent, to query the code graph in `graphify-out/` (`graphify update .` refreshes it; `.graphifyignore` sets what it leaves out). `find-skills` is for the maintainer only: agents never install skills. Claude Code reads project skills from `.claude/skills/`, where each entry is a relative symlink to `.agents/skills/`. On Windows, turn on Developer Mode and run `git config --global core.symlinks true` before cloning, or the links arrive as plain text files.
+Skills live in `.agents/skills/`: `rust-skills` and `vercel-react-best-practices` for the lead; `code-review`, `rust-skills` and `vercel-react-best-practices` for the reviewer; none for the helper. graphify is not a skill of the project: it is optional on the maintainer's machine (`graphify update .` builds `graphify-out/`; `.graphifyignore` sets what it leaves out). `find-skills` is for the maintainer only: agents never install skills. Claude Code reads project skills from `.claude/skills/`, where each entry is a relative symlink to `.agents/skills/`. On Windows, turn on Developer Mode and run `git config --global core.symlinks true` before cloning, or the links arrive as plain text files.
 
 ### How many at once
 
